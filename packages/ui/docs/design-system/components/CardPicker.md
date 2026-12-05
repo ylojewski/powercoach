@@ -128,8 +128,8 @@ become a live region.
 Covers: UC-001, UC-002, UC-003, UC-006, UC-010, UC-011, UC-013, UC-014
 
 ```tsx
-import * as React from 'react'
 import { Card, CardPicker, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 export function CreationMethodPicker() {
   const [observedValue, setObservedValue] = React.useState('none')
@@ -192,8 +192,8 @@ Text and Stripes options without exposing `hints` or `waitingKey`.
 Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-009, UC-010, UC-013
 
 ```tsx
-import * as React from 'react'
 import { Card, CardPicker, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ControlledCardPicker() {
   const [method, setMethod] = React.useState<string | null>(null)
@@ -360,8 +360,8 @@ effect-time registration pass.
 Covers: UC-002, UC-003, UC-007, UC-008, UC-009, UC-011
 
 ```tsx
-import * as React from 'react'
 import { Card, CardPicker, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 const permanentChoices = [
   {
@@ -462,8 +462,8 @@ the attempted value, accepted value, and submitted FormData.
 Covers: UC-002, UC-003, UC-004, UC-010
 
 ```tsx
-import * as React from 'react'
 import { Card, CardPicker, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 export function CancellableFormCardPicker() {
   const [attempted, setAttempted] = React.useState('none')
@@ -630,8 +630,8 @@ records. CardPicker adds no second focus or lifecycle protocol.
 Covers: UC-002, UC-003, UC-005, UC-010, UC-011
 
 ```tsx
-import * as React from 'react'
 import { Card, CardPicker, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 export function InteractiveCardPickerHelp() {
   const [method, setMethod] = React.useState<'basic' | 'advanced'>('basic')
@@ -723,8 +723,8 @@ radio behavior.
 Covers: UC-003, UC-005, UC-009, UC-014
 
 ```tsx
-import * as React from 'react'
 import { Card, CardPicker, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 const priorityStackStyle = {
   '--card-picker-card-z-index': 2

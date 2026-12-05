@@ -131,8 +131,8 @@ current controlled value.
 Covers: UC-002, UC-007, UC-015
 
 ```tsx
-import * as React from 'react'
 import { Button, Tabs } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ControlledTabs() {
   const [value, setValue] = React.useState<string | null>('overview')
@@ -246,8 +246,8 @@ inline-start edge as its real Tab surface.
 Covers: UC-004, UC-005, UC-010, UC-014
 
 ```tsx
-import * as React from 'react'
 import { Tabs } from '@powercoach/ui'
+import * as React from 'react'
 
 export function CustomizedTabReveals() {
   const [message, setMessage] = React.useState('idle')
@@ -344,8 +344,8 @@ the current active value.
 Covers: UC-008, UC-009
 
 ```tsx
-import * as React from 'react'
 import { Button, Tabs } from '@powercoach/ui'
+import * as React from 'react'
 
 export function PersistentTabs() {
   const [value, setValue] = React.useState('first')
@@ -400,8 +400,8 @@ the Base UI measured edge.
 Covers: UC-002, UC-003, UC-007, UC-010, UC-014
 
 ```tsx
-import * as React from 'react'
 import { Tabs } from '@powercoach/ui'
+import * as React from 'react'
 
 const directions = ['ltr', 'rtl'] as const
 
@@ -467,8 +467,8 @@ current controlled value.
 Covers: UC-002, UC-007, UC-012, UC-015
 
 ```tsx
-import * as React from 'react'
 import { Button, Tabs } from '@powercoach/ui'
+import * as React from 'react'
 
 function BoundaryTabs({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
   const [value, setValue] = React.useState<string | null>(null)

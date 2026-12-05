@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useLoadingCoverLoadingChange } from './useLoadingCoverLoadingChange'
 import { type LoadingCoverVisualState } from '../components/LoadingCoverRoot'
+import { useLoadingCoverLoadingChange } from './useLoadingCoverLoadingChange'
 
 interface LoadingHookProps {
   contentMounted: boolean

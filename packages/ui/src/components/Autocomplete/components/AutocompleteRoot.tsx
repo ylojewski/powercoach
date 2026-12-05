@@ -1,7 +1,6 @@
 import { Autocomplete as BaseUiAutocomplete } from '@base-ui/react/autocomplete'
 import { createElement, useCallback, useMemo, useRef, useState, type ReactElement } from 'react'
 
-import { AutocompleteSnapshotObserver } from './AutocompleteSnapshotObserver'
 import { autocompleteContentContext } from '../constants/autocompleteContentContext'
 import { autocompleteSizeContext } from '../constants/autocompleteSizeContext'
 import {
@@ -10,6 +9,7 @@ import {
   type AutocompleteSize
 } from '../types/AutocompleteTypes'
 import { resolveAutocompleteAutomaticPresentation } from '../utils/resolveAutocompleteAutomaticPresentation'
+import { AutocompleteSnapshotObserver } from './AutocompleteSnapshotObserver'
 
 export type AutocompleteRootProps<ItemValue> = BaseUiAutocomplete.Root.Props<ItemValue> & {
   size?: AutocompleteSize

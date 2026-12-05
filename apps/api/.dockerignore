@@ -9,9 +9,6 @@ test
 .env.*
 
 # DX
-.prettierignore
-eslint.config.js
-prettier.config.js
 vitest.config.js
 
 # Others

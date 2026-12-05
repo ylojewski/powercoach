@@ -13,8 +13,8 @@ describe('generate', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
-    vi.doUnmock('@/src/app')
-    vi.doUnmock('@/src/plugins')
+    vi.doUnmock('@/app')
+    vi.doUnmock('@/app/plugins')
     vi.resetModules()
   })
 
@@ -42,17 +42,17 @@ describe('generate', () => {
     const registerCorePluginsMock = vi.fn().mockImplementation(async () => {
       steps.push('registerCorePlugins')
     })
-    const registerCoreModulesMock = vi.fn().mockImplementation(async () => {
-      steps.push('registerCoreModules')
+    const registerCoreFeaturesMock = vi.fn().mockImplementation(async () => {
+      steps.push('registerCoreFeatures')
     })
     const swaggerPluginMock = { name: 'swagger.plugin.mock' }
 
-    vi.doMock('@/src/app', () => ({
+    vi.doMock('@/app', () => ({
       createBaseApp: createBaseAppMock,
-      registerCoreModules: registerCoreModulesMock,
+      registerCoreFeatures: registerCoreFeaturesMock,
       registerCorePlugins: registerCorePluginsMock
     }))
-    vi.doMock('@/src/plugins', () => ({
+    vi.doMock('@/app/plugins', () => ({
       swaggerPlugin: swaggerPluginMock
     }))
 
@@ -66,8 +66,8 @@ describe('generate', () => {
     expect(createBaseAppMock).toHaveBeenCalledExactlyOnceWith(ENV)
     expect(registerCorePluginsMock).toHaveBeenCalledExactlyOnceWith(fakeApp)
     expect(fakeApp.register).toHaveBeenCalledExactlyOnceWith(swaggerPluginMock)
-    expect(registerCoreModulesMock).toHaveBeenCalledExactlyOnceWith(fakeApp)
-    expect(steps).toStrictEqual(['registerCorePlugins', 'app.register', 'registerCoreModules'])
+    expect(registerCoreFeaturesMock).toHaveBeenCalledExactlyOnceWith(fakeApp)
+    expect(steps).toStrictEqual(['registerCorePlugins', 'app.register', 'registerCoreFeatures'])
   })
 
   it('does not logs when --quiet', async () => {

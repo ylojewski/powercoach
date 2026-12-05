@@ -1,9 +1,9 @@
 import { expectZodParseToThrow } from '@powercoach/util-test'
-import { ZodSafeParseResult } from 'zod'
+import { type ZodSafeParseResult } from 'zod'
 
 import { developmentEnv, invalidEnv, productionEnv, tooBigPortEnv } from '@/test/fixtures'
 
-import { Env, envSchema } from './envSchema'
+import { type Env, envSchema } from './envSchema'
 
 describe('envSchema', () => {
   it('parses valid values', () => {

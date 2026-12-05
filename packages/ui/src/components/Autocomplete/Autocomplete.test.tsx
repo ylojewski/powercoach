@@ -1,4 +1,4 @@
-import { Autocomplete as BaseUiAutocomplete } from '@base-ui/react/autocomplete'
+import { type Autocomplete as BaseUiAutocomplete } from '@base-ui/react/autocomplete'
 import { Dialog } from '@base-ui/react/dialog'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'

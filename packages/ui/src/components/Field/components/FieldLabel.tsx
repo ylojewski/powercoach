@@ -40,8 +40,10 @@ type FieldLabelStyleCallback = ((state: FieldLabelState) => CSSProperties | unde
     bivarianceHack(state: BaseUiField.Label.State): CSSProperties | undefined
   }['bivarianceHack']
 
-export interface FieldLabelProps
-  extends Omit<BaseUiField.Label.Props, 'className' | 'render' | 'style'> {
+export interface FieldLabelProps extends Omit<
+  BaseUiField.Label.Props,
+  'className' | 'render' | 'style'
+> {
   className?: string | FieldLabelClassNameCallback
   headingProps?: FieldLabelHeadingProps
   render?: ReactElement | FieldLabelRenderCallback
@@ -49,8 +51,7 @@ export interface FieldLabelProps
 }
 
 interface FieldLabelComponentProps
-  extends Omit<FieldLabelProps, 'ref'>,
-    RefAttributes<HTMLElement> {}
+  extends Omit<FieldLabelProps, 'ref'>, RefAttributes<HTMLElement> {}
 
 export function FieldLabel(props: FieldLabelProps | FieldLabelComponentProps): ReactElement {
   const { children, className, headingProps, render, style, ...remainingProps } =

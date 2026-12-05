@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "paths": {
+      "@/app": ["${configDir}/src/app"],
+      "@/app/*": ["${configDir}/src/app/*"],
+      "@/core": ["${configDir}/src/core"],
+      "@/core/*": ["${configDir}/src/core/*"],
+      "@/features": ["${configDir}/src/features"],
+      "@/features/*": ["${configDir}/src/features/*"],
+      "@/scripts/*": ["${configDir}/scripts/*"],
+      "@/src/*": ["${configDir}/src/*"],
+      "@/test/*": ["${configDir}/test/*"],
+      "@/types": ["${configDir}/src/types"],
+      "@/types/*": ["${configDir}/src/types/*"]
+    }
+  },
+  "extends": "./lib.json"
+}

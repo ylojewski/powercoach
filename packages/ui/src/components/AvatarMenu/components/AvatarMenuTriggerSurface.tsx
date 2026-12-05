@@ -8,11 +8,11 @@ import {
   type Ref
 } from 'react'
 
-import { type AvatarMenuTriggerProps, type AvatarMenuTriggerState } from './AvatarMenuTrigger'
 import { Avatar } from '../../Avatar'
 import { avatarMenuContext, type AvatarMenuContextValue } from '../constants/avatarMenuContext'
 import { avatarMenuItemValueContext } from '../constants/avatarMenuItemValueContext'
 import { resolveAvatarMenuClassName } from '../utils/resolveAvatarMenuClassName'
+import { type AvatarMenuTriggerProps, type AvatarMenuTriggerState } from './AvatarMenuTrigger'
 
 export interface AvatarMenuTriggerSurfaceProps {
   active: boolean

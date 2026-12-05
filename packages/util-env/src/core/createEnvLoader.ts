@@ -1,7 +1,7 @@
 import { config as dotenv } from 'dotenv'
-import { z, ZodError } from 'zod'
+import { type z, type ZodError } from 'zod'
 
-import { NodeEnv } from '@/src/types'
+import { NodeEnv } from '@/types'
 
 import { type Env } from './envSchema'
 import { parseEnv } from './parseEnv'

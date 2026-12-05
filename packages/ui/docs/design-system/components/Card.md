@@ -137,8 +137,8 @@ when hovered.
 Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-012, UC-016, UC-017, UC-018, UC-019
 
 ```tsx
-import { Dumbbell } from 'lucide-react'
 import { Card, Text } from '@powercoach/ui'
+import { Dumbbell } from 'lucide-react'
 
 export function CardSizeScale() {
   return (
@@ -222,8 +222,8 @@ radio target, and its overlay copy remains decorative and inert.
 Covers: UC-006, UC-008, UC-009, UC-010, UC-011, UC-012, UC-017, UC-019, UC-020
 
 ```tsx
-import * as React from 'react'
 import { Card, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ControlledMethodCards() {
   const [method, setMethod] = React.useState('template')
@@ -291,8 +291,8 @@ following Surface.
 Covers: UC-006, UC-007, UC-008, UC-009
 
 ```tsx
-import * as React from 'react'
 import { Card, Text } from '@powercoach/ui'
+import * as React from 'react'
 
 export function UncontrolledMethodCards() {
   const [observedValue, setObservedValue] = React.useState('no change yet')
@@ -348,8 +348,8 @@ inline-start axis.
 Covers: UC-004, UC-005, UC-014, UC-016, UC-018
 
 ```tsx
-import { Waves } from 'lucide-react'
 import { Card, Text } from '@powercoach/ui'
+import { Waves } from 'lucide-react'
 
 export function CardVisualPlacements() {
   return (
@@ -410,8 +410,8 @@ preserved unchanged inside the stable icon tile.
 Covers: UC-004, UC-005
 
 ```tsx
-import { Activity } from 'lucide-react'
 import { Card } from '@powercoach/ui'
+import { Activity } from 'lucide-react'
 
 export function CardVisualMatrix() {
   return (
@@ -525,8 +525,8 @@ focus treatment.
 Covers: UC-006, UC-008, UC-009, UC-011, UC-015, UC-017, UC-018
 
 ```tsx
-import { Dumbbell, Sparkles } from 'lucide-react'
 import { Card, Text } from '@powercoach/ui'
+import { Dumbbell, Sparkles } from 'lucide-react'
 
 export function DarkSelectableCard() {
   return (
@@ -773,8 +773,8 @@ SVG glyph is not itself the alignment edge.
 Covers: UC-002, UC-005, UC-016, UC-018
 
 ```tsx
-import { AlignLeft } from 'lucide-react'
 import { Card, Text } from '@powercoach/ui'
+import { AlignLeft } from 'lucide-react'
 
 export function CardInlineStartAxis() {
   return (

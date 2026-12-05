@@ -6,7 +6,7 @@ export function buildConfig({ databaseUrl }: { databaseUrl: string }): Config {
       url: databaseUrl
     },
     dialect: 'postgresql',
-    out: './src/migrations',
-    schema: './src/schema'
+    out: './src/lib/migrations',
+    schema: './src/lib/schema'
   }
 }

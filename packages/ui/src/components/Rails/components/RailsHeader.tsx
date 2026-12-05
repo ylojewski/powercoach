@@ -10,8 +10,10 @@ import { resolveRailsProp } from '../utils/resolveRailsProp'
 
 export type RailsHeaderState = RailsState<Accordion.Header.State>
 
-export interface RailsHeaderProps
-  extends Omit<Accordion.Header.Props, 'className' | 'render' | 'style'> {
+export interface RailsHeaderProps extends Omit<
+  Accordion.Header.Props,
+  'className' | 'render' | 'style'
+> {
   className?: string | ((state: RailsHeaderState) => string | undefined)
   render?: RailsRenderProp<RailsHeaderState>
   style?: CSSProperties | ((state: RailsHeaderState) => CSSProperties | undefined)

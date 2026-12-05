@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noUncheckedIndexedAccess": true,
+    "paths": {
+      "@/core": ["${configDir}/src/core"],
+      "@/core/*": ["${configDir}/src/core/*"],
+      "@/features": ["${configDir}/src/features"],
+      "@/features/*": ["${configDir}/src/features/*"],
+      "@/lib": ["${configDir}/src/lib"],
+      "@/lib/*": ["${configDir}/src/lib/*"],
+      "@/scripts/*": ["${configDir}/scripts/*"],
+      "@/src/*": ["${configDir}/src/*"],
+      "@/test/*": ["${configDir}/test/*"],
+      "@/types": ["${configDir}/src/types"],
+      "@/types/*": ["${configDir}/src/types/*"]
+    },
+    "resolveJsonModule": true,
+    "rootDir": "${configDir}",
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2022",
+    "types": ["@types/node"]
+  },
+  "exclude": [
+    "${configDir}/dist",
+    "${configDir}/node_modules",
+    "${configDir}/test",
+    "${configDir}/**/*.test.ts",
+    "${configDir}/**/*.test.tsx"
+  ],
+  "include": [
+    "${configDir}/src",
+    "${configDir}/scripts",
+    "${configDir}/*.config.ts",
+    "${configDir}/*.config.mts",
+    "${configDir}/.storybook/**/*.ts"
+  ]
+}

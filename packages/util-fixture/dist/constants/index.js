@@ -1,137 +1,127 @@
-// src/constants/demo.ts
-var DEMO_PASSWORD = "powercoach-demo";
-var COACH_EMAIL = "astra.quill@example.test";
-var COACH = {
-  email: COACH_EMAIL,
-  firstName: "Astra",
-  lastName: "Quill"
+// src/lib/constants/demo.ts
+const DEMO_PASSWORD = "powercoach-demo";
+const COACH_EMAIL = "astra.quill@example.test";
+const COACH = {
+	email: COACH_EMAIL,
+	firstName: "Astra",
+	lastName: "Quill"
 };
-var COACH_ROW = {
-  ...COACH,
-  password: DEMO_PASSWORD
+const COACH_ROW = {
+	...COACH,
+	password: DEMO_PASSWORD
 };
-var DEFAULT_ORGANIZATION = {
-  name: "Orbit Foundry"
+const DEFAULT_ORGANIZATION = { name: "Orbit Foundry" };
+const SECONDARY_ORGANIZATION = { name: "Nova Athletics" };
+const ORGANIZATIONS = [DEFAULT_ORGANIZATION, SECONDARY_ORGANIZATION];
+const PRIMARY_ATHLETE = {
+	email: "kiro.flux@example.test",
+	firstName: "Kiro",
+	lastName: "Flux"
 };
-var SECONDARY_ORGANIZATION = {
-  name: "Nova Athletics"
+const PRIMARY_ATHLETE_ROW = {
+	...PRIMARY_ATHLETE,
+	password: DEMO_PASSWORD
 };
-var ORGANIZATIONS = [DEFAULT_ORGANIZATION, SECONDARY_ORGANIZATION];
-var PRIMARY_ATHLETE = {
-  email: "kiro.flux@example.test",
-  firstName: "Kiro",
-  lastName: "Flux"
+const SECONDARY_ATHLETE = {
+	email: "nexa.vale@example.test",
+	firstName: "Nexa",
+	lastName: "Vale"
 };
-var PRIMARY_ATHLETE_ROW = {
-  ...PRIMARY_ATHLETE,
-  password: DEMO_PASSWORD
+const SECONDARY_ATHLETE_ROW = {
+	...SECONDARY_ATHLETE,
+	password: DEMO_PASSWORD
 };
-var SECONDARY_ATHLETE = {
-  email: "nexa.vale@example.test",
-  firstName: "Nexa",
-  lastName: "Vale"
+const TERTIARY_ATHLETE = {
+	email: "tomo.pixel@example.test",
+	firstName: "Tomo",
+	lastName: "Pixel"
 };
-var SECONDARY_ATHLETE_ROW = {
-  ...SECONDARY_ATHLETE,
-  password: DEMO_PASSWORD
+const TERTIARY_ATHLETE_ROW = {
+	...TERTIARY_ATHLETE,
+	password: DEMO_PASSWORD
 };
-var TERTIARY_ATHLETE = {
-  email: "tomo.pixel@example.test",
-  firstName: "Tomo",
-  lastName: "Pixel"
-};
-var TERTIARY_ATHLETE_ROW = {
-  ...TERTIARY_ATHLETE,
-  password: DEMO_PASSWORD
-};
-var DEFAULT_ORGANIZATION_ATHLETES = [PRIMARY_ATHLETE, SECONDARY_ATHLETE];
-var ATHLETES = [...DEFAULT_ORGANIZATION_ATHLETES, TERTIARY_ATHLETE];
-var ATHLETE_ROWS = [
-  PRIMARY_ATHLETE_ROW,
-  SECONDARY_ATHLETE_ROW,
-  TERTIARY_ATHLETE_ROW
+const DEFAULT_ORGANIZATION_ATHLETES = [PRIMARY_ATHLETE, SECONDARY_ATHLETE];
+const ATHLETES = [...DEFAULT_ORGANIZATION_ATHLETES, TERTIARY_ATHLETE];
+const ATHLETE_ROWS = [
+	PRIMARY_ATHLETE_ROW,
+	SECONDARY_ATHLETE_ROW,
+	TERTIARY_ATHLETE_ROW
 ];
-var DEFAULT_ORGANIZATION_ID = 1;
-var SECONDARY_ORGANIZATION_ID = 2;
-var COACH_ID = 10;
-var PRIMARY_ATHLETE_ID = 11;
-var SECONDARY_ATHLETE_ID = 12;
-var TERTIARY_ATHLETE_ID = 13;
-var COACH_RESPONSE = {
-  ...COACH,
-  id: COACH_ID
+const DEFAULT_ORGANIZATION_ID = 1;
+const SECONDARY_ORGANIZATION_ID = 2;
+const COACH_ID = 10;
+const PRIMARY_ATHLETE_ID = 11;
+const SECONDARY_ATHLETE_ID = 12;
+const TERTIARY_ATHLETE_ID = 13;
+const COACH_RESPONSE = {
+	...COACH,
+	id: 10
 };
-var DEFAULT_ORGANIZATION_RESPONSE = {
-  ...DEFAULT_ORGANIZATION,
-  id: DEFAULT_ORGANIZATION_ID
+const DEFAULT_ORGANIZATION_RESPONSE = {
+	...DEFAULT_ORGANIZATION,
+	id: 1
 };
-var SECONDARY_ORGANIZATION_RESPONSE = {
-  ...SECONDARY_ORGANIZATION,
-  id: SECONDARY_ORGANIZATION_ID
+const SECONDARY_ORGANIZATION_RESPONSE = {
+	...SECONDARY_ORGANIZATION,
+	id: 2
 };
-var PRIMARY_ATHLETE_RESPONSE = {
-  ...PRIMARY_ATHLETE,
-  id: PRIMARY_ATHLETE_ID,
-  organizationId: DEFAULT_ORGANIZATION_ID
+const PRIMARY_ATHLETE_RESPONSE = {
+	...PRIMARY_ATHLETE,
+	id: 11,
+	organizationId: 1
 };
-var SECONDARY_ATHLETE_RESPONSE = {
-  ...SECONDARY_ATHLETE,
-  id: SECONDARY_ATHLETE_ID,
-  organizationId: DEFAULT_ORGANIZATION_ID
+const SECONDARY_ATHLETE_RESPONSE = {
+	...SECONDARY_ATHLETE,
+	id: 12,
+	organizationId: 1
 };
-var TERTIARY_ATHLETE_RESPONSE = {
-  ...TERTIARY_ATHLETE,
-  id: TERTIARY_ATHLETE_ID,
-  organizationId: SECONDARY_ORGANIZATION_ID
+const TERTIARY_ATHLETE_RESPONSE = {
+	...TERTIARY_ATHLETE,
+	id: 13,
+	organizationId: 2
 };
-var SETTINGS_RESPONSE = {
-  defaultOrganizationId: DEFAULT_ORGANIZATION_ID
+const SETTINGS_RESPONSE = { defaultOrganizationId: 1 };
+const ROSTER_RESPONSE = {
+	athletes: [PRIMARY_ATHLETE_RESPONSE, SECONDARY_ATHLETE_RESPONSE],
+	coach: COACH_RESPONSE,
+	organizations: [DEFAULT_ORGANIZATION_RESPONSE, SECONDARY_ORGANIZATION_RESPONSE]
 };
-var ROSTER_RESPONSE = {
-  athletes: [PRIMARY_ATHLETE_RESPONSE, SECONDARY_ATHLETE_RESPONSE],
-  coach: COACH_RESPONSE,
-  organizations: [DEFAULT_ORGANIZATION_RESPONSE, SECONDARY_ORGANIZATION_RESPONSE]
+const SECONDARY_ORGANIZATION_ROSTER_RESPONSE = {
+	athletes: [TERTIARY_ATHLETE_RESPONSE],
+	coach: COACH_RESPONSE,
+	organizations: [DEFAULT_ORGANIZATION_RESPONSE, SECONDARY_ORGANIZATION_RESPONSE]
 };
-var SECONDARY_ORGANIZATION_ROSTER_RESPONSE = {
-  athletes: [TERTIARY_ATHLETE_RESPONSE],
-  coach: COACH_RESPONSE,
-  organizations: [DEFAULT_ORGANIZATION_RESPONSE, SECONDARY_ORGANIZATION_RESPONSE]
+const GHOST_COACH_EMAIL = "ghost.coach@example.test";
+const MISSING_SETTINGS_COACH = {
+	email: "missing.settings@example.test",
+	firstName: "Missing",
+	lastName: "Settings",
+	password: DEMO_PASSWORD
 };
-var GHOST_COACH_EMAIL = "ghost.coach@example.test";
-var MISSING_SETTINGS_COACH = {
-  email: "missing.settings@example.test",
-  firstName: "Missing",
-  lastName: "Settings",
-  password: DEMO_PASSWORD
+const NO_ORGANIZATIONS_COACH = {
+	email: "no.organizations@example.test",
+	firstName: "No",
+	lastName: "Organizations",
+	password: DEMO_PASSWORD
 };
-var NO_ORGANIZATIONS_COACH = {
-  email: "no.organizations@example.test",
-  firstName: "No",
-  lastName: "Organizations",
-  password: DEMO_PASSWORD
-};
-var EMPTY_ORGANIZATION = {
-  name: "Empty Athletics"
-};
-
-// src/constants/env.ts
-var NEON_DATABASE_URL = "postgresql://user:password@region.neon.tech/neondb?sslmode=require";
-var POOLED_NEON_DATABASE_URL = "postgresql://user:password@pooler.region.neon.tech/neondb?sslmode=require&channel_binding=require";
-var TEST_DATABASE_URL = "postgres://test:test@localhost:55000/test_00000000-0000-4000-0000-000000000000";
-var LOCAL_DATABASE_URL = "postgres://postgres:postgres@localhost:5432/powercoach_dev";
-var INVALID_DATABASE_URL = "invalid";
-var INVALID_DATABASE_URL_PROTOCOL = "postgr://postgres:postgres@localhost:5432/powercoach_dev";
-var UNKNOWN_DATABASE_URL_PROTOCOL = "postgre://user:password@pooler.region.neon.tech/neondb?sslmode=require&channel_binding=require";
-var PUBLIC_HOST = "0.0.0.0";
-var LOCAL_HOST = "localhost";
-var INVALID_HOST = "256.256.256.256";
-var LOG_LEVEL_INFO = "info";
-var LOG_LEVEL_DEBUG = "debug";
-var INVALID_LOG_LEVEL = "invalid";
-var DEFAULT_PORT = 8080;
-var TOO_BIG_PORT = 7e4;
-var INVALID_NODE_ENV = "invalid";
-
+const EMPTY_ORGANIZATION = { name: "Empty Athletics" };
+// src/lib/constants/env.ts
+const NEON_DATABASE_URL = "postgresql://user:password@region.neon.tech/neondb?sslmode=require";
+const POOLED_NEON_DATABASE_URL = "postgresql://user:password@pooler.region.neon.tech/neondb?sslmode=require&channel_binding=require";
+const TEST_DATABASE_URL = "postgres://test:test@localhost:55000/test_00000000-0000-4000-0000-000000000000";
+const LOCAL_DATABASE_URL = "postgres://postgres:postgres@localhost:5432/powercoach_dev";
+const INVALID_DATABASE_URL = "invalid";
+const INVALID_DATABASE_URL_PROTOCOL = "postgr://postgres:postgres@localhost:5432/powercoach_dev";
+const UNKNOWN_DATABASE_URL_PROTOCOL = "postgre://user:password@pooler.region.neon.tech/neondb?sslmode=require&channel_binding=require";
+const PUBLIC_HOST = "0.0.0.0";
+const LOCAL_HOST = "localhost";
+const INVALID_HOST = "256.256.256.256";
+const LOG_LEVEL_INFO = "info";
+const LOG_LEVEL_DEBUG = "debug";
+const INVALID_LOG_LEVEL = "invalid";
+const DEFAULT_PORT = 8080;
+const TOO_BIG_PORT = 7e4;
+const INVALID_NODE_ENV = "invalid";
 export { ATHLETES, ATHLETE_ROWS, COACH, COACH_EMAIL, COACH_ID, COACH_RESPONSE, COACH_ROW, DEFAULT_ORGANIZATION, DEFAULT_ORGANIZATION_ATHLETES, DEFAULT_ORGANIZATION_ID, DEFAULT_ORGANIZATION_RESPONSE, DEFAULT_PORT, DEMO_PASSWORD, EMPTY_ORGANIZATION, GHOST_COACH_EMAIL, INVALID_DATABASE_URL, INVALID_DATABASE_URL_PROTOCOL, INVALID_HOST, INVALID_LOG_LEVEL, INVALID_NODE_ENV, LOCAL_DATABASE_URL, LOCAL_HOST, LOG_LEVEL_DEBUG, LOG_LEVEL_INFO, MISSING_SETTINGS_COACH, NEON_DATABASE_URL, NO_ORGANIZATIONS_COACH, ORGANIZATIONS, POOLED_NEON_DATABASE_URL, PRIMARY_ATHLETE, PRIMARY_ATHLETE_ID, PRIMARY_ATHLETE_RESPONSE, PRIMARY_ATHLETE_ROW, PUBLIC_HOST, ROSTER_RESPONSE, SECONDARY_ATHLETE, SECONDARY_ATHLETE_ID, SECONDARY_ATHLETE_RESPONSE, SECONDARY_ATHLETE_ROW, SECONDARY_ORGANIZATION, SECONDARY_ORGANIZATION_ID, SECONDARY_ORGANIZATION_RESPONSE, SECONDARY_ORGANIZATION_ROSTER_RESPONSE, SETTINGS_RESPONSE, TERTIARY_ATHLETE, TERTIARY_ATHLETE_ID, TERTIARY_ATHLETE_RESPONSE, TERTIARY_ATHLETE_ROW, TEST_DATABASE_URL, TOO_BIG_PORT, UNKNOWN_DATABASE_URL_PROTOCOL };
-//# sourceMappingURL=index.js.map
+
 //# sourceMappingURL=index.js.map

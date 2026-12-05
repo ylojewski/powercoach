@@ -1,4 +1,4 @@
-import { type HealthResponse } from '@/src/modules'
+import { type HealthResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
 describe('/v1/health', () => {

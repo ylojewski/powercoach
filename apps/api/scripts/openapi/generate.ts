@@ -2,10 +2,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 
 import { NodeEnv } from '@powercoach/util-env'
 
-import { createBaseApp, registerCoreModules, registerCorePlugins } from '@/src/app'
-import { type Env } from '@/src/core'
-import { swaggerPlugin } from '@/src/plugins'
-import { LogLevel } from '@/src/types'
+import { createBaseApp, registerCoreFeatures, registerCorePlugins } from '@/app'
+import { swaggerPlugin } from '@/app/plugins'
+import { type Env } from '@/core'
+import { LogLevel } from '@/types'
 
 export const ENV: Env = {
   DATABASE_URL: 'postgres://powercoach:powercoach@127.0.0.1:5432/powercoach',
@@ -20,7 +20,7 @@ export async function buildOpenAPIApp(env: Env) {
 
   await registerCorePlugins(app)
   await app.register(swaggerPlugin)
-  await registerCoreModules(app)
+  await registerCoreFeatures(app)
 
   return app
 }

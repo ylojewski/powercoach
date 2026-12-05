@@ -3,7 +3,6 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { type CSSProperties, type ReactElement, useMemo, useRef, useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 
-import { AvatarRevealSurface } from './AvatarRevealSurface'
 import { RevealAnimation, type RevealAnimationProps } from '../../../animations'
 import { buttonChromeVariants } from '../../Button'
 import { avatarContext } from '../constants/avatarContext'
@@ -13,6 +12,7 @@ import {
   avatarRootVariants,
   type AvatarSize
 } from '../constants/avatarRootVariants'
+import { AvatarRevealSurface } from './AvatarRevealSurface'
 
 export type AvatarRevealAnimationProps = Omit<
   RevealAnimationProps,

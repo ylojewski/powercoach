@@ -1,9 +1,9 @@
 import { type ReactElement } from 'react'
 
-import { TilesSurface } from './TilesSurface'
-import { type TilesTileProps } from './TilesTile'
 import { ScrollArea } from '../../ScrollArea'
 import { type TilesArea } from '../types/TilesTypes'
+import { TilesSurface } from './TilesSurface'
+import { type TilesTileProps } from './TilesTile'
 
 export type TilesScrollableTileProps<Area extends TilesArea = TilesArea> = TilesTileProps<Area>
 

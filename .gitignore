@@ -1,4 +1,5 @@
 # Artefacts
+/.changeset/config.json
 .artifacts
 .turbo
 coverage

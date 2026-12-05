@@ -100,8 +100,8 @@ complete size-derived Icon column.
 Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-008, UC-013
 
 ```tsx
-import { Dumbbell } from 'lucide-react'
 import { PopupSurface } from '@powercoach/ui'
+import { Dumbbell } from 'lucide-react'
 
 export function PopupSurfaceSizes() {
   return (
@@ -137,8 +137,8 @@ start and end logical rather than physical.
 Covers: UC-004, UC-005, UC-008
 
 ```tsx
-import { Search, UserRound } from 'lucide-react'
 import { PopupSurface } from '@powercoach/ui'
+import { Search, UserRound } from 'lucide-react'
 
 export function PopupSurfaceLogicalGeometry() {
   return (
@@ -171,8 +171,8 @@ focusable, interactive link.
 Covers: UC-001, UC-006, UC-007, UC-009, UC-010
 
 ```tsx
-import { Home, Star } from 'lucide-react'
 import { PopupSurface } from '@powercoach/ui'
+import { Home, Star } from 'lucide-react'
 
 export function PopupSurfaceLinks() {
   return (
@@ -206,8 +206,8 @@ replace conflicting Item defaults while the shared md geometry remains.
 Covers: UC-006, UC-007, UC-009, UC-011
 
 ```tsx
-import { Settings } from 'lucide-react'
 import { PopupSurface } from '@powercoach/ui'
+import { Settings } from 'lucide-react'
 
 export function StaticPopupSurfaceItem() {
   return (
@@ -243,8 +243,8 @@ Covers: UC-001, UC-002, UC-003, UC-012
 
 ```tsx
 import { Popover } from '@base-ui/react/popover'
-import { Info } from 'lucide-react'
 import { PopupSurface } from '@powercoach/ui'
+import { Info } from 'lucide-react'
 
 export function SharedPopoverSurface() {
   return (

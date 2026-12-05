@@ -1,22 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
     "noEmit": true,
-    "noUncheckedIndexedAccess": true,
-    "paths": {
-      "@/scripts/*": ["scripts/*"],
-      "@/src/*": ["src/*"],
-      "@/test/*": ["test/*"]
-    },
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "target": "ES2022",
     "types": ["@types/node", "vitest/globals"]
-  }
+  },
+  "exclude": ["${configDir}/dist", "${configDir}/node_modules"],
+  "include": [
+    "${configDir}/src/**/*.test.ts",
+    "${configDir}/src/**/*.test.tsx",
+    "${configDir}/scripts/**/*.test.ts",
+    "${configDir}/scripts/**/*.test.tsx",
+    "${configDir}/test"
+  ]
 }

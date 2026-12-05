@@ -23,9 +23,8 @@ During local development the Vite dev server proxies `/api` requests to `VITE_AP
 - `pnpm dev` – start the Vite dev server.
 - `pnpm build` – create a production build and prepare Vercel output.
 - `pnpm preview` – preview the production build locally.
-- `pnpm lint` – run ESLint.
-- `pnpm format` – check formatting with Prettier.
-- `pnpm store:generate` – regenerate the RTK Query API and pending-query hooks from OpenAPI.
+- `pnpm lint` – run Oxlint with type-aware rules.
+- `pnpm format` – check formatting with Oxfmt and check `package.json` with Prettier.
 - `pnpm typecheck` – run TypeScript type checks for source and tests.
 - `pnpm test` – execute Vitest with coverage.
 
@@ -33,6 +32,6 @@ During local development the Vite dev server proxies `/api` requests to `VITE_AP
 
 - `src/main.tsx` wires React Strict Mode, the system theme, the Redux provider and the router.
 - `src/app` owns application assembly, `AppNavigation`, the mounted navigation state, `SystemTheme` and store creation.
-- `src/core` owns the open `Navigation` contract, route and drawer mounting, generated API exports, the base API slice, reducer and typed store hooks.
-- Each feature module augments `Navigation` and declares its own routes; `src/modules/home` contributes `HomeNavigation`, renders `Hello world` and exposes the route-mounted `/drawer` example.
-- `scripts/store/generate.ts` derives the RTK Query client and `usePending…` hooks from the API OpenAPI contract.
+- `src/core` owns the open `Navigation` contract, route and drawer mounting, the reducer and typed store hooks.
+- Each feature augments `Navigation` and declares its own routes. `src/features/home` contributes `HomeNavigation`, renders `Hello world` and exposes the route-mounted `/drawer` example.
+- `@powercoach/data/react` provides the generated RTK Query slice, types and hooks. Run `pnpm build` from the repository root to regenerate the client.

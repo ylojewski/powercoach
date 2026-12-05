@@ -154,8 +154,8 @@ changes the value from empty to `programs`.
 Covers: UC-002, UC-003, UC-004, UC-014
 
 ```tsx
-import * as React from 'react'
 import { Rails } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ControlledRails() {
   const [value, setValue] = React.useState<string[]>([])
@@ -257,8 +257,8 @@ action component and is not used for navigation.
 Covers: UC-009
 
 ```tsx
-import { Link } from 'react-router-dom'
 import { Rails } from '@powercoach/ui'
+import { Link } from 'react-router-dom'
 
 export function NavigationRails() {
   return (
@@ -419,8 +419,8 @@ without waiting for a transition.
 Covers: UC-002, UC-004, UC-005, UC-015, UC-016, UC-019
 
 ```tsx
-import * as React from 'react'
 import { Rails } from '@powercoach/ui'
+import * as React from 'react'
 
 export function PanelMountingControls() {
   const [value, setValue] = React.useState<string[]>(['programs'])
@@ -555,8 +555,8 @@ Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-007, UC-011, UC-012,
 UC-013, UC-014, UC-017
 
 ```tsx
-import * as React from 'react'
 import { Rails } from '@powercoach/ui'
+import * as React from 'react'
 
 export function HorizontalRails() {
   const [value, setValue] = React.useState<string[]>(['training'])

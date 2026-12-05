@@ -1,13 +1,13 @@
 import { Tabs as BaseUiTabs } from '@base-ui/react/tabs'
 import { useCallback, useReducer, useRef, type ReactElement, type Ref } from 'react'
 
-import { TabsIndicatorPresentation } from './TabsIndicatorPresentation'
-import { TabsIndicatorSnapshotCapture } from './TabsIndicatorSnapshotCapture'
 import { tabsIndicatorVariants } from '../constants/tabsIndicatorVariants'
 import {
   type TabsIndicatorElementProps,
   type TabsIndicatorSnapshot
 } from '../types/TabsIndicatorTypes'
+import { TabsIndicatorPresentation } from './TabsIndicatorPresentation'
+import { TabsIndicatorSnapshotCapture } from './TabsIndicatorSnapshotCapture'
 
 export type TabsIndicatorState = BaseUiTabs.Indicator.State
 

@@ -8,7 +8,7 @@ import {
   type RevealAnimationDirection,
   type RevealAnimationUnrevealBehavior
 } from '../..'
-import { Button as LocalButton } from '../../components/Button'
+import { type Button as LocalButton } from '../../components/Button'
 
 interface RevealAnimationPackageContract {
   Button: typeof LocalButton

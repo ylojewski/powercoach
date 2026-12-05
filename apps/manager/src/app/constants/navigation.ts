@@ -1,5 +1,5 @@
 import { appendPath, type NavigationState } from '@/core'
-import { homeNavigation } from '@/modules/home'
+import { homeNavigation } from '@/features/home'
 
 export const navigationState = {
   homeDrawer: appendPath('/', homeNavigation.homeDrawer()),

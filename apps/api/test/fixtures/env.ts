@@ -13,8 +13,8 @@ import {
   TOO_BIG_PORT
 } from '@powercoach/util-fixture'
 
-import { Env } from '@/src/core'
-import { LogLevel } from '@/src/types'
+import { type Env } from '@/core'
+import { LogLevel } from '@/types'
 
 export const productionEnv: Env = {
   DATABASE_URL: NEON_DATABASE_URL,

@@ -1,4 +1,4 @@
-import { BottomSheet } from '@powercoach/ui'
+import { type BottomSheet } from '@powercoach/ui'
 import {
   cloneElement,
   type ReactElement,

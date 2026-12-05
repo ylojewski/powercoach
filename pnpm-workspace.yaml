@@ -3,3 +3,4 @@ packages:
   - packages/*
 overrides:
   '@microsoft/api-extractor>typescript': 5.9.3
+  'tsx@4.20.6>get-tsconfig': 4.14.3

@@ -1,11 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    "baseUrl": "./",
-    "rootDir": "./",
     "types": ["vitest/globals"]
   },
-  "exclude": ["dist", "node_modules"],
-  "extends": "@powercoach/config/tsconfig.test.json",
-  "include": ["src/**/*.test.ts", "test/**/*.ts", "scripts/**/*.test.ts"]
+  "extends": ["./tsconfig.src.json", "@powercoach/config/tsconfig.test.json"]
 }

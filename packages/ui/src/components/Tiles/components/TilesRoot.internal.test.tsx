@@ -2,10 +2,10 @@ import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-l
 import { useContext } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TilesRoot } from './TilesRoot'
-import { TilesTile } from './TilesTile'
 import { tilesRootContext } from '../constants/tilesRootContext'
 import { type TilesLayout } from '../types/TilesTypes'
+import { TilesRoot } from './TilesRoot'
+import { TilesTile } from './TilesTile'
 
 interface ResizeObserverRecord {
   callback: ResizeObserverCallback

@@ -81,8 +81,8 @@ activates field-emphasis and blurring reverses it.
 Covers: UC-001, UC-002, UC-004, UC-006, UC-007, UC-008
 
 ```tsx
-import { ALargeSmall } from 'lucide-react'
 import { Input } from '@powercoach/ui'
+import { ALargeSmall } from 'lucide-react'
 
 export function WorkoutNameInput() {
   return (
@@ -114,9 +114,9 @@ Covers: UC-001, UC-003, UC-004, UC-005
 ```tsx
 'use client'
 
-import * as React from 'react'
-import { Search, UserRound } from 'lucide-react'
 import { Input } from '@powercoach/ui'
+import { Search, UserRound } from 'lucide-react'
+import * as React from 'react'
 
 export function ValueInputs() {
   const [query, setQuery] = React.useState('Some value')
@@ -159,8 +159,8 @@ separator widths.
 Covers: UC-002, UC-004, UC-007, UC-008
 
 ```tsx
-import { Hash } from 'lucide-react'
 import { Input } from '@powercoach/ui'
+import { Hash } from 'lucide-react'
 
 export function InputSizes() {
   return (
@@ -203,9 +203,9 @@ attributes remain on Control.
 Covers: UC-001, UC-005, UC-006
 
 ```tsx
-import { AtSign } from 'lucide-react'
 import { Field } from '@base-ui/react/field'
 import { Input } from '@powercoach/ui'
+import { AtSign } from 'lucide-react'
 
 export function EmailField() {
   return (

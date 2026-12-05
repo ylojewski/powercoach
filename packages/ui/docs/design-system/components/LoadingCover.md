@@ -104,8 +104,8 @@ The visible output reports the actual RevealAnimation lifecycle.
 Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-010, UC-016, UC-017, UC-018
 
 ```tsx
-import * as React from 'react'
 import { Button, LoadingCover } from '@powercoach/ui'
+import * as React from 'react'
 
 export function LocalLoadingCycle() {
   const [loading, setLoading] = React.useState(false)
@@ -184,8 +184,8 @@ without replacing Root bookkeeping.
 Covers: UC-006, UC-021
 
 ```tsx
-import * as React from 'react'
 import { Button, LoadingCover } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ConfiguredLoadingReveal() {
   const [loading, setLoading] = React.useState(false)
@@ -235,8 +235,8 @@ panel to hide, then evaluates a new continuing exit.
 Covers: UC-011, UC-014
 
 ```tsx
-import * as React from 'react'
 import { Button, LoadingCover } from '@powercoach/ui'
+import * as React from 'react'
 
 export function CoordinatedPageAndPanel() {
   const [pageLoading, setPageLoading] = React.useState(true)
@@ -282,8 +282,8 @@ ancestors.
 Covers: UC-012, UC-013, UC-018
 
 ```tsx
-import * as React from 'react'
 import { Button, LoadingCover } from '@powercoach/ui'
+import * as React from 'react'
 
 export function RecursiveLoadingCascades() {
   const [pageLoading, setPageLoading] = React.useState(true)
@@ -364,8 +364,8 @@ fullscreen peers would share the same tier without a promised winner.
 Covers: UC-008, UC-015, UC-017
 
 ```tsx
-import * as React from 'react'
 import { Button, LoadingCover } from '@powercoach/ui'
+import * as React from 'react'
 
 export function MixedLoadingPlacement() {
   const [pageLoading, setPageLoading] = React.useState(false)
@@ -427,8 +427,8 @@ RevealAnimation remain owned by LoadingCover.
 Covers: UC-001, UC-018, UC-019
 
 ```tsx
-import * as React from 'react'
 import { LoadingCover } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ComposedLoadingCover() {
   const rootRef = React.useRef<HTMLElement | null>(null)
@@ -475,8 +475,8 @@ collapsed.
 Covers: UC-007
 
 ```tsx
-import * as React from 'react'
 import { Button, LoadingCover } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ReducedMotionLoadingCover() {
   const [loading, setLoading] = React.useState(false)

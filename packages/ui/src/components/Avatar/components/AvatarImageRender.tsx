@@ -1,4 +1,4 @@
-import { Avatar as BaseUiAvatar } from '@base-ui/react/avatar'
+import { type Avatar as BaseUiAvatar } from '@base-ui/react/avatar'
 import { useRender } from '@base-ui/react/use-render'
 import { type ComponentPropsWithRef, type ReactElement } from 'react'
 

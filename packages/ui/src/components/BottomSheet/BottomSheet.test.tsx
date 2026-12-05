@@ -1,4 +1,4 @@
-import { Drawer as BaseUiDrawer } from '@base-ui/react/drawer'
+import { type Drawer as BaseUiDrawer } from '@base-ui/react/drawer'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'

@@ -13,7 +13,6 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import { LoadingCoverLogo } from './LoadingCoverLogo'
 import { RevealAnimation, type RevealAnimationProps } from '../../../animations'
 import {
   loadingCoverAnnouncementContext,
@@ -25,6 +24,7 @@ import { useLoadingCoverLoadingChange } from '../hooks/useLoadingCoverLoadingCha
 import { useLoadingCoverMembership } from '../hooks/useLoadingCoverMembership'
 import { useLoadingCoverRegistry } from '../hooks/useLoadingCoverRegistry'
 import { resolveLoadingCoverStateProp } from '../utils/resolveLoadingCoverStateProp'
+import { LoadingCoverLogo } from './LoadingCoverLogo'
 
 export type LoadingCoverVisualState = 'hidden' | 'revealing' | 'revealed' | 'unrevealing'
 

@@ -1,4 +1,4 @@
-import { type ExerciseCodeResponse } from '@/src/modules'
+import { type ExerciseCodeResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
 describe('GET /v1/exercises/code exercises route', () => {

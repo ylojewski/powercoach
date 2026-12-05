@@ -1,12 +1,12 @@
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { TilesTile } from './TilesTile'
 import {
   tilesRootContext,
   type TilesGeometry,
   type TilesRootContextValue
 } from '../constants/tilesRootContext'
+import { TilesTile } from './TilesTile'
 
 const GEOMETRY: TilesGeometry = {
   height: 100,

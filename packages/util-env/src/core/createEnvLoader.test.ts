@@ -3,9 +3,9 @@ import { config } from 'dotenv'
 import { type MockedFunction } from 'vitest'
 import { z } from 'zod'
 
-import { type Env } from '@/src/core'
-import { NodeEnv } from '@/src/types'
+import { type Env } from '@/core'
 import { invalidEnv, productionEnv, testEnv } from '@/test/fixtures'
+import { NodeEnv } from '@/types'
 
 import { createEnvLoader } from './createEnvLoader'
 import { envSchema } from './envSchema'

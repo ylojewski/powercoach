@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { NodeEnv } from '@/src/types'
+import { NodeEnv } from '@/types'
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(NodeEnv)

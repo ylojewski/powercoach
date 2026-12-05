@@ -1,15 +1,15 @@
 import { Autocomplete as BaseUiAutocomplete } from '@base-ui/react/autocomplete'
 import { use, useLayoutEffect, useState, type ReactElement } from 'react'
 
-import { AutocompleteGroup } from './AutocompleteGroup'
-import { AutocompleteGroupLabel } from './AutocompleteGroupLabel'
-import { AutocompleteItem } from './AutocompleteItem'
 import { autocompleteContentContext } from '../constants/autocompleteContentContext'
 import {
   type AutocompleteGroupOption,
   type AutocompleteItemOption
 } from '../types/AutocompleteTypes'
 import { resolveAutocompleteAutomaticPresentation } from '../utils/resolveAutocompleteAutomaticPresentation'
+import { AutocompleteGroup } from './AutocompleteGroup'
+import { AutocompleteGroupLabel } from './AutocompleteGroupLabel'
+import { AutocompleteItem } from './AutocompleteItem'
 
 // Base UI initializes the non-virtualized list registry after indexed Items attach.
 // Switching a harmless forwarded ref republishes those same indexed elements without delaying SSR.

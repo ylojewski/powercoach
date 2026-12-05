@@ -168,8 +168,8 @@ immediately and completion is reported without waiting for a CSS transition.
 Covers: UC-006, UC-007, UC-010, UC-012, UC-013, UC-014
 
 ```tsx
-import * as React from 'react'
 import { Button, RevealAnimation, type RevealAnimationUnrevealBehavior } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ControlledButtonReveal() {
   const [revealed, setRevealed] = React.useState(false)

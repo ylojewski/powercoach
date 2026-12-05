@@ -61,8 +61,8 @@ replacement key.
 Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-010
 
 ```tsx
-import * as React from 'react'
 import { Hint } from '@powercoach/ui'
+import * as React from 'react'
 
 export function RecoveryHint() {
   const [longEffort, setLongEffort] = React.useState(false)
@@ -109,8 +109,8 @@ If neither is selected, Hint shows the waiting content.
 Covers: UC-002, UC-003, UC-004
 
 ```tsx
-import * as React from 'react'
 import { Hint } from '@powercoach/ui'
+import * as React from 'react'
 
 export function OrderedTrainingHint() {
   const [strength, setStrength] = React.useState(false)
@@ -174,8 +174,8 @@ content box. The visible probe reports which content box received focus.
 Covers: UC-003, UC-005, UC-009, UC-010, UC-011
 
 ```tsx
-import * as React from 'react'
 import { Hint } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ProgressiveHint() {
   const [advanced, setAdvanced] = React.useState(false)
@@ -228,8 +228,8 @@ lifecycle callbacks append visible records when the active hint changes.
 Covers: UC-006, UC-007, UC-008, UC-010, UC-011, UC-013
 
 ```tsx
-import * as React from 'react'
 import { Hint } from '@powercoach/ui'
+import * as React from 'react'
 
 export function CustomizedHint() {
   const [fulfilled, setFulfilled] = React.useState(false)
@@ -332,8 +332,8 @@ node that contains the waiting text.
 Covers: UC-002, UC-003, UC-010, UC-011
 
 ```tsx
-import * as React from 'react'
 import { Hint } from '@powercoach/ui'
+import * as React from 'react'
 
 export function RapidZeroMotionHint() {
   const [fulfilled, setFulfilled] = React.useState(false)

@@ -17,13 +17,13 @@ import {
   type Ref
 } from 'react'
 
-import { AvatarMenuItem } from './AvatarMenuItem'
-import { AvatarMenuTrigger } from './AvatarMenuTrigger'
 import {
   avatarMenuContext,
   type AvatarMenuActivationDirection,
   type AvatarMenuPositioningAnchor
 } from '../constants/avatarMenuContext'
+import { AvatarMenuItem } from './AvatarMenuItem'
+import { AvatarMenuTrigger } from './AvatarMenuTrigger'
 
 function resolveAvatarMenuAnchorRect(element: Element): DOMRect {
   const rect = element.getBoundingClientRect()

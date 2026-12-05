@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig(
   buildConfig(import.meta.url, {
-    exclude: ['src/schema', 'src/seeds'],
+    exclude: ['src/lib/schema/**', 'src/lib/seeds/**'],
     include: ['scripts']
   })
 )

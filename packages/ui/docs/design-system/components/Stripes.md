@@ -90,8 +90,8 @@ props are provided.
 Covers: UC-001, UC-004, UC-006
 
 ```tsx
-import type { CSSProperties } from 'react'
 import { Stripes } from '@powercoach/ui'
+import type { CSSProperties } from 'react'
 
 const stripesVariables = {
   '--stripes-angle': '60deg',

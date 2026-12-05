@@ -1,8 +1,8 @@
 import { useRender, type HTMLProps } from '@base-ui/react/use-render'
 import { useContext, useLayoutEffect, type ReactElement } from 'react'
 
-import { type CardSelectorState } from './CardSelector'
 import { cardContext } from '../constants/cardContext'
+import { type CardSelectorState } from './CardSelector'
 
 export interface CardSelectorRenderedProps {
   elementProps: HTMLProps

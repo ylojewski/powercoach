@@ -10,9 +10,9 @@ import {
 } from 'react'
 import { twMerge } from 'tailwind-merge'
 
-import { AvatarMenuViewport } from './AvatarMenuViewport'
 import { PopupSurfaceRoot } from '../../PopupSurface'
 import { avatarMenuContext, type AvatarMenuContextValue } from '../constants/avatarMenuContext'
+import { AvatarMenuViewport } from './AvatarMenuViewport'
 
 export type AvatarMenuPopupProps = BaseUiNavigationMenu.Popup.Props
 export type AvatarMenuPopupState = BaseUiNavigationMenu.Popup.State

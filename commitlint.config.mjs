@@ -1,3 +1,1 @@
-import { config } from '@powercoach/config/commitlint'
-
-export default config
+export { config as default } from '@powercoach/config/commitlint'

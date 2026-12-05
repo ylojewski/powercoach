@@ -1,7 +1,6 @@
 import { type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react'
 import { twMerge } from 'tailwind-merge'
 
-import { PopupSurfaceItemIcon } from './PopupSurfaceItemIcon'
 import { type RevealAnimationContentMode } from '../../../animations'
 import { Text } from '../../Text'
 import { popupSurfaceItemVariants } from '../constants/popupSurfaceVariants'
@@ -11,6 +10,7 @@ import {
   type PopupSurfaceItemIconPosition,
   type PopupSurfaceSize
 } from '../types/PopupSurfaceTypes'
+import { PopupSurfaceItemIcon } from './PopupSurfaceItemIcon'
 
 export interface PopupSurfaceItemVisualProps extends ComponentPropsWithRef<'div'> {
   children?: ReactNode

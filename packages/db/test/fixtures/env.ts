@@ -7,7 +7,7 @@ import {
   UNKNOWN_DATABASE_URL_PROTOCOL
 } from '@powercoach/util-fixture'
 
-import { Env } from '@/src/core'
+import { type Env } from '@/core'
 
 export const productionEnv: Env = {
   DATABASE_URL: POOLED_NEON_DATABASE_URL,

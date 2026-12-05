@@ -1,21 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    "baseUrl": "./",
     "jsx": "react-jsx",
     "outDir": "dist",
-    "rootDir": "./",
     "types": ["vite-plugin-svgr/client"]
   },
-  "exclude": [
-    "dist",
-    "node_modules",
-    "src/**/*.test.ts",
-    "src/**/*.test.tsx",
-    "scripts/**/*.test.ts",
-    "test/**/*.ts",
-    "test/**/*.tsx"
-  ],
-  "extends": "@powercoach/config/tsconfig.src.json",
-  "include": ["src", "scripts", ".storybook/**/*.ts"]
+  "extends": "@powercoach/config/tsconfig.lib.json"
 }

@@ -4,26 +4,26 @@ import { type IncomingMessage, type ServerResponse } from 'node:http'
 import { type TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 import { createClient } from '@powercoach/db'
 import { parseEnv } from '@powercoach/util-env'
-import { type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyInstance,
   type RawServerDefault
 } from 'fastify'
-import { Client } from 'pg'
+import { type Client } from 'pg'
 
-import { type Env, buildLoggerOptions, loadEnv, envSchema } from '@/src/core'
+import { type Env, buildLoggerOptions, loadEnv, envSchema } from '@/core'
 import {
-  exercisesModule,
-  healthModule,
-  referencesModule,
-  rosterModule,
-  settingsModule
-} from '@/src/modules'
-import { errorPlugin, helmetPlugin, schemasPlugin, sensiblePlugin } from '@/src/plugins'
+  exercisesFeature,
+  healthFeature,
+  referencesFeature,
+  rosterFeature,
+  settingsFeature
+} from '@/features'
 
 import { ajvOptions } from './ajvOptions'
 import { REQUEST_ID_HEADER, REQUEST_ID_LOG_LABEL } from './constants'
+import { type ApiDb, createApiDb } from './createApiDb'
+import { coachPlugin, errorPlugin, helmetPlugin, schemasPlugin, sensiblePlugin } from './plugins'
 
 export type AppFastifyInstance = FastifyInstance<
   RawServerDefault,
@@ -73,34 +73,40 @@ export async function registerCorePlugins(app: AppFastifyInstance): Promise<void
   await app.register(schemasPlugin)
 }
 
-export async function registerCoreModules(app: AppFastifyInstance): Promise<void> {
-  await app.register(exercisesModule, { prefix: '/v1/exercises' })
-  await app.register(referencesModule, { prefix: '/v1/references' })
-  await app.register(rosterModule, { prefix: '/v1/roster' })
-  await app.register(settingsModule, { prefix: '/v1/settings' })
-  await app.register(healthModule, { prefix: '/v1/health' })
+export async function registerCoreFeatures(app: AppFastifyInstance): Promise<void> {
+  await app.register(exercisesFeature, { prefix: '/v1/exercises' })
+  await app.register(referencesFeature, { prefix: '/v1/references' })
+  await app.register(
+    async (coach) => {
+      await coach.register(coachPlugin)
+      await coach.register(rosterFeature, { prefix: '/roster' })
+      await coach.register(settingsFeature, { prefix: '/settings' })
+    },
+    { prefix: '/v1/coach' }
+  )
+  await app.register(healthFeature, { prefix: '/v1/health' })
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<AppFastifyInstance> {
   const env = resolveEnv(options)
-  const { db, pg } = await createClient({ databaseUrl: env.DATABASE_URL })
+  const { db: client, pg } = await createClient({ databaseUrl: env.DATABASE_URL })
   const app = createBaseApp(env)
 
-  app.decorate('db', db)
+  app.decorate('db', createApiDb(client))
   app.decorate('pg', pg)
   app.addHook('onClose', async () => {
     await pg.end()
   })
 
   await registerCorePlugins(app)
-  await registerCoreModules(app)
+  await registerCoreFeatures(app)
 
   return app
 }
 
 declare module 'fastify' {
   interface FastifyInstance {
-    db: NodePgDatabase
+    db: ApiDb
     env: Env
     pg: Client
   }

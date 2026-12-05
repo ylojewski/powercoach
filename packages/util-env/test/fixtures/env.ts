@@ -1,7 +1,7 @@
 import { INVALID_NODE_ENV } from '@powercoach/util-fixture'
 
-import { Env } from '@/src/core'
-import { NodeEnv } from '@/src/types'
+import { type Env } from '@/core'
+import { NodeEnv } from '@/types'
 
 export const productionEnv: Env = {
   NODE_ENV: NodeEnv.production

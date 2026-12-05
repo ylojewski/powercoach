@@ -2,19 +2,19 @@
   "name": "@powercoach/api",
   "version": "0.1.0",
   "scripts": {
-    "build": "tsup --config tsup.config.js && pnpm openapi:generate",
+    "build": "config build:tsdown && pnpm openapi:generate",
     "dev": "tsx watch --tsconfig tsconfig.src.json src/index.ts",
-    "format": "prettier . --check",
-    "format:write": "prettier . --write --list-different",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "format": "config format",
+    "format:write": "config format:write",
+    "lint": "config lint",
+    "lint:fix": "config lint:fix",
     "openapi:generate": "tsx --tsconfig tsconfig.src.json scripts/openapi/generate.ts",
-    "pre-commit": "pnpm lint:fix && pnpm format:write && pnpm typecheck && pnpm test && pnpm build",
-    "test": "vitest run --coverage --reporter=verbose",
-    "test:watch": "vitest",
-    "typecheck": "pnpm run typecheck:src && pnpm run typecheck:test",
-    "typecheck:src": "tsc --project tsconfig.src.json --noEmit",
-    "typecheck:test": "tsc --project tsconfig.test.json --noEmit"
+    "pre-commit": "config pre-commit",
+    "test": "config test",
+    "test:watch": "config test:watch",
+    "typecheck": "config typecheck",
+    "typecheck:src": "config typecheck:src",
+    "typecheck:test": "config typecheck:test"
   },
   "exports": {
     ".": "./dist/index.js",
@@ -37,7 +37,6 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@eslint/js": "9.38.0",
     "@fastify/type-provider-typebox": "^6.1.0",
     "@powercoach/config": "workspace:*",
     "@powercoach/util-fixture": "workspace:*",
@@ -45,19 +44,13 @@
     "@testcontainers/postgresql": "^11.9.0",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.15.6",
-    "@typescript-eslint/eslint-plugin": "^8.46.2",
-    "@typescript-eslint/parser": "^8.46.2",
-    "@vitest/coverage-v8": "^4.0.6",
-    "eslint": "9.38.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-import": "^2.32.0",
+    "@vitest/coverage-v8": "^5.1.1",
     "execa": "^9.6.1",
     "pino-pretty": "^13.1.2",
-    "prettier": "^3.6.2",
-    "tsup": "^8.5.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.6"
+    "vite": "8.3.8",
+    "vitest": "^5.1.1"
   },
   "engines": {
     "node": "26.x"

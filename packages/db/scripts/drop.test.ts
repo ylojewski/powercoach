@@ -8,7 +8,7 @@ vi.mock('drizzle-orm', () => ({
   sql: sqlMock
 }))
 
-vi.mock('@/src/client', () => ({
+vi.mock('@/core', () => ({
   createClient: vi.fn().mockImplementation(() => ({
     db: { execute: executeMock },
     pg: { end: endMock }
