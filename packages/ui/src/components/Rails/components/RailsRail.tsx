@@ -3,7 +3,6 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useContext, type CSSProperties, type MouseEvent, type ReactElement } from 'react'
 import { twMerge } from 'tailwind-merge'
 
-import { RailsRenderedRailSurface } from './RailsRenderedRailSurface'
 import { RevealAnimation } from '../../../animations'
 import { buttonChromeHeadingSize, buttonChromeVariants } from '../../Button'
 import { Heading } from '../../Heading'
@@ -11,11 +10,14 @@ import { railsOrientationContext } from '../constants/railsOrientationContext'
 import { normalizeRailsState, type RailsState } from '../utils/normalizeRailsState'
 import { renderRailsElement } from '../utils/renderRailsElement'
 import { resolveRailsProp } from '../utils/resolveRailsProp'
+import { RailsRenderedRailSurface } from './RailsRenderedRailSurface'
 
 export type RailsRailState = RailsState<Accordion.Trigger.State>
 
-export interface RailsRailProps
-  extends Omit<Accordion.Trigger.Props, 'className' | 'render' | 'style'> {
+export interface RailsRailProps extends Omit<
+  Accordion.Trigger.Props,
+  'className' | 'render' | 'style'
+> {
   className?: string | ((state: RailsRailState) => string | undefined)
   render?: ReactElement | ((props: Record<string, unknown>, state: RailsRailState) => ReactElement)
   style?: CSSProperties | ((state: RailsRailState) => CSSProperties | undefined)
@@ -29,7 +31,7 @@ export function RailsRail({
   ...props
 }: RailsRailProps): ReactElement {
   const orientation = useContext(railsOrientationContext)
-  const railChildren =
+  const railChildren = (
     // prettier-ignore
     <span
       className={
@@ -46,6 +48,7 @@ export function RailsRail({
         {children}
       </Heading>
     </span>
+  )
 
   return (
     <Accordion.Trigger

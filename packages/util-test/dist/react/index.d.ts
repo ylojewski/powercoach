@@ -1,16 +1,12 @@
-import { ReactElement } from 'react';
-import { RenderOptions, RenderResult } from '@testing-library/react';
-
-interface PathnameProbeProps {
-    testId: string;
+import { ReactElement } from "react";
+import { RenderOptions, RenderResult } from "@testing-library/react";
+export interface PathnameProbeProps {
+  testId: string;
 }
-declare function PathnameProbe({ testId }: PathnameProbeProps): ReactElement;
-
-interface RenderWithRouterOptions extends RenderOptions {
-    initialEntry?: string;
-    path?: string;
-    pathnameProbe?: boolean | string;
+export declare function PathnameProbe({ testId }: PathnameProbeProps): ReactElement;
+export interface RenderWithRouterOptions extends RenderOptions {
+  initialEntry?: string;
+  path?: string;
+  pathnameProbe?: boolean | string;
 }
-declare function renderWithRouter(ui: ReactElement, { initialEntry, path, pathnameProbe, ...renderOptions }?: RenderWithRouterOptions): RenderResult;
-
-export { PathnameProbe, type PathnameProbeProps, type RenderWithRouterOptions, renderWithRouter };
+export declare function renderWithRouter(ui: ReactElement, { initialEntry, path, pathnameProbe, ...renderOptions }?: RenderWithRouterOptions): RenderResult;

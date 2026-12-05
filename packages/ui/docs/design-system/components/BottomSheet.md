@@ -192,8 +192,8 @@ Covers: UC-002, UC-003, UC-006, UC-007, UC-009, UC-014
 ```tsx
 'use client'
 
-import * as React from 'react'
 import { BottomSheet } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ControlledBottomSheet() {
   const [open, setOpen] = React.useState(false)
@@ -304,8 +304,8 @@ Covers: UC-003, UC-006, UC-008
 ```tsx
 'use client'
 
-import * as React from 'react'
 import { BottomSheet, Button } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ComposedBottomSheet() {
   const titleRef = React.useRef<HTMLHeadingElement>(null)

@@ -17,7 +17,8 @@ This repository is managed with [Turborepo](https://turbo.build/). The root pack
 
 ### Shared packages
 
-- [`@powercoach/config`](./packages/config) – Centralized ESLint, Prettier, tsconfig, Vite, Vitest, Drizzle, lint-staged, commitlint, and tsup configuration.
+- [`@powercoach/config`](./packages/config) – Centralized Oxlint, Oxfmt, package manifest formatting, tsconfig, Vite, Vitest, Drizzle, commitlint, and tsdown configuration.
+- [`@powercoach/data`](./packages/data) – RTK Query client generated from the API OpenAPI contract and exposed through `@powercoach/data/react`.
 - [`@powercoach/db`](./packages/db) – Drizzle ORM schema, migrations, seeds, and typed Postgres client utilities.
 - [`@powercoach/util-env`](./packages/util-env) – Zod-powered environment loader with dotenv support and caching helpers.
 - [`@powercoach/util-test`](./packages/util-test) – Vitest utilities for spying on console output, stubbing environment variables, and validating Zod schemas.
@@ -44,3 +45,13 @@ Other helpful commands:
 - `pnpm pre-commit` – run the full formatting, linting, typing, testing, and build chain expected before commits.
 
 Turbo caches the results of tasks to speed up subsequent runs. The cache directory `.turbo/` is ignored from version control.
+
+## Versioning with Changesets
+
+Run these commands from the workspace root.
+
+1. Run `pnpm changeset` in a feature branch. Select the affected apps or packages, choose a version bump, and describe the change. Commit the generated Markdown note in `.changeset/` with the PR.
+2. Run `pnpm changeset status` to preview the pending versions.
+3. When preparing a release, run `pnpm changeset version`. Review and commit the updated package manifests, each affected package’s `CHANGELOG.md`, and the removal of the consumed notes.
+
+To change the shared settings, edit `packages/config/src/changeset/config.json` and run `pnpm --filter @powercoach/config build`. Each `pnpm changeset` command copies the built `@powercoach/config/changeset.config.json` export into the Git-ignored `.changeset/config.json` before starting the CLI.

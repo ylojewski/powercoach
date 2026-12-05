@@ -2,55 +2,60 @@
   "name": "@powercoach/config",
   "version": "0.0.0",
   "scripts": {
-    "build": "tsup --config tsup.config.js",
-    "format": "prettier . --check",
-    "format:write": "prettier . --write --list-different",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "pre-commit": "pnpm lint:fix && pnpm format:write && pnpm typecheck && pnpm build",
-    "typecheck": "tsc --project tsconfig.src.json --noEmit"
+    "build": "tsdown",
+    "build:tsdown": "cd \"${POWERCOACH_CONFIG_CWD:-.}\" && tsdown",
+    "build:vite": "cd \"${POWERCOACH_CONFIG_CWD:-.}\" && vite build",
+    "format": "cd \"${POWERCOACH_CONFIG_CWD:-.}\" && prettier --check package.json && oxfmt --check --no-error-on-unmatched-pattern --",
+    "format:write": "cd \"${POWERCOACH_CONFIG_CWD:-.}\" && prettier --write package.json && oxfmt --write --no-error-on-unmatched-pattern --",
+    "lint": "cd \"${POWERCOACH_CONFIG_CWD:-.}\" && oxlint",
+    "lint:fix": "cd \"${POWERCOACH_CONFIG_CWD:-.}\" && oxlint --fix",
+    "pre-commit": "cd \"${POWERCOACH_CONFIG_CWD:-.}\" && pnpm lint:fix && pnpm format:write && pnpm typecheck && pnpm run --if-present test && pnpm build",
+    "test": "unset npm_config_if_present && pnpm --dir \"${POWERCOACH_CONFIG_CWD:-.}\" exec vitest run --coverage --reporter=verbose",
+    "test:watch": "pnpm --dir \"${POWERCOACH_CONFIG_CWD:-.}\" exec vitest",
+    "typecheck": "pnpm run --sequential '/^typecheck:(src|test)$/'",
+    "typecheck:src": "pnpm --dir \"${POWERCOACH_CONFIG_CWD:-.}\" exec tsc --project tsconfig.src.json --noEmit",
+    "typecheck:test": "pnpm --dir \"${POWERCOACH_CONFIG_CWD:-.}\" exec tsc --project tsconfig.test.json --noEmit"
   },
   "exports": {
     "./changeset.config.json": "./dist/changeset/config.json",
     "./commitlint": "./dist/commitlint/index.js",
     "./drizzle": "./dist/drizzle/index.js",
-    "./eslint": "./dist/eslint/index.js",
-    "./lint-staged": "./dist/lint-staged/index.js",
+    "./oxfmt": "./dist/oxfmt/index.js",
+    "./oxlint": "./dist/oxlint/index.js",
     "./prettier": "./dist/prettier/index.js",
-    "./tsconfig.src.json": "./dist/ts/src.json",
+    "./tsconfig.app.json": "./src/ts/app.json",
+    "./tsconfig.lib.json": "./src/ts/lib.json",
     "./tsconfig.test.json": "./dist/ts/test.json",
-    "./tsup": "./dist/tsup/index.js",
-    "./tsup/dts": "./dist/tsup/dts/index.js",
+    "./tsdown": {
+      "types": "./dist/tsdown/index.d.ts",
+      "import": "./dist/tsdown/index.js"
+    },
     "./vite": "./dist/vite/index.js",
     "./vitest": "./dist/vitest/index.js"
   },
   "dependencies": {
-    "globals": "^16.5.0"
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "oxlint-tsgolint": "7.0.2008",
+    "prettier": "3.6.2",
+    "prettier-plugin-sort-json": "4.1.1"
   },
   "devDependencies": {
     "@commitlint/types": "^20.0.0",
-    "@eslint/js": "9.38.0",
-    "@types/eslint-config-prettier": "^6.11.3",
     "@types/node": "^26.6.6",
-    "@typescript-eslint/eslint-plugin": "^8.46.2",
-    "@typescript-eslint/parser": "^8.46.2",
-    "@typescript-eslint/utils": "^8.46.2",
-    "@vitejs/plugin-react": "^5.1.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "5.1.1",
     "drizzle-kit": "^0.31.7",
-    "eslint": "9.38.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-import": "^2.32.0",
-    "lint-staged": "^16.2.6",
-    "prettier": "^3.6.2",
-    "prettier-plugin-sort-json": "^4.1.1",
-    "prettier-plugin-tailwindcss": "^0.7.2",
-    "tsup": "^8.5.0",
+    "tsdown": "0.23.7",
     "typescript": "^5.9.3",
-    "vite": "^7.2.2",
+    "vite": "^8.3.8",
     "vite-plugin-dts": "^4.5.4",
-    "vitest": "^4.0.8"
+    "vitest": "^5.1.1"
   },
-  "files": ["dist"],
+  "bin": {
+    "config": "./dist/cli.js"
+  },
+  "files": ["dist", "src/ts/app.json", "src/ts/lib.json"],
   "private": true,
   "type": "module"
 }

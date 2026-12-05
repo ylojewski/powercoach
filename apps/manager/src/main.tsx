@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client'
 import { Provider } from 'react-redux'
 
 import './styles'
-
 import { Router, store, SystemTheme } from './app'
 
 const rootElement = window.document.getElementById('root')

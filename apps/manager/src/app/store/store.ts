@@ -1,12 +1,13 @@
+import { apiSlice } from '@powercoach/data/react'
 import { configureStore } from '@reduxjs/toolkit'
 
-import { api, reducer } from '@/core'
+import { reducer } from '@/core'
 
 import { navigationState } from '../constants'
 
 export function createStore() {
   return configureStore({
-    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(api.middleware),
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(apiSlice.middleware),
     preloadedState: {
       navigation: navigationState
     },

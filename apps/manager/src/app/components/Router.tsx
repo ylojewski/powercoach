@@ -2,7 +2,7 @@ import { type ReactElement } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { mountRouteDrawers, mountRoutes, RouteDrawerShell } from '@/core'
-import { homeRoutes } from '@/modules/home'
+import { homeRoutes } from '@/features/home'
 
 import { navigationState } from '../constants'
 

@@ -17,8 +17,7 @@ export const logoIconVariants = cva('', {
 })
 
 export interface LogoIconProps
-  extends VariantProps<typeof logoIconVariants>,
-    React.SVGProps<SVGSVGElement> {}
+  extends VariantProps<typeof logoIconVariants>, React.SVGProps<SVGSVGElement> {}
 
 export function LogoIcon({
   className,

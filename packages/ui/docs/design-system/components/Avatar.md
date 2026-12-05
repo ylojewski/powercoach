@@ -88,9 +88,9 @@ visible status probe follows Base UI Image loading-status callbacks.
 Covers: UC-004, UC-005, UC-006, UC-016
 
 ```tsx
-import * as React from 'react'
 import { Avatar } from '@powercoach/ui'
 import type { ImageLoadingStatus } from '@powercoach/ui'
+import * as React from 'react'
 
 export function FallbackStates() {
   const [status, setStatus] = React.useState<ImageLoadingStatus>('idle')
@@ -161,8 +161,8 @@ above the background reveal.
 Covers: UC-007, UC-008, UC-009, UC-010, UC-011
 
 ```tsx
-import * as React from 'react'
 import { Avatar, Button } from '@powercoach/ui'
+import * as React from 'react'
 
 export function AvatarRevealStates() {
   const [revealed, setRevealed] = React.useState(false)
@@ -219,9 +219,9 @@ the resource came from cache.
 Covers: UC-006, UC-012, UC-013, UC-014, UC-018
 
 ```tsx
-import * as React from 'react'
 import { Avatar } from '@powercoach/ui'
 import type { ImageLoadingStatus } from '@powercoach/ui'
+import * as React from 'react'
 
 export function AvatarImageLifecycle() {
   const imageUrl = '/athletes/image-entry.jpg'

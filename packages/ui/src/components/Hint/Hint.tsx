@@ -28,8 +28,10 @@ export type HintSwitchAnimationOptions = Pick<
 
 export type HintTextProps = Pick<TextProps, 'className' | 'size' | 'style'> & ToneOrIntentProps
 
-export interface HintProps
-  extends Omit<useRender.ComponentProps<'div', Record<string, never>>, 'children'> {
+export interface HintProps extends Omit<
+  useRender.ComponentProps<'div', Record<string, never>>,
+  'children'
+> {
   hints: readonly HintItem[]
   stripesOptions?: HintStripesOptions
   switchAnimationOptions?: HintSwitchAnimationOptions

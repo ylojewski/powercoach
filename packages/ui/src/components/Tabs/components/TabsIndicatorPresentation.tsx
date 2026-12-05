@@ -13,7 +13,6 @@ import {
   type TransitionEvent
 } from 'react'
 
-import { type TabsIndicatorProps, type TabsIndicatorState } from './TabsIndicator'
 import { tabsContext } from '../constants/tabsContext'
 import { tabsIndicatorVariants } from '../constants/tabsIndicatorVariants'
 import { tabsListContext } from '../constants/tabsListContext'
@@ -23,6 +22,7 @@ import {
   type TabsIndicatorSnapshot,
   type TabsIndicatorTransitionStatus
 } from '../types/TabsIndicatorTypes'
+import { type TabsIndicatorProps, type TabsIndicatorState } from './TabsIndicator'
 
 export interface TabsIndicatorPresentationProps {
   className: TabsIndicatorProps['className']

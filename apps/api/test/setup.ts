@@ -4,6 +4,10 @@ import { execa } from 'execa'
 import { Client } from 'pg'
 import { inject } from 'vitest'
 
+import packageJson from '../package.json' with { type: 'json' }
+
+process.env.npm_package_version = packageJson.version
+
 const testDatabaseName = `test_${randomUUID()}` as const
 let testClient: Client
 

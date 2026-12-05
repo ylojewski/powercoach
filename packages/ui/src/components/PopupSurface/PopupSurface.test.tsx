@@ -254,9 +254,9 @@ describe('PopupSurface', () => {
     const groupLabelClassName = vi.fn(
       (_state: PopupSurfaceGroupLabelState) => 'consumer-group-label'
     )
-    const groupLabelStyle = vi.fn(
-      (_state: PopupSurfaceGroupLabelState): CSSProperties => ({ opacity: 0.75 })
-    )
+    const groupLabelStyle = vi.fn((_state: PopupSurfaceGroupLabelState): CSSProperties => ({
+      opacity: 0.75
+    }))
 
     render(
       <PopupSurface.Group
@@ -537,9 +537,10 @@ describe('PopupSurface', () => {
       (_state: PopupSurfaceItemState) =>
         'min-h-12 gap-1 bg-accent py-3 ps-6 pe-6 text-xl/7 text-accent-foreground opacity-75'
     )
-    const itemStyle = vi.fn(
-      (_state: PopupSurfaceItemState): CSSProperties => ({ borderRadius: '11px', opacity: 0.75 })
-    )
+    const itemStyle = vi.fn((_state: PopupSurfaceItemState): CSSProperties => ({
+      borderRadius: '11px',
+      opacity: 0.75
+    }))
     const itemRef = createRef<HTMLAnchorElement>()
 
     render(

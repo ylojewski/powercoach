@@ -137,8 +137,8 @@ resolves to that rendered `span`, and the probe displays its tag name.
 Covers: UC-001, UC-005, UC-006, UC-007
 
 ```tsx
-import { useState } from 'react'
 import { Text } from '@powercoach/ui'
+import { useState } from 'react'
 
 export function CallbackText() {
   const [tagName, setTagName] = useState('none')

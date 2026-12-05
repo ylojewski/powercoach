@@ -1,3 +1,3 @@
-import { start } from '@/src/server'
+import { startServer } from '@/app/startServer'
 
-void start()
+void startServer()

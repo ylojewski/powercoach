@@ -1,12 +1,12 @@
-import { start } from '@/src/server'
+import { startServer } from '@/app/startServer'
 
-vi.mock('@/src/server', () => ({
-  start: vi.fn()
+vi.mock('@/app/startServer', () => ({
+  startServer: vi.fn()
 }))
 
 describe('main', () => {
-  it('should starts the server', async () => {
+  it('starts the server', async () => {
     await import('./main')
-    expect(start).toHaveBeenCalledExactlyOnceWith()
+    expect(startServer).toHaveBeenCalledExactlyOnceWith()
   })
 })

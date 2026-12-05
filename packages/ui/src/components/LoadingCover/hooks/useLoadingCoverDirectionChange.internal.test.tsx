@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useLoadingCoverDirectionChange } from './useLoadingCoverDirectionChange'
 import { type LoadingCoverVisualState } from '../components/LoadingCoverRoot'
+import { useLoadingCoverDirectionChange } from './useLoadingCoverDirectionChange'
 
 interface DirectionHookProps {
   direction: string

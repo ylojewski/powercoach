@@ -1,5 +1,5 @@
 import { Checkbox } from '@base-ui/react/checkbox'
-import { Field as BaseUiField } from '@base-ui/react/field'
+import { type Field as BaseUiField } from '@base-ui/react/field'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   createRef,

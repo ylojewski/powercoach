@@ -25,8 +25,10 @@ export interface CardRootState {
   size: CardSize
 }
 
-export interface CardRootProps
-  extends Omit<useRender.ComponentProps<'div', CardRootState>, 'className' | 'style'> {
+export interface CardRootProps extends Omit<
+  useRender.ComponentProps<'div', CardRootState>,
+  'className' | 'style'
+> {
   className?: string | ((state: CardRootState) => string | undefined)
   size?: CardSize
   style?: CSSProperties | ((state: CardRootState) => CSSProperties | undefined)

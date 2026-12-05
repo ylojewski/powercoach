@@ -1,7 +1,7 @@
 import { createContext } from 'react'
 
-import { type TilesGeometryProperty } from './tilesConstants'
 import { type TilesLayoutKey } from '../types/TilesTypes'
+import { type TilesGeometryProperty } from './tilesConstants'
 
 export interface TilesGeometry {
   height: number

@@ -1,11 +1,31 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": [".nvmrc"],
+  "globalDependencies": [
+    ".nvmrc",
+    "packages/config/dist/cli.js",
+    "packages/config/dist/ts/*.json",
+    "packages/config/package.json",
+    "packages/config/src/ts/app.json",
+    "packages/config/src/ts/lib.json"
+  ],
   "tasks": {
     "@powercoach/api#dev": {
       "cache": false,
       "dependsOn": ["@powercoach/db#dev"],
       "persistent": true
+    },
+    "@powercoach/data#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "pnpm-lock.yaml",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "tsdown.react.config.mts",
+        "!dist/**",
+        "!src/core/react/**/*.generated.ts"
+      ],
+      "outputs": ["dist/react/**", "src/core/react/**/*.generated.ts"]
     },
     "@powercoach/db#dev": {
       "cache": false,
@@ -17,6 +37,29 @@
       "persistent": true,
       "with": ["@powercoach/api#dev"]
     },
+    "@powercoach/manager#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "pnpm-lock.yaml",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "vitest.config.*",
+        "$TURBO_ROOT$/packages/config/dist/vitest/index.js",
+        "$TURBO_ROOT$/packages/data/dist/react/**",
+        "!coverage/**"
+      ],
+      "outputs": ["coverage/**"]
+    },
+    "@powercoach/manager#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "pnpm-lock.yaml",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "$TURBO_ROOT$/packages/data/dist/react/**"
+      ],
+      "outputs": []
+    },
     "build": {
       "dependsOn": ["^build"],
       "inputs": [
@@ -24,7 +67,7 @@
         "pnpm-lock.yaml",
         "tsconfig.json",
         "tsconfig.*.json",
-        "tsup.config.*",
+        "tsdown.config.*",
         "vite.config.*",
         "!dist/**"
       ],
@@ -35,16 +78,30 @@
       "persistent": true
     },
     "format": {
-      "inputs": ["$TURBO_DEFAULT$", "pnpm-lock.yaml", ".prettierignore", "prettier.config.*"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.gitignore",
+        "$TURBO_ROOT$/oxfmt.config.mts",
+        "$TURBO_ROOT$/packages/config/dist/oxfmt/index.js",
+        "$TURBO_ROOT$/packages/config/dist/prettier/index.js",
+        "$TURBO_ROOT$/prettier.config.mts"
+      ],
       "outputs": []
     },
     "format:write": {
-      "inputs": ["$TURBO_DEFAULT$", "pnpm-lock.yaml", ".prettierignore", "prettier.config.*"],
-      "outputs": []
+      "cache": false
     },
     "lint": {
-      "inputs": ["$TURBO_DEFAULT$", "pnpm-lock.yaml", "eslint.config.*"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.gitignore",
+        "$TURBO_ROOT$/oxlint.config.mts",
+        "$TURBO_ROOT$/packages/config/dist/oxlint/index.js"
+      ],
       "outputs": []
+    },
+    "lint:fix": {
+      "cache": false
     },
     "pre-commit": {
       "cache": false,
@@ -57,6 +114,7 @@
         "tsconfig.json",
         "tsconfig.*.json",
         "vitest.config.*",
+        "$TURBO_ROOT$/packages/config/dist/vitest/index.js",
         "!coverage/**"
       ],
       "outputs": ["coverage/**"]

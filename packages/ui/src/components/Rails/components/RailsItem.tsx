@@ -10,8 +10,10 @@ import { resolveRailsProp } from '../utils/resolveRailsProp'
 
 export type RailsItemState = RailsState<Accordion.Item.State>
 
-export interface RailsItemProps
-  extends Omit<Accordion.Item.Props, 'className' | 'render' | 'style'> {
+export interface RailsItemProps extends Omit<
+  Accordion.Item.Props,
+  'className' | 'render' | 'style'
+> {
   className?: string | ((state: RailsItemState) => string | undefined)
   render?: RailsRenderProp<RailsItemState>
   style?: CSSProperties | ((state: RailsItemState) => CSSProperties | undefined)

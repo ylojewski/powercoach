@@ -1,5 +1,5 @@
 import { DirectionProvider as BaseUiDirectionProvider } from '@base-ui/react/direction-provider'
-import { Tabs as BaseUiTabs } from '@base-ui/react/tabs'
+import { type Tabs as BaseUiTabs } from '@base-ui/react/tabs'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   createRef,
@@ -1507,7 +1507,7 @@ describe('Tabs', () => {
       expect(nutritionTab).toHaveAttribute('aria-selected', 'false')
     })
 
-    await act(async () => user.keyboard('{Enter}'))
+    await user.keyboard('{Enter}')
 
     await waitFor(() => {
       expect(nutritionTab).toHaveAttribute('aria-selected', 'true')
@@ -1524,7 +1524,7 @@ describe('Tabs', () => {
       expect(overviewTab).toHaveAttribute('aria-selected', 'false')
     })
 
-    await act(async () => user.keyboard(' '))
+    await user.keyboard(' ')
 
     await waitFor(() => {
       expect(overviewTab).toHaveAttribute('aria-selected', 'true')
@@ -2160,7 +2160,7 @@ describe('Tabs', () => {
       expect(trainingTab).toHaveAttribute('aria-selected', 'true')
     })
 
-    await act(async () => user.keyboard('{Enter}'))
+    await user.keyboard('{Enter}')
 
     await waitFor(() => {
       expect(nutritionTab).toHaveAttribute('aria-selected', 'true')
@@ -2178,7 +2178,7 @@ describe('Tabs', () => {
     })
 
     const overviewTab = screen.getByRole('tab', { name: 'Overview' })
-    await act(async () => user.keyboard(' '))
+    await user.keyboard(' ')
 
     await waitFor(() => {
       expect(overviewTab).toHaveAttribute('aria-selected', 'true')
@@ -2258,7 +2258,7 @@ describe('Tabs', () => {
       expect(trainingTab).toHaveAttribute('aria-selected', 'true')
     })
 
-    await act(async () => user.keyboard('{Enter}'))
+    await user.keyboard('{Enter}')
 
     await waitFor(() => {
       expect(screen.getByRole('tabpanel', { name: 'Nutrition' })).toHaveAttribute(
@@ -2379,7 +2379,7 @@ describe('Tabs', () => {
     expect(nutritionTab).toHaveFocus()
     expect(trainingTab).toHaveAttribute('aria-selected', 'true')
 
-    await act(async () => user.keyboard('{Enter}'))
+    await user.keyboard('{Enter}')
 
     expect(nutritionPanel).toHaveAttribute('data-starting-style')
     expect(trainingPanel).toHaveAttribute('data-ending-style')
@@ -2409,7 +2409,7 @@ describe('Tabs', () => {
       expect(nutritionTab).toHaveAttribute('aria-selected', 'true')
     })
 
-    await act(async () => user.keyboard(' '))
+    await user.keyboard(' ')
 
     await waitFor(() => {
       expect(trainingPanel).toHaveAttribute('data-activation-direction', 'up')

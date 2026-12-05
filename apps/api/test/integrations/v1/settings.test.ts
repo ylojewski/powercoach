@@ -1,16 +1,25 @@
 import { coaches } from '@powercoach/db'
 import { MISSING_SETTINGS_COACH, COACH_EMAIL } from '@powercoach/util-fixture'
 
-import { type SettingsResponse } from '@/src/modules'
-import { COACH_EMAIL_HEADER } from '@/src/plugins'
+import { COACH_EMAIL_HEADER } from '@/app/plugins'
+import { type SettingsResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
-describe('GET /v1/settings/me settings route', () => {
+describe('GET /v1/coach/settings settings route', () => {
+  appTest('requires a coach header at the new route and retires the old URL', async ({ app }) => {
+    expect((await app.inject('/v1/coach/settings')).statusCode).toBe(401)
+    const legacyResponse = await app.inject({
+      headers: { [COACH_EMAIL_HEADER]: COACH_EMAIL },
+      url: '/v1/settings/me'
+    })
+    expect(legacyResponse.statusCode).toBe(404)
+  })
+
   appTest('returns the seeded settings', async ({ app }) => {
     const response = await app.inject({
       headers: { [COACH_EMAIL_HEADER]: COACH_EMAIL },
       method: 'GET',
-      url: '/v1/settings/me'
+      url: '/v1/coach/settings'
     })
     const payload = response.json<SettingsResponse>()
 
@@ -21,12 +30,12 @@ describe('GET /v1/settings/me settings route', () => {
   })
 
   appTest('returns an explicit server error when coach settings are missing', async ({ app }) => {
-    await app.db.insert(coaches).values(MISSING_SETTINGS_COACH)
+    await app.db.client.insert(coaches).values(MISSING_SETTINGS_COACH)
 
     const response = await app.inject({
       headers: { [COACH_EMAIL_HEADER]: MISSING_SETTINGS_COACH.email },
       method: 'GET',
-      url: '/v1/settings/me'
+      url: '/v1/coach/settings'
     })
     const payload = response.json()
 

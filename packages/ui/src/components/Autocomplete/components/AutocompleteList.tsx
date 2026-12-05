@@ -1,9 +1,9 @@
 import { Autocomplete as BaseUiAutocomplete } from '@base-ui/react/autocomplete'
 import { use, type ReactElement, type ReactNode } from 'react'
 
-import { AutocompleteAutomaticCollection } from './AutocompleteAutomaticCollection'
 import { autocompleteContentContext } from '../constants/autocompleteContentContext'
 import { resolveAutocompleteClassName } from '../utils/resolveAutocompleteClassName'
+import { AutocompleteAutomaticCollection } from './AutocompleteAutomaticCollection'
 
 type AutocompleteListCommonProps = Omit<BaseUiAutocomplete.List.Props, 'children'>
 

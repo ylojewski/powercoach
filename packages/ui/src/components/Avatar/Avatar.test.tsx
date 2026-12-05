@@ -1,4 +1,4 @@
-import { Avatar as BaseUiAvatar } from '@base-ui/react/avatar'
+import { type Avatar as BaseUiAvatar } from '@base-ui/react/avatar'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createRef, type CSSProperties, type ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'

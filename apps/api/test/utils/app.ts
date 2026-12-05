@@ -4,12 +4,13 @@ import { mockDb } from '@powercoach/util-test'
 import { type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import Fastify, { type FastifyInstance, type FastifyPluginAsync } from 'fastify'
 
-import { type AppFastifyInstance, buildApp } from '@/src/app'
-import { type Env } from '@/src/core'
+import { type AppFastifyInstance, buildApp } from '@/app'
+import { createApiDb } from '@/app/createApiDb'
+import { type Env } from '@/core'
 import { createRealEnv, testEnv } from '@/test/fixtures'
 
 type FastifySpy = {
-  [K in keyof FastifyInstance]: FastifyInstance[K] extends (...args: infer _) => unknown ? K : never
+  [K in keyof FastifyInstance]: FastifyInstance[K] extends (...args: never[]) => unknown ? K : never
 }[keyof FastifyInstance]
 
 export interface CreateEmptyAppOptions {
@@ -39,7 +40,7 @@ export async function buildDummyApp(options?: CreateEmptyAppOptions): Promise<Fa
   }
 
   if (withDb) {
-    app.decorate('db', mockDb() as unknown as NodePgDatabase)
+    app.decorate('db', createApiDb(mockDb() as unknown as NodePgDatabase))
   }
 
   if (plugins) {

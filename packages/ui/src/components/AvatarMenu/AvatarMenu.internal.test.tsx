@@ -271,11 +271,9 @@ describe('AvatarMenu implementation', () => {
     const className = vi.fn((state: AvatarMenuContentState) =>
       state.activationDirection === 'down' ? 'moving-down' : undefined
     )
-    const style = vi.fn(
-      (state: AvatarMenuContentState): CSSProperties => ({
-        opacity: state.activationDirection === 'down' ? 0.75 : 1
-      })
-    )
+    const style = vi.fn((state: AvatarMenuContentState): CSSProperties => ({
+      opacity: state.activationDirection === 'down' ? 0.75 : 1
+    }))
     const renderState = vi.fn()
 
     function ControlledContentState(): ReactElement {

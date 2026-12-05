@@ -131,8 +131,8 @@ has no fields.
 Covers: UC-005, UC-006, UC-008
 
 ```tsx
-import * as React from 'react'
 import { AspectRatio } from '@powercoach/ui'
+import * as React from 'react'
 
 export function InteractiveSessionPreview() {
   const finalElement = React.useRef<Element | null>(null)

@@ -1,4 +1,4 @@
-import { type ReferencesResponse } from '@/src/modules'
+import { type ReferencesResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
 const REFERENCE_COLLECTIONS = [

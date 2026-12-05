@@ -9,11 +9,10 @@ interface StackedPanelStyle extends React.CSSProperties {
   '--stacked-panel-item-count'?: string
 }
 
-export interface StackedPanelProps<Value = unknown>
-  extends Omit<
-    TabsPrimitive.Root.Props,
-    'children' | 'defaultValue' | 'onValueChange' | 'orientation' | 'value'
-  > {
+export interface StackedPanelProps<Value = unknown> extends Omit<
+  TabsPrimitive.Root.Props,
+  'children' | 'defaultValue' | 'onValueChange' | 'orientation' | 'value'
+> {
   children: React.ReactNode
   collapsible?: boolean
   defaultValue?: Value | null
@@ -31,8 +30,10 @@ export interface StackedPanelItemProps<Value = unknown> {
   value: Value
 }
 
-export interface StackedPanelTriggerProps
-  extends Omit<TabsPrimitive.Tab.Props, 'children' | 'disabled' | 'value'> {
+export interface StackedPanelTriggerProps extends Omit<
+  TabsPrimitive.Tab.Props,
+  'children' | 'disabled' | 'value'
+> {
   children: React.ReactNode
 }
 

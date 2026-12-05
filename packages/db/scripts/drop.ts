@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 
-import { createClient } from '@/src/client'
+import { createClient } from '@/core'
 
 const { db, pg } = await createClient()
 

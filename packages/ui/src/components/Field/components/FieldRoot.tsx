@@ -39,8 +39,10 @@ type FieldRootStyleCallback = ((state: FieldRootState) => CSSProperties | undefi
     bivarianceHack(state: BaseUiField.Root.State): CSSProperties | undefined
   }['bivarianceHack']
 
-export interface FieldRootProps
-  extends Omit<BaseUiField.Root.Props, 'className' | 'render' | 'style'> {
+export interface FieldRootProps extends Omit<
+  BaseUiField.Root.Props,
+  'className' | 'render' | 'style'
+> {
   className?: string | FieldRootClassNameCallback
   render?: ReactElement | FieldRootRenderCallback
   required?: boolean

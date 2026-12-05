@@ -66,8 +66,8 @@ summary size to the stable details size.
 Covers: UC-001, UC-002, UC-003
 
 ```tsx
-import * as React from 'react'
 import { SwitchAnimation } from '@powercoach/ui'
+import * as React from 'react'
 
 export function WorkoutDetailsSwitch() {
   const [view, setView] = React.useState<'summary' | 'details'>('summary')
@@ -116,9 +116,9 @@ cubic bezier, entering stagger to 70ms, and travel distance to 24px.
 Covers: UC-002, UC-006
 
 ```tsx
-import * as React from 'react'
 import { SwitchAnimation } from '@powercoach/ui'
 import type { SwitchAnimationDirection } from '@powercoach/ui'
+import * as React from 'react'
 
 const directions: SwitchAnimationDirection[] = ['down', 'up', 'left', 'right']
 
@@ -169,9 +169,9 @@ move focus.
 Covers: UC-001, UC-004, UC-005, UC-007
 
 ```tsx
-import * as React from 'react'
 import { Button as BaseButton } from '@base-ui/react/button'
 import { SwitchAnimation } from '@powercoach/ui'
+import * as React from 'react'
 
 export function SavingButtonLabel() {
   const [saving, setSaving] = React.useState(false)
@@ -203,8 +203,8 @@ output reports the incoming root focus.
 Covers: UC-002, UC-007
 
 ```tsx
-import * as React from 'react'
 import { SwitchAnimation } from '@powercoach/ui'
+import * as React from 'react'
 
 export function FocusTransferSwitch() {
   const [view, setView] = React.useState<'editor' | 'summary'>('editor')
@@ -265,13 +265,13 @@ the browser reduced-motion preference.
 Covers: UC-008, UC-009, UC-010
 
 ```tsx
-import * as React from 'react'
 import { SwitchAnimation } from '@powercoach/ui'
 import type {
   SwitchAnimationCompleteDetails,
   SwitchAnimationDirection,
   SwitchAnimationReplacementDetails
 } from '@powercoach/ui'
+import * as React from 'react'
 
 type EventName = 'change' | 'start' | 'complete'
 
@@ -487,8 +487,8 @@ the consumer-owned outer container.
 Covers: UC-011
 
 ```tsx
-import * as React from 'react'
 import { SwitchAnimation } from '@powercoach/ui'
+import * as React from 'react'
 
 export function ConsumerClippingSwitches() {
   const [alternate, setAlternate] = React.useState(false)

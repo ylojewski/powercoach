@@ -4,14 +4,14 @@ import { spyOnConsole } from '@powercoach/util-test'
 import { simpleGit } from 'simple-git'
 import { type MockedFunction, type MockedObject } from 'vitest'
 
-import { metadata } from '@/src/schema'
+import { metadata } from '@/lib/schema'
 
 declare global {
   var seedImported: boolean
   var seedExecuted: boolean
 }
 
-const SEED_DIR = './src/seeds' as const
+const SEED_DIR = './src/lib/seeds' as const
 
 const PULL_NAME = 'branch/test_000' as const
 const PULL_SLUG = 'branch-test-000' as const
@@ -49,18 +49,18 @@ vi.mock('simple-git', () => ({
   }))
 }))
 
-vi.mock('@/src/client', () => ({
+vi.mock('@/core', () => ({
   createClient: vi.fn().mockImplementation(() => ({
     db: { insert: insertMock },
     pg: { end: endMock }
   }))
 }))
 
-vi.mock('@/src/schema', () => ({
+vi.mock('@/lib/schema', () => ({
   metadata: {}
 }))
 
-vi.mock('@/src/seeds/main', () => ({
+vi.mock('@/lib/seeds/main', () => ({
   execute: mainSeedExecuteMock
 }))
 

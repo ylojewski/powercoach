@@ -159,8 +159,8 @@ Covers: UC-019, UC-001, UC-002, UC-004, UC-005, UC-006, UC-007, UC-008,
 UC-009, UC-010, UC-016, UC-017
 
 ```tsx
-import { Dumbbell, Home, Settings, Star } from 'lucide-react'
 import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { Dumbbell, Home, Settings, Star } from 'lucide-react'
 
 const athletes = [
   {
@@ -244,9 +244,9 @@ Covers: UC-002, UC-005, UC-008, UC-009, UC-012, UC-016
 ```tsx
 'use client'
 
-import * as React from 'react'
-import { Dumbbell, Home } from 'lucide-react'
 import { Avatar, AvatarMenu, Button } from '@powercoach/ui'
+import { Dumbbell, Home } from 'lucide-react'
+import * as React from 'react'
 
 const athletes = [
   { id: 'amina', name: 'Amina', fullName: 'Amina Diallo', initials: 'AM' },
@@ -334,8 +334,8 @@ false override.
 Covers: UC-002, UC-009, UC-016
 
 ```tsx
-import { CircleHelp, Star } from 'lucide-react'
 import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { CircleHelp, Star } from 'lucide-react'
 
 export function UncontrolledAvatarMenu() {
   return (
@@ -385,9 +385,9 @@ inspection surface without making its motion geometry an AvatarMenu contract.
 Covers: UC-009, UC-010, UC-017
 
 ```tsx
-import * as React from 'react'
-import { Dumbbell } from 'lucide-react'
 import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { Dumbbell } from 'lucide-react'
+import * as React from 'react'
 
 const RouterLink = React.forwardRef<
   HTMLAnchorElement,
@@ -447,8 +447,8 @@ snapping to either Avatar or prior popup size.
 Covers: UC-006, UC-007, UC-008, UC-011, UC-012, UC-013
 
 ```tsx
-import { CalendarDays, Dumbbell, Home, MessageSquareText } from 'lucide-react'
 import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { CalendarDays, Dumbbell, Home, MessageSquareText } from 'lucide-react'
 
 export function MovingAvatarMenu() {
   return (
@@ -521,8 +521,8 @@ complete current RevealAnimation reduced-motion lifecycle.
 Covers: UC-003, UC-006, UC-008, UC-012, UC-014, UC-015, UC-017, UC-018
 
 ```tsx
-import { Home } from 'lucide-react'
 import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { Home } from 'lucide-react'
 
 export function RtlAvatarMenu() {
   const athletes = [
@@ -578,8 +578,8 @@ Stripes element. Every outer Group retains its labeled `group` semantics.
 Covers: UC-019, UC-020
 
 ```tsx
-import { Home } from 'lucide-react'
 import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { Home } from 'lucide-react'
 
 const athletes = [
   { id: 'amina', fullName: 'Amina Diallo', initials: 'AM', stripesProps: undefined },
@@ -658,9 +658,9 @@ Covers: UC-003, UC-005, UC-006, UC-008, UC-011, UC-012, UC-013, UC-021
 ```tsx
 'use client'
 
-import * as React from 'react'
-import { Home } from 'lucide-react'
 import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { Home } from 'lucide-react'
+import * as React from 'react'
 
 const horizontalAthletes = [
   { id: 'amina', fullName: 'Amina Diallo', initials: 'AM' },

@@ -1,5 +1,5 @@
-import { Radio as BaseUiRadio } from '@base-ui/react/radio'
-import { RadioGroup as BaseUiRadioGroup } from '@base-ui/react/radio-group'
+import { type Radio as BaseUiRadio } from '@base-ui/react/radio'
+import { type RadioGroup as BaseUiRadioGroup } from '@base-ui/react/radio-group'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   createRef,

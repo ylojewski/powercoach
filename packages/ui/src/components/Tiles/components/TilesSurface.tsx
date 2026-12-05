@@ -9,7 +9,6 @@ import {
   type TransitionEvent
 } from 'react'
 
-import { type TilesTileProps } from './TilesTile'
 import { Stripes } from '../../Stripes'
 import { TILES_GEOMETRY_PROPERTIES, type TilesGeometryProperty } from '../constants/tilesConstants'
 import {
@@ -19,6 +18,7 @@ import {
 } from '../constants/tilesRootContext'
 import { useTilesTheme } from '../hooks/useTilesTheme'
 import { type TilesArea } from '../types/TilesTypes'
+import { type TilesTileProps } from './TilesTile'
 
 export type TilesSurfaceProps<Area extends TilesArea = TilesArea> = TilesTileProps<Area> & {
   scrollable?: boolean

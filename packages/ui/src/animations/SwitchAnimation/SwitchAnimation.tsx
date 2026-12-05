@@ -32,7 +32,6 @@ import {
   type SwitchAnimationStyle,
   type SwitchAnimationTransitionOwner
 } from './types/SwitchAnimationTypes'
-
 import './SwitchAnimation.css'
 
 export type {

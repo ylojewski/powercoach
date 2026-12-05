@@ -1,4 +1,4 @@
-import { useRender } from '@base-ui/react/use-render'
+import { type useRender } from '@base-ui/react/use-render'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   Component,

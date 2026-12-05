@@ -1,11 +1,11 @@
 import { type ComponentType } from 'react'
 
 import {
-  LoadingCoverCascade,
+  type LoadingCoverCascade,
   type LoadingCoverCascadeProps
 } from './components/LoadingCoverCascade'
-import { LoadingCoverLogo, type LoadingCoverLogoProps } from './components/LoadingCoverLogo'
-import { LoadingCoverRoot, type LoadingCoverRootProps } from './components/LoadingCoverRoot'
+import { type LoadingCoverLogo, type LoadingCoverLogoProps } from './components/LoadingCoverLogo'
+import { type LoadingCoverRoot, type LoadingCoverRootProps } from './components/LoadingCoverRoot'
 
 export * from './components/LoadingCoverCascade'
 export * from './components/LoadingCoverLogo'

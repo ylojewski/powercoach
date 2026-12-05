@@ -1,33 +1,32 @@
 import { type Options } from '@fastify/ajv-compiler'
 import { flushAsync, spyOnConsole, spyOnStdout, stubEnv } from '@powercoach/util-test'
-import { type FastifyRequest } from 'fastify'
+import { type FastifyPluginAsync, type FastifyRequest } from 'fastify'
 import { Client } from 'pg'
 import { z } from 'zod'
 
-import { type Env, resetCachedEnv } from '@/src/core'
-import {
-  EXERCISES_MODULE_NAME,
-  HEALTH_MODULE_NAME,
-  REFERENCES_MODULE_NAME,
-  ROSTER_MODULE_NAME,
-  SETTINGS_MODULE_NAME,
-  exercisesModule,
-  healthModule,
-  referencesModule,
-  rosterModule,
-  settingsModule
-} from '@/src/modules'
 import {
   ERROR_PLUGIN_NAME,
   HELMET_PLUGIN_NAME,
   SCHEMAS_PLUGIN_NAME,
   SENSIBLE_PLUGIN_NAME,
   SWAGGER_PLUGIN_NAME,
+  coachPlugin,
   errorPlugin,
   helmetPlugin,
   schemasPlugin,
   sensiblePlugin
-} from '@/src/plugins'
+} from '@/app/plugins'
+import { type Env, resetCachedEnv } from '@/core'
+import {
+  EXERCISES_FEATURE_NAME,
+  HEALTH_FEATURE_NAME,
+  REFERENCES_FEATURE_NAME,
+  exercisesFeature,
+  healthFeature,
+  referencesFeature,
+  rosterFeature,
+  settingsFeature
+} from '@/features'
 import { createRealEnv, invalidEnv, testEnv } from '@/test/fixtures'
 import { getAjvOptions } from '@/test/utils'
 
@@ -35,7 +34,7 @@ import { ajvOptions } from './ajvOptions'
 import {
   type AppFastifyInstance,
   buildApp,
-  registerCoreModules,
+  registerCoreFeatures,
   registerCorePlugins
 } from './buildApp'
 import { REQUEST_ID_HEADER, REQUEST_ID_LOG_LABEL } from './constants'
@@ -70,10 +69,11 @@ describe('buildApp', () => {
 
       expect(app.hasDecorator('db')).toBe(true)
       expect(app.db).toBeDefined()
-      expect(typeof app.db.select).toBe('function')
-      expect(typeof app.db.insert).toBe('function')
-      expect(typeof app.db.update).toBe('function')
-      expect(typeof app.db.delete).toBe('function')
+      expect(typeof app.db.client.select).toBe('function')
+      expect(typeof app.db.client.insert).toBe('function')
+      expect(typeof app.db.client.update).toBe('function')
+      expect(typeof app.db.client.delete).toBe('function')
+      expect(typeof app.db.coach.findCoachByEmail).toBe('function')
 
       await app.close()
 
@@ -145,11 +145,15 @@ describe('buildApp', () => {
       expect(app.hasPlugin(SENSIBLE_PLUGIN_NAME)).toBe(true)
       expect(app.hasPlugin(ERROR_PLUGIN_NAME)).toBe(true)
       expect(app.hasPlugin(SCHEMAS_PLUGIN_NAME)).toBe(true)
-      expect(app.hasPlugin(EXERCISES_MODULE_NAME)).toBe(true)
-      expect(app.hasPlugin(ROSTER_MODULE_NAME)).toBe(true)
-      expect(app.hasPlugin(SETTINGS_MODULE_NAME)).toBe(true)
-      expect(app.hasPlugin(HEALTH_MODULE_NAME)).toBe(true)
-      expect(app.hasPlugin(REFERENCES_MODULE_NAME)).toBe(true)
+      expect(app.hasPlugin(EXERCISES_FEATURE_NAME)).toBe(true)
+      expect(app.hasPlugin(HEALTH_FEATURE_NAME)).toBe(true)
+      expect(app.hasPlugin(REFERENCES_FEATURE_NAME)).toBe(true)
+
+      expect(app.hasRoute({ method: 'GET', url: '/v1/exercises/code' })).toBe(true)
+      expect(app.hasRoute({ method: 'GET', url: '/v1/references' })).toBe(true)
+      expect(app.hasRoute({ method: 'GET', url: '/v1/coach/roster' })).toBe(true)
+      expect(app.hasRoute({ method: 'GET', url: '/v1/coach/settings' })).toBe(true)
+      expect(app.hasRoute({ method: 'GET', url: '/v1/health' })).toBe(true)
     })
 
     it('generates a reliable request id if none is given', async () => {
@@ -229,19 +233,26 @@ describe('registerCorePlugins', () => {
   })
 })
 
-describe('registerCoreModules', () => {
-  it('registers the core modules', async () => {
-    const app = {
-      register: vi.fn().mockResolvedValue(undefined)
-    } as unknown as AppFastifyInstance
+describe('registerCoreFeatures', () => {
+  it('registers the public features and the protected /v1/coach scope', async () => {
+    const registerCoach = vi.fn().mockResolvedValue(undefined)
+    const coach = { register: registerCoach } as unknown as AppFastifyInstance
+    const register = vi.fn(async (plugin: FastifyPluginAsync, options: { prefix: string }) => {
+      if (options.prefix === '/v1/coach') await plugin(coach, {})
+    })
+    const app = { register } as unknown as AppFastifyInstance
 
-    await registerCoreModules(app)
+    await registerCoreFeatures(app)
 
-    expect(app.register).toHaveBeenCalledTimes(5)
-    expect(app.register).toHaveBeenCalledWith(exercisesModule, { prefix: '/v1/exercises' })
-    expect(app.register).toHaveBeenCalledWith(referencesModule, { prefix: '/v1/references' })
-    expect(app.register).toHaveBeenCalledWith(rosterModule, { prefix: '/v1/roster' })
-    expect(app.register).toHaveBeenCalledWith(settingsModule, { prefix: '/v1/settings' })
-    expect(app.register).toHaveBeenCalledWith(healthModule, { prefix: '/v1/health' })
+    expect(register).toHaveBeenCalledTimes(4)
+    expect(register).toHaveBeenCalledWith(exercisesFeature, { prefix: '/v1/exercises' })
+    expect(register).toHaveBeenCalledWith(referencesFeature, { prefix: '/v1/references' })
+    expect(register).toHaveBeenCalledWith(expect.any(Function), { prefix: '/v1/coach' })
+    expect(register).toHaveBeenCalledWith(healthFeature, { prefix: '/v1/health' })
+    expect(registerCoach.mock.calls).toStrictEqual([
+      [coachPlugin],
+      [rosterFeature, { prefix: '/roster' }],
+      [settingsFeature, { prefix: '/settings' }]
+    ])
   })
 })

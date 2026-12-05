@@ -82,8 +82,8 @@ box uses `h-12` with `px-8 py-1.5`, SVG icons use
 Covers: UC-002, UC-004
 
 ```tsx
-import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Button } from '@powercoach/ui'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 
 export function ContinuePlanButton() {
   return (
@@ -149,8 +149,8 @@ icon-only content.
 Covers: UC-002, UC-003, UC-004
 
 ```tsx
-import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '@powercoach/ui'
+import { SlidersHorizontal } from 'lucide-react'
 
 export function FilterIconButton() {
   return (
@@ -174,8 +174,8 @@ visually suppressed so the button box does not flicker or change size.
 Covers: UC-005
 
 ```tsx
-import { Save } from 'lucide-react'
 import { Button } from '@powercoach/ui'
+import { Save } from 'lucide-react'
 
 export function SavingWorkoutButton() {
   return (
@@ -260,8 +260,8 @@ structure and the copied icon does not enlarge.
 Covers: UC-002, UC-003, UC-004, UC-008, UC-009, UC-011, UC-012, UC-013
 
 ```tsx
-import { RotateCcw, SkipForward, UserRound } from 'lucide-react'
 import { Button } from '@powercoach/ui'
+import { RotateCcw, SkipForward, UserRound } from 'lucide-react'
 
 export function RevealedButtonVariants() {
   const ghostUnrevealBehavior = 'continue' as const

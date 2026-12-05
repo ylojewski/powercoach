@@ -291,9 +291,9 @@ grid role or keyboard behavior.
 Covers: UC-003, UC-005, UC-008, UC-012, UC-013, UC-014
 
 ```tsx
-import { useState } from 'react'
 import type { TilesLayout } from '@powercoach/ui'
 import { Tiles } from '@powercoach/ui'
+import { useState } from 'react'
 
 const semanticLayout = {
   base: [['counter'], ['action']],
@@ -343,9 +343,9 @@ does not repair the matrix.
 Covers: UC-002, UC-015
 
 ```tsx
-import { Component, type ReactNode } from 'react'
 import type { TilesLayout } from '@powercoach/ui'
 import { Tiles } from '@powercoach/ui'
+import { Component, type ReactNode } from 'react'
 
 const invalidLayout = {
   base: [
@@ -408,9 +408,9 @@ responsive retargeting.
 Covers: UC-003, UC-005, UC-006, UC-007, UC-014, UC-016, UC-018
 
 ```tsx
-import { useState } from 'react'
 import type { TilesLayout } from '@powercoach/ui'
 import { Tiles } from '@powercoach/ui'
+import { useState } from 'react'
 
 const frozenLayout = {
   base: [['main'], ['aside']],
@@ -564,9 +564,9 @@ ScrollableTile again creates a new viewport at its initial scroll position.
 Covers: UC-001, UC-007, UC-008, UC-009, UC-010, UC-011, UC-012, UC-013, UC-014, UC-019
 
 ```tsx
-import { useState } from 'react'
 import type { TilesLayout } from '@powercoach/ui'
 import { Tiles } from '@powercoach/ui'
+import { useState } from 'react'
 
 const scrollableLayout = {
   base: [['history'], ['summary']],
@@ -664,8 +664,10 @@ type TilesLayout<Area extends TilesArea = TilesArea> = Readonly<
 
 type TilesTheme = 'inherit' | 'inverse'
 
-interface TilesRootProps<Area extends TilesArea = TilesArea>
-  extends useRender.ComponentProps<'div', Record<string, never>> {
+interface TilesRootProps<Area extends TilesArea = TilesArea> extends useRender.ComponentProps<
+  'div',
+  Record<string, never>
+> {
   layout: TilesLayout<Area>
   frozen?: boolean
   border?: 0 | 1 | 2 | 4 | 8
@@ -731,8 +733,10 @@ once, and renders a `div` by default. Its allocated rectangle is a semantic
 ```ts
 type TilesTileStripesProps = Pick<StripesProps, 'angle' | 'color' | 'gap' | 'width'>
 
-interface TilesTileProps<Area extends TilesArea = TilesArea>
-  extends useRender.ComponentProps<'div', Record<string, never>> {
+interface TilesTileProps<Area extends TilesArea = TilesArea> extends useRender.ComponentProps<
+  'div',
+  Record<string, never>
+> {
   area: Area
   theme?: TilesTheme
   stripesProps?: boolean | TilesTileStripesProps

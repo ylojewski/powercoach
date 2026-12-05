@@ -1,4 +1,4 @@
-import { NavigationMenu as BaseUiNavigationMenu } from '@base-ui/react/navigation-menu'
+import { type NavigationMenu as BaseUiNavigationMenu } from '@base-ui/react/navigation-menu'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   createRef,
@@ -1943,11 +1943,9 @@ describe('AvatarMenu', () => {
     )
     const groupClassName = vi.fn((_state: AvatarMenuGroupState) => 'consumer-group')
     const groupLabelClassName = vi.fn((_state: AvatarMenuGroupLabelState) => 'consumer-group-label')
-    const popupStyle = vi.fn(
-      (state: BaseUiNavigationMenu.Popup.State): CSSProperties => ({
-        opacity: state.open ? 0.8 : 0.2
-      })
-    )
+    const popupStyle = vi.fn((state: BaseUiNavigationMenu.Popup.State): CSSProperties => ({
+      opacity: state.open ? 0.8 : 0.2
+    }))
 
     render(
       <AvatarMenu.Root
@@ -2046,25 +2044,25 @@ describe('AvatarMenu', () => {
 
   it('UC-018 / CR-009 - applies consumer visual conflicts across every affected public part', async () => {
     const triggerClassName = vi.fn((_state: AvatarMenuTriggerState) => 'size-12 bg-accent')
-    const triggerStyle = vi.fn(
-      (_state: AvatarMenuTriggerState): CSSProperties => ({ opacity: 0.51 })
-    )
+    const triggerStyle = vi.fn((_state: AvatarMenuTriggerState): CSSProperties => ({
+      opacity: 0.51
+    }))
     const listClassName = vi.fn((_state: AvatarMenuListState) => 'flex-row gap-7')
     const listStyle = vi.fn((_state: AvatarMenuListState): CSSProperties => ({ rowGap: '1.75rem' }))
     const positionerClassName = vi.fn((_state: AvatarMenuPositionerState) => 'max-w-none')
-    const positionerStyle = vi.fn(
-      (_state: AvatarMenuPositionerState): CSSProperties => ({ maxWidth: '18rem' })
-    )
+    const positionerStyle = vi.fn((_state: AvatarMenuPositionerState): CSSProperties => ({
+      maxWidth: '18rem'
+    }))
     const contentClassName = vi.fn((_state: AvatarMenuContentState) => 'w-full opacity-50')
-    const contentStyle = vi.fn(
-      (_state: AvatarMenuContentState): CSSProperties => ({ inlineSize: '18rem' })
-    )
+    const contentStyle = vi.fn((_state: AvatarMenuContentState): CSSProperties => ({
+      inlineSize: '18rem'
+    }))
     const viewportClassName = vi.fn(
       (_state: AvatarMenuViewportState) => 'static h-auto w-auto overflow-visible'
     )
-    const viewportStyle = vi.fn(
-      (_state: AvatarMenuViewportState): CSSProperties => ({ blockSize: '11rem' })
-    )
+    const viewportStyle = vi.fn((_state: AvatarMenuViewportState): CSSProperties => ({
+      blockSize: '11rem'
+    }))
 
     render(
       <AvatarMenu.Root defaultValue="amina">

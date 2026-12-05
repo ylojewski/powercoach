@@ -12,8 +12,6 @@ import {
   type ReactElement
 } from 'react'
 
-import { TilesScrollableTile } from './TilesScrollableTile'
-import { TilesTile, type TilesTileProps } from './TilesTile'
 import {
   TILES_CONTAINER_BREAKPOINTS,
   TILES_GEOMETRY_PROPERTIES,
@@ -36,6 +34,8 @@ import {
   type TilesMatrix,
   type TilesTheme
 } from '../types/TilesTypes'
+import { TilesScrollableTile } from './TilesScrollableTile'
+import { TilesTile, type TilesTileProps } from './TilesTile'
 
 export type TilesRootProps<Area extends TilesArea = TilesArea> = useRender.ComponentProps<
   'div',

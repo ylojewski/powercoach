@@ -16,8 +16,9 @@ export interface SelectableGridItem {
   name: string
 }
 
-export interface SelectableGridProps<TItem extends SelectableGridItem>
-  extends ComponentProps<'div'> {
+export interface SelectableGridProps<
+  TItem extends SelectableGridItem
+> extends ComponentProps<'div'> {
   descriptionClassName?: string
   disabled?: boolean
   allowDeselect?: boolean

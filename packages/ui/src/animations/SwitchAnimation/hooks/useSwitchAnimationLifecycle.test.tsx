@@ -2,8 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import { type RefObject } from 'react'
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
-import { useSwitchAnimationLifecycle } from './useSwitchAnimationLifecycle'
 import { type SwitchAnimationGenerationRuntime } from '../types/SwitchAnimationTypes'
+import { useSwitchAnimationLifecycle } from './useSwitchAnimationLifecycle'
 
 describe('useSwitchAnimationLifecycle', () => {
   let changeListener: ((event: MediaQueryListEvent) => void) | undefined

@@ -23,8 +23,10 @@ import { resolveRailsProp } from '../utils/resolveRailsProp'
 
 export type RailsPanelState = RailsState<Accordion.Panel.State>
 
-export interface RailsPanelProps
-  extends Omit<Accordion.Panel.Props, 'className' | 'render' | 'style'> {
+export interface RailsPanelProps extends Omit<
+  Accordion.Panel.Props,
+  'className' | 'render' | 'style'
+> {
   className?: string | ((state: RailsPanelState) => string | undefined)
   render?: RailsRenderProp<RailsPanelState>
   style?: CSSProperties | ((state: RailsPanelState) => CSSProperties | undefined)

@@ -2,11 +2,11 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { Tabs as BaseUiTabs } from '@base-ui/react/tabs'
 import { useContext, type ReactElement } from 'react'
 
-import { TabsRenderedTabSurface } from './TabsRenderedTabSurface'
 import { RevealAnimation, type RevealAnimationProps } from '../../../animations'
 import { buttonChromeHeadingSize, buttonChromeVariants } from '../../Button'
 import { Heading } from '../../Heading'
 import { tabsListContext } from '../constants/tabsListContext'
+import { TabsRenderedTabSurface } from './TabsRenderedTabSurface'
 
 export type TabsTabValue = BaseUiTabs.Tab.Value
 

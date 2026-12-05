@@ -194,8 +194,8 @@ UC-007, UC-009, UC-010, UC-015, UC-016, UC-017, UC-023, UC-025, UC-026,
 UC-028
 
 ```tsx
-import { Search, UserRound } from 'lucide-react'
 import { Autocomplete, Field } from '@powercoach/ui'
+import { Search, UserRound } from 'lucide-react'
 
 const athletes = [
   { text: 'Yann', icon: <UserRound /> },
@@ -259,8 +259,8 @@ Covers: UC-003, UC-004, UC-006, UC-007, UC-008, UC-009, UC-010, UC-015,
 UC-020, UC-023, UC-025, UC-029
 
 ```tsx
-import { Search, UserRound } from 'lucide-react'
 import { Autocomplete } from '@powercoach/ui'
+import { Search, UserRound } from 'lucide-react'
 
 const names = ['Amina', 'Jo', 'Maya']
 
@@ -318,9 +318,9 @@ Covers: UC-002, UC-006, UC-014, UC-016, UC-017, UC-018, UC-021
 ```tsx
 'use client'
 
-import * as React from 'react'
-import { Search } from 'lucide-react'
 import { Autocomplete } from '@powercoach/ui'
+import { Search } from 'lucide-react'
+import * as React from 'react'
 
 const exercises = ['Deadlift', 'Front squat', 'Pull-up']
 
@@ -400,8 +400,8 @@ Covers: UC-008, UC-009, UC-010, UC-011, UC-015, UC-022, UC-025, UC-028,
 UC-029
 
 ```tsx
-import { Search } from 'lucide-react'
 import { Autocomplete, Text } from '@powercoach/ui'
+import { Search } from 'lucide-react'
 
 const teams = [
   {
@@ -473,9 +473,9 @@ Covers: UC-002, UC-010, UC-012, UC-013
 ```tsx
 'use client'
 
-import * as React from 'react'
-import { Search } from 'lucide-react'
 import { Autocomplete } from '@powercoach/ui'
+import { Search } from 'lucide-react'
+import * as React from 'react'
 
 const catalog = ['Deadlift', 'Front squat', 'Pull-up', 'Push press']
 
@@ -538,8 +538,8 @@ available with their Base UI aria-autocomplete behavior.
 Covers: UC-012
 
 ```tsx
-import { Search } from 'lucide-react'
 import { Autocomplete } from '@powercoach/ui'
+import { Search } from 'lucide-react'
 
 const tags = ['feature', 'fix', 'mobile']
 
@@ -698,8 +698,8 @@ Covers: UC-027, UC-002, UC-008, UC-009, UC-010, UC-012, UC-013, UC-023,
 UC-025, UC-028
 
 ```tsx
-import { Dumbbell, Search, UsersRound } from 'lucide-react'
 import { Autocomplete } from '@powercoach/ui'
+import { Dumbbell, Search, UsersRound } from 'lucide-react'
 
 const exerciseGroups = [
   {
@@ -763,8 +763,8 @@ without adding a collection-wide background surface.
 Covers: UC-009, UC-014, UC-015, UC-023, UC-025, UC-026
 
 ```tsx
-import { Dumbbell, Search } from 'lucide-react'
 import { Autocomplete } from '@powercoach/ui'
+import { Dumbbell, Search } from 'lucide-react'
 
 const exerciseOptions = [
   { text: 'Deadlift', icon: <Dumbbell /> },

@@ -1,5 +1,5 @@
 import { Field } from '@base-ui/react/field'
-import { Input as BaseUiInput } from '@base-ui/react/input'
+import { type Input as BaseUiInput } from '@base-ui/react/input'
 import { fireEvent, render, screen } from '@testing-library/react'
 import {
   createRef,

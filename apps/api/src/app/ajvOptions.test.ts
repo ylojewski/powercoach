@@ -1,4 +1,4 @@
-import { Options } from '@fastify/ajv-compiler'
+import { type Options } from '@fastify/ajv-compiler'
 
 import { ajvOptions } from './ajvOptions'
 

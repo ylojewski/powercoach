@@ -1,6 +1,6 @@
 # @powercoach/api
 
-Fastify HTTP API that powers Powercoach services. The server is written in TypeScript, bundled with tsup, and exposed through Turborepo tasks.
+Fastify HTTP API that powers Powercoach services. The server is written in TypeScript, bundled with tsdown, and exposed through Turborepo tasks.
 
 ## Prerequisites
 
@@ -16,7 +16,7 @@ pnpm install
 ## Available scripts
 
 - `pnpm dev` – start the Fastify server with live reload via `tsx`.
-- `pnpm build` – build the API into the `dist/` directory using `tsup`.
+- `pnpm build` – bundle the API with tsdown and generate `dist/openapi.json`.
 - `pnpm test` – execute the Vitest end-to-end tests.
 - `pnpm lint` – lint the codebase with ESLint.
 - `pnpm format` – format the sources using Prettier.
@@ -37,9 +37,9 @@ Copy `.env.example` to `.env` and adjust the values if needed.
 
 Initial endpoints focus on service readiness:
 
-- `GET /v1/health` – returns `{ ok: true, uptime: number }` via the health module in `src/modules/health`.
+- `GET /v1/health` – returns `{ ok: true, uptime: number }` via the health feature in `src/features/health`.
 
-New modules can mirror the `src/modules/health` structure and be registered in `src/app/buildApp.ts` with their own route prefix. Shared utilities live under `src/app`.
+New features can follow the `src/features/health` structure and be registered in `src/app/buildApp.ts` with their own route prefix. Application setup lives in `src/app`, and the server starts in `src/app/startServer.ts`.
 
 ## Testing strategy
 

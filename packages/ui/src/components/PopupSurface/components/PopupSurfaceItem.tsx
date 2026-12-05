@@ -12,8 +12,6 @@ import {
 } from 'react'
 import { twMerge } from 'tailwind-merge'
 
-import { PopupSurfaceItemIcon as PopupSurfaceItemIconSlot } from './PopupSurfaceItemIcon'
-import { PopupSurfaceItemVisual } from './PopupSurfaceItemVisual'
 import { RevealAnimation } from '../../../animations'
 import { Text, type TextProps } from '../../Text'
 import { popupSurfaceItemVariants } from '../constants/popupSurfaceVariants'
@@ -24,6 +22,8 @@ import {
   type PopupSurfaceItemRevealAnimationProps,
   type PopupSurfaceSize
 } from '../types/PopupSurfaceTypes'
+import { PopupSurfaceItemIcon as PopupSurfaceItemIconSlot } from './PopupSurfaceItemIcon'
+import { PopupSurfaceItemVisual } from './PopupSurfaceItemVisual'
 
 export interface PopupSurfaceItemState {
   contentInset: PopupSurfaceItemContentInset

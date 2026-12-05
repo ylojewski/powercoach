@@ -1,4 +1,4 @@
-import { ScrollArea as BaseUiScrollArea } from '@base-ui/react/scroll-area'
+import { type ScrollArea as BaseUiScrollArea } from '@base-ui/react/scroll-area'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createRef, type ComponentPropsWithRef, type ReactElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'

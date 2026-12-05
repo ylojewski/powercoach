@@ -1,8 +1,8 @@
-import { useRender } from '@base-ui/react/use-render'
+import { type useRender } from '@base-ui/react/use-render'
 import { type ReactElement } from 'react'
 
-import { TilesSurface } from './TilesSurface'
 import { type TilesArea, type TilesTheme, type TilesTileStripesProps } from '../types/TilesTypes'
+import { TilesSurface } from './TilesSurface'
 
 export type TilesTileProps<Area extends TilesArea = TilesArea> = useRender.ComponentProps<
   'div',

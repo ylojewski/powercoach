@@ -1,6 +1,6 @@
 import { stubEnv } from '@powercoach/util-test'
 
-import { type Env } from '@/src/core'
+import { type Env } from '@/core'
 import { productionEnv, tooBigPortEnv } from '@/test/fixtures'
 
 import { loadEnv, resetCachedEnv } from './loadEnv'

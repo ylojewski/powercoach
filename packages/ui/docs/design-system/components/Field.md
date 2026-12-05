@@ -104,8 +104,8 @@ as the Control's accessible description.
 Covers: UC-001, UC-002, UC-003, UC-004, UC-006, UC-007, UC-011, UC-012
 
 ```tsx
-import { AtSign } from 'lucide-react'
 import { Field } from '@powercoach/ui'
+import { AtSign } from 'lucide-react'
 
 export function RequiredEmailField() {
   return (
@@ -144,9 +144,9 @@ Covers: UC-002, UC-007, UC-008, UC-009, UC-010, UC-014, UC-015
 ```tsx
 'use client'
 
-import * as React from 'react'
-import { KeyRound } from 'lucide-react'
 import { Field, type FieldRootActions } from '@powercoach/ui'
+import { KeyRound } from 'lucide-react'
+import * as React from 'react'
 
 export function TrainingCodeField() {
   const actionsRef = React.useRef<FieldRootActions | null>(null)
@@ -267,9 +267,9 @@ Covers: UC-002, UC-003, UC-005, UC-006, UC-010, UC-011, UC-012, UC-013
 ```tsx
 'use client'
 
-import * as React from 'react'
-import { Link } from 'lucide-react'
 import { Field } from '@powercoach/ui'
+import { Link } from 'lucide-react'
+import * as React from 'react'
 
 export function RenderedProfileField() {
   const [focused, setFocused] = React.useState(false)
@@ -322,8 +322,8 @@ Covers: UC-001, UC-002, UC-006, UC-007, UC-013, UC-016
 
 ```tsx
 import { Checkbox } from '@base-ui/react/checkbox'
-import { Check } from 'lucide-react'
 import { Field } from '@powercoach/ui'
+import { Check } from 'lucide-react'
 
 export function ConsentField() {
   return (

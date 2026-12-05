@@ -1,7 +1,6 @@
 import { Autocomplete as BaseUiAutocomplete } from '@base-ui/react/autocomplete'
 import { use, type ComponentPropsWithRef, type ReactElement } from 'react'
 
-import { AutocompleteGroupLabelIcon } from './AutocompleteGroupLabelIcon'
 import { Heading } from '../../Heading'
 import { PopupSurfaceGroupLabel } from '../../PopupSurface'
 import { autocompleteContentContext } from '../constants/autocompleteContentContext'
@@ -9,6 +8,7 @@ import { autocompletePopupContentVariants } from '../constants/autocompletePopup
 import { autocompleteSizeContext } from '../constants/autocompleteSizeContext'
 import { type AutocompleteItemIcon } from '../types/AutocompleteTypes'
 import { resolveAutocompleteClassName } from '../utils/resolveAutocompleteClassName'
+import { AutocompleteGroupLabelIcon } from './AutocompleteGroupLabelIcon'
 
 export type AutocompleteGroupLabelProps = BaseUiAutocomplete.GroupLabel.Props & {
   icon?: AutocompleteItemIcon

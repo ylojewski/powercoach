@@ -31,7 +31,8 @@ export type FieldDescriptionGetErrorKey = (
 ) => Key
 
 export interface FieldDescriptionProps
-  extends Omit<
+  extends
+    Omit<
       useRender.ComponentProps<'div', FieldDescriptionState>,
       'children' | 'className' | 'ref' | 'render' | 'style'
     >,

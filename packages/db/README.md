@@ -5,7 +5,7 @@ Database toolkit for Powercoach built on Drizzle ORM and PostgreSQL. It ships sc
 ## Features
 
 - Zod-validated environment loading via `@powercoach/util-env` (`DATABASE_URL` required).
-- Drizzle schema definitions under `src/schema` with a metadata table.
+- Drizzle schema definitions under `src/lib/schema` with a metadata table.
 - Local development Docker Compose stack for PostgreSQL.
 - CLI scripts for generating and running migrations plus seeding.
 - Helper `createClient` to connect with `pg` and wrap the client with Drizzle.
@@ -19,7 +19,7 @@ Database toolkit for Powercoach built on Drizzle ORM and PostgreSQL. It ships sc
 - `pnpm db:seed` – seed the database with sample data.
 - `pnpm db:reset` – full cycle: down, up, migrate, and seed.
 - `pnpm test` – run Vitest suite with coverage.
-- `pnpm build` – bundle the package with tsup.
+- `pnpm build` – bundle the package with tsdown.
 
 ## Usage
 
@@ -33,4 +33,4 @@ async function example() {
 }
 ```
 
-Ensure `DATABASE_URL` is defined before using the package. Use the helper `resetCachedEnv` from `src/core/env` when tests mutate environment variables.
+Ensure `DATABASE_URL` is defined before using the package. Use the helper `resetCachedEnv` from `@powercoach/db` when tests mutate environment variables.

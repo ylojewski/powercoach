@@ -22,11 +22,10 @@ export type RailsRootValue<TValue = unknown> = Accordion.Root.Value<TValue>
 
 export type RailsRootState<TValue = unknown> = RailsState<Accordion.Root.State<TValue>>
 
-export interface RailsRootProps<TValue = unknown>
-  extends Omit<
-    Accordion.Root.Props<TValue>,
-    'className' | 'loopFocus' | 'multiple' | 'orientation' | 'render' | 'style'
-  > {
+export interface RailsRootProps<TValue = unknown> extends Omit<
+  Accordion.Root.Props<TValue>,
+  'className' | 'loopFocus' | 'multiple' | 'orientation' | 'render' | 'style'
+> {
   className?: string | ((state: RailsRootState<TValue>) => string | undefined)
   orientation?: RailsOrientation
   render?: RailsRenderProp<RailsRootState<TValue>>

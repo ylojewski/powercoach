@@ -1,8 +1,8 @@
 import { expectZodParseToThrow } from '@powercoach/util-test'
-import { ZodSafeParseResult } from 'zod'
+import { type ZodSafeParseResult } from 'zod'
 
-import { NodeEnv } from '@/src/types'
 import { developmentEnv, invalidEnv, productionEnv, testEnv } from '@/test/fixtures'
+import { NodeEnv } from '@/types'
 
 import { type Env, envSchema } from './envSchema'
 

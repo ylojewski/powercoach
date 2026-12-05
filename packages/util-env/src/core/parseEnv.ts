@@ -1,4 +1,4 @@
-import { z, ZodError } from 'zod'
+import { type z, type ZodError } from 'zod'
 
 import { type Env } from './envSchema'
 

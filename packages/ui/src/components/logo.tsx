@@ -30,8 +30,7 @@ export const logoVariants = cva(
 )
 
 export interface LogoProps
-  extends VariantProps<typeof logoVariants>,
-    React.SVGProps<SVGSVGElement> {}
+  extends VariantProps<typeof logoVariants>, React.SVGProps<SVGSVGElement> {}
 
 export function Logo({ className, variant = 'black', ...props }: LogoProps): React.ReactElement {
   return <LogoSVG className={cn(logoVariants({ variant }), className)} {...props} />

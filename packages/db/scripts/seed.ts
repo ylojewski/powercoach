@@ -1,8 +1,8 @@
 import { type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { simpleGit } from 'simple-git'
 
-import { createClient } from '@/src/client'
-import { metadata } from '@/src/schema'
+import { createClient } from '@/core'
+import { metadata } from '@/lib/schema'
 
 let pullSlug = process.env.PULL_SLUG ?? ''
 
@@ -13,14 +13,14 @@ if (!pullSlug) {
     .replace(/^-+|-+$/g, '')
 }
 
-const mainExecute = (await import(`@/src/seeds/main`)).execute
+const mainExecute = (await import(`@/lib/seeds/main`)).execute
 const executedSeeds = ['main']
 
 let additiveExecute: ((db: NodePgDatabase) => Promise<void>) | null = null
 
 if (pullSlug && pullSlug !== 'main') {
   try {
-    const path = `../src/seeds/${pullSlug}`
+    const path = `../src/lib/seeds/${pullSlug}`
     additiveExecute = (await import(path)).execute
   } catch (error) {
     console.log(`ℹ️ No "${pullSlug}" additive seed found`)

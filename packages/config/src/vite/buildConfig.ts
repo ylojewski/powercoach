@@ -5,17 +5,14 @@ import react from '@vitejs/plugin-react'
 import {
   type CommonServerOptions,
   defineConfig,
+  esmExternalRequirePlugin,
   loadEnv,
-  PluginOption,
+  type PluginOption,
   type UserConfigFnObject
 } from 'vite'
 import dts from 'vite-plugin-dts'
 
-import {
-  buildConfig as buildVitestConfig,
-  mapAliases,
-  type Config as VitestConfig
-} from '@/src/vitest'
+import { buildConfig as buildVitestConfig, type Config as VitestConfig } from '../vitest'
 
 export interface Config extends VitestConfig {
   api?: boolean | string
@@ -33,6 +30,7 @@ export function buildConfig(importUrl: string, config?: Config): UserConfigFnObj
 
     const apiTarget = api === true ? (loadEnv(mode, importDir).VITE_API_BASE_URL ?? '') : api || ''
     const libFile = lib === true ? 'src/index.ts' : lib || ''
+    const vitestConfig = buildVitestConfig(importUrl, config)
 
     const apiProxy: CommonServerOptions['proxy'] = {
       ...(api && {
@@ -46,6 +44,7 @@ export function buildConfig(importUrl: string, config?: Config): UserConfigFnObj
     }
 
     return {
+      ...vitestConfig,
       build: {
         ...(lib && {
           lib: {
@@ -53,13 +52,13 @@ export function buildConfig(importUrl: string, config?: Config): UserConfigFnObj
             fileName: 'index',
             formats: ['es']
           },
-          rollupOptions: {
-            external: ['react'],
-            output: { globals: { react: 'React' } }
+          rolldownOptions: {
+            plugins: [esmExternalRequirePlugin({ external: ['react'] })]
           }
         }),
         outDir: 'dist',
-        sourcemap: true
+        sourcemap: true,
+        target: ['chrome107', 'edge107', 'firefox104', 'safari16']
       },
       plugins: [
         ...(plugins ?? []),
@@ -71,14 +70,6 @@ export function buildConfig(importUrl: string, config?: Config): UserConfigFnObj
         proxy: { ...apiProxy },
         strictPort: true
       },
-      resolve: {
-        alias: {
-          ...mapAliases(config?.aliases, importDir),
-          '@/scripts': resolve(importDir, 'scripts'),
-          '@/src': resolve(importDir, 'src'),
-          '@/test': resolve(importDir, 'test')
-        }
-      },
       server: {
         ...(ngrok && { allowedHosts: [`${ngrok}.ngrok-free.app`] }),
         host: 'localhost',
@@ -87,7 +78,7 @@ export function buildConfig(importUrl: string, config?: Config): UserConfigFnObj
         strictPort: true
       },
       test: {
-        ...buildVitestConfig(importUrl, config).test,
+        ...vitestConfig.test,
         environment: 'jsdom'
       }
     }
