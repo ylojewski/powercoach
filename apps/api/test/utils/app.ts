@@ -1,11 +1,10 @@
 import { type Options } from '@fastify/ajv-compiler'
+import { createClient } from '@powercoach/db'
 import { NodeEnv } from '@powercoach/util-env'
-import { mockDb } from '@powercoach/util-test'
 import { type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import Fastify, { type FastifyInstance, type FastifyPluginAsync } from 'fastify'
 
 import { type AppFastifyInstance, buildApp } from '@/app'
-import { createApiDb } from '@/app/createApiDb'
 import { type Env } from '@/core'
 import { createRealEnv, testEnv } from '@/test/fixtures'
 
@@ -17,12 +16,11 @@ export interface CreateEmptyAppOptions {
   plugins?: FastifyPluginAsync[]
   ready?: boolean
   spies?: FastifySpy[]
-  withDb?: boolean
   withEnv?: boolean | NodeEnv
 }
 
 export async function buildDummyApp(options?: CreateEmptyAppOptions): Promise<FastifyInstance> {
-  const { plugins = [], ready = true, spies = [], withDb, withEnv } = options ?? {}
+  const { plugins = [], ready = true, spies = [], withEnv } = options ?? {}
   const app = Fastify()
 
   if (spies) {
@@ -37,10 +35,6 @@ export async function buildDummyApp(options?: CreateEmptyAppOptions): Promise<Fa
       NODE_ENV: typeof withEnv === 'boolean' ? NodeEnv.test : withEnv
     }
     app.decorate('env', env)
-  }
-
-  if (withDb) {
-    app.decorate('db', createApiDb(mockDb() as unknown as NodePgDatabase))
   }
 
   if (plugins) {
@@ -66,29 +60,22 @@ export function getAjvOptions(app: AppFastifyInstance): Options | undefined {
   }
 }
 
-export interface AppTestContext {
-  app: AppFastifyInstance
-}
-
-export interface AppTestOptions {
-  beforeReady?: (app: AppFastifyInstance) => Promise<void> | void
-}
-
-export function appTest(
-  name: string,
-  run: (context: AppTestContext) => Promise<void> | void,
-  options?: AppTestOptions
-): void {
-  test(name, async () => {
-    const env = createRealEnv()
-    const app = await buildApp({ env })
-
+export const appTest = test.extend<{ app: AppFastifyInstance; db: NodePgDatabase }>({
+  app: async ({}, use) => {
+    const app = await buildApp({ env: createRealEnv() })
     try {
-      await options?.beforeReady?.(app)
       await app.ready()
-      await run({ app })
+      await use(app)
     } finally {
       await app.close()
     }
-  })
-}
+  },
+  db: async ({}, use) => {
+    const { db, pg } = await createClient({ databaseUrl: createRealEnv().DATABASE_URL })
+    try {
+      await use(db)
+    } finally {
+      await pg.end()
+    }
+  }
+})

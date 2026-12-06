@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powercoach API Delivery"
+  short_description: "Route API tickets from intent through independent QA."
+  default_prompt: "Use $api-delivery to coordinate a Powercoach API feature revision."

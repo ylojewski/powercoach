@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powercoach API Stack"
+  short_description: "Find authoritative Fastify, Drizzle and RTK evidence."
+  default_prompt: "Use $api-stack to verify how the installed Powercoach API stack behaves."

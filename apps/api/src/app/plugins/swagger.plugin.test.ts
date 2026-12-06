@@ -1,4 +1,4 @@
-import swagger from '@fastify/swagger'
+import swagger, { type SwaggerTransformObject } from '@fastify/swagger'
 import { type MockedFunction } from 'vitest'
 
 import {
@@ -51,7 +51,8 @@ describe('swaggerPlugin', () => {
           { description: 'Coach settings endpoints', name: SETTINGS_FEATURE_TAG },
           { description: 'Application health endpoints', name: HEALTH_FEATURE_TAG }
         ]
-      }
+      },
+      transformObject: expect.any(Function)
     })
 
     await app.close()
@@ -64,5 +65,58 @@ describe('swaggerPlugin', () => {
     await expect(import('./swagger.plugin')).rejects.toThrowError(
       'Missing process.env.npm_package_version'
     )
+  })
+})
+
+describe('OpenAPI operation IDs', () => {
+  let withOperationIds: SwaggerTransformObject
+
+  beforeAll(async () => {
+    swaggerMock.mockClear()
+    const app = await buildDummyApp({ plugins: [swaggerPlugin] })
+    const options = swaggerMock.mock.calls[0]?.[1]
+    await app.close()
+    if (!options || !('transformObject' in options) || !options.transformObject) {
+      throw new Error('Expected Swagger to register an OpenAPI document transform')
+    }
+    withOperationIds = options.transformObject
+  })
+
+  it('derives distinct IDs from the version, complete path and HTTP method', () => {
+    const operation = () => ({ responses: {} })
+    const paths = {
+      '/v1/coach/roster/': { get: operation(), post: operation() },
+      '/v1/coach/roster/athletes': { get: operation() },
+      '/v1/coach/roster/BMIHistory': { get: operation() },
+      '/v2/coach/roster': { get: operation() }
+    }
+
+    expect(withOperationIds({ openapiObject: { paths } })).toMatchObject({
+      paths: {
+        '/v1/coach/roster/': {
+          get: { operationId: 'v1CoachRosterGet' },
+          post: { operationId: 'v1CoachRosterPost' }
+        },
+        '/v1/coach/roster/athletes': { get: { operationId: 'v1CoachRosterAthletesGet' } },
+        '/v1/coach/roster/BMIHistory': { get: { operationId: 'v1CoachRosterBmiHistoryGet' } },
+        '/v2/coach/roster': { get: { operationId: 'v2CoachRosterGet' } }
+      }
+    })
+  })
+
+  it('reports both original routes when normalization produces the same ID', () => {
+    const paths = {
+      '/v1/coach-roster': { get: { responses: {} } },
+      '/v1/coach/roster': { get: { responses: {} } }
+    }
+    expect(() => withOperationIds({ openapiObject: { paths } })).toThrow(
+      'OpenAPI operationId collision "v1CoachRosterGet": GET /v1/coach-roster and GET /v1/coach/roster'
+    )
+  })
+
+  it('supports empty documents and skips paths without operations', () => {
+    expect(withOperationIds({ swaggerObject: {} })).toStrictEqual({})
+    const paths = { '/v1/empty': undefined }
+    expect(withOperationIds({ openapiObject: { paths } })).toStrictEqual({ paths })
   })
 })

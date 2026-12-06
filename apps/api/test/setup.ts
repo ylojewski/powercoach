@@ -9,7 +9,6 @@ import packageJson from '../package.json' with { type: 'json' }
 process.env.npm_package_version = packageJson.version
 
 const testDatabaseName = `test_${randomUUID()}` as const
-let testClient: Client
 
 beforeAll(async () => {
   const adminDatabaseUrl = inject('adminDatabaseUrl')
@@ -21,13 +20,8 @@ beforeAll(async () => {
 
   const testDatabaseUrl = adminDatabaseUrl.replace(/\/[^/]+$/, `/${testDatabaseName}`)
 
-  testClient = new Client({ connectionString: testDatabaseUrl })
   vi.stubEnv('DATABASE_URL', testDatabaseUrl)
 
   await execa('pnpm', ['--filter', '@powercoach/db', 'db:migrate'], { env: process.env })
   await execa('pnpm', ['--filter', '@powercoach/db', 'db:seed'], { env: process.env })
-})
-
-afterAll(async () => {
-  await testClient.end()
 })

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powercoach API Specifications"
+  short_description: "Specify a versioned resource or verify its public contract."
+  default_prompt: "Use $api-specifications to define an HTTP feature and its public examples."

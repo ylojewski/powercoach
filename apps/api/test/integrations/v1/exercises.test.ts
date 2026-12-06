@@ -1,4 +1,6 @@
-import { type ExerciseCodeResponse } from '@/features'
+import { LOW_BAR_SQUAT } from '@powercoach/util-fixture'
+
+import { EXERCISES_FEATURE_NAME, type ExerciseCodeResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
 describe('GET /v1/exercises/code exercises route', () => {
@@ -7,21 +9,16 @@ describe('GET /v1/exercises/code exercises route', () => {
     async ({ app }) => {
       const response = await app.inject({
         method: 'GET',
-        url: '/v1/exercises/code?title=Low%20bar%20squat'
+        query: { title: LOW_BAR_SQUAT.title },
+        url: '/v1/exercises/code'
       })
       const payload = response.json<ExerciseCodeResponse>()
 
       expect(response.statusCode).toBe(200)
+      expect(response.headers['x-feature-name']).toBe(EXERCISES_FEATURE_NAME)
       expect(payload).toMatchObject({
-        code: 'low_bar_squat',
-        exercise: {
-          archivedAt: null,
-          code: 'low_bar_squat',
-          id: expect.any(Number),
-          isSystem: true,
-          publicationStatus: 'published',
-          title: 'Low bar squat'
-        }
+        code: LOW_BAR_SQUAT.code,
+        exercise: { ...LOW_BAR_SQUAT, id: expect.any(Number) }
       })
       expect(payload.exercise?.createdAt).toEqual(expect.any(String))
       expect(payload.exercise?.updatedAt).toEqual(expect.any(String))

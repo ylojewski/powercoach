@@ -1,8 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 import { NodeEnv } from '@powercoach/util-env'
+import { drizzle } from 'drizzle-orm/node-postgres'
 
-import { createBaseApp, registerCoreFeatures, registerCorePlugins } from '@/app'
+import { createBaseApp, createRepository, registerFeatures, registerPlugins } from '@/app'
 import { swaggerPlugin } from '@/app/plugins'
 import { type Env } from '@/core'
 import { LogLevel } from '@/types'
@@ -18,9 +19,9 @@ export const ENV: Env = {
 export async function buildOpenAPIApp(env: Env) {
   const app = createBaseApp(env)
 
-  await registerCorePlugins(app)
+  await registerPlugins(app)
   await app.register(swaggerPlugin)
-  await registerCoreFeatures(app)
+  await registerFeatures(app, createRepository(drizzle.mock()))
 
   return app
 }

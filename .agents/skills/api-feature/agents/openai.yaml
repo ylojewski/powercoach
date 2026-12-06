@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powercoach API Development"
+  short_description: "Advise on or implement Fastify and RTK Query features."
+  default_prompt: "Use $api-feature to assess this Powercoach API contract."

@@ -1,8 +1,7 @@
-import { COACH_EMAIL } from '@powercoach/util-fixture'
 import { Type } from '@sinclair/typebox'
 import { type FastifyInstance } from 'fastify'
 
-import { ApplicationError, InvalidCoachSettingsError } from '@/core/errors'
+import { ApplicationError } from '@/core/errors'
 import { buildDummyApp } from '@/test/utils'
 
 import { ERROR_PLUGIN_NAME, errorPlugin } from './error.plugin'
@@ -18,7 +17,7 @@ describe('errorPlugin', () => {
     })
 
     app.get('/invalid-settings', () => {
-      throw new InvalidCoachSettingsError(COACH_EMAIL)
+      throw new ApplicationError('Invalid settings', 500)
     })
     app.get('/forbidden', () => {
       throw app.httpErrors.forbidden('forbidden')
@@ -58,7 +57,7 @@ describe('errorPlugin', () => {
     expect(response.statusCode).toBe(500)
     expect(response.json()).toStrictEqual({
       error: 'Internal Server Error',
-      message: `Coach settings for "${COACH_EMAIL}" are invalid`,
+      message: 'Invalid settings',
       statusCode: 500
     })
   })

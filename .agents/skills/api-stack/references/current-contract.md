@@ -1,0 +1,57 @@
+# Current contract and decision record
+
+This is the V1 inventory used when the API workflow was introduced. Recheck the mounted tree, public OpenAPI export, built React declarations and approved target spec when they evolve. The examples below are regression anchors. They do not prescribe a route count, set of verbs, statuses or future data model.
+
+## Published operations
+
+| Canonical HTTP operation | RTK endpoint and operationId | Native query argument |
+|---|---|---|
+| GET /v1/health/ | v1HealthGet | void |
+| GET /v1/references/ | v1ReferencesGet | void |
+| GET /v1/exercises/code | v1ExercisesCodeGet | { title: string } |
+| GET /v1/coach/roster | v1CoachRosterGet | { organizationId?: string }, use {} for no filter |
+| GET /v1/coach/settings | v1CoachSettingsGet | void |
+
+Health and references are also exercised without a final slash. The coach leaves declare `prefixTrailingSlash: 'no-slash'`. Preserve accepted and rejected spellings per operation. The client uses a base URL ending in `/api`; the application mounts `/v1`. A generated `useV1CoachRosterGetQuery({})` subscription and an imperative `dispatch(apiSlice.endpoints.v1CoachRosterGet.initiate({}, { subscribe: false })).unwrap()` use the same store cache. A different organization argument creates its own entry. The current pending wrapper maintains a 500 ms minimum pending state. Treat that timing as client behavior only when the ticket touches it.
+
+- **Health** returns `database`, `live`, `ready` and numeric uptime. The database probe can return false. A rejected SQL call propagates.
+- **References** returns ten flat collections: disciplines, disciplineMovements, exerciseMuscles, exerciseRelationships, exerciseRoles, exercises, loadingTypes, muscleRoles, muscles and patterns. Preserve the supported sort keys and empty lists. Dates are serialized on the wire. Inspect the flat collections rather than assuming nested exercise relationships.
+- **Exercises /code** requires a title. Normalize it to a code before looking up an exercise. An empty normalized code returns an empty code and a null exercise without a SQL lookup. An unknown code also yields a null exercise. Missing input is tested at the HTTP validation boundary.
+- **Coach roster** uses the stored default organization when a filter is absent. Parse a validated positive integer string at the HTTP boundary and restrict athletes to both coach and organization. An explicitly inaccessible organization yields 404. Missing settings or an unusable stored default yields 500 where applicable. Only allowlisted coach and athlete fields reach the response. Their email addresses are roster data.
+- **Coach settings** returns the demo coach's default organization ID. If this coach cannot be found both coach routes yield 500. The corresponding private email is owned by the coach feature. No credentials or client argument chooses an identity. Verify the default coach is read once per eligible request, including that mounting and unrelated public routes perform no lookup.
+
+See the actual [version feature](../../../../apps/api/src/features/v1/feature.ts), [HTTP integrations](../../../../apps/api/test/integrations/v1), [OpenAPI generator](../../../../apps/api/scripts/openapi/generate.ts) and [React entry point](../../../../packages/data/src/lib/react/index.ts).
+
+## Repository surface
+
+The local method name, SQL scope and absence behavior matter more than a domain label. Each method belongs to one flat `Repository` and has a query file and matching test in [app/repositories](../../../../apps/api/src/app/repositories).
+
+| Method | Contract to preserve |
+|---|---|
+| findCoachByEmail(email) | One coach row or null. |
+| findCoachSettingsByCoachId(coachId) | One settings row or null. Both roster and settings use this read. |
+| listOrganizationsByCoachId(coachId) | Only linked organizations, ascending ID, empty list when there are none. |
+| listAthletesByCoachIdAndOrganizationId({ coachId, organizationId }) | Both numeric filters, ascending ID, empty list for an empty selection. |
+| findExerciseByCode(code) | One matching row or null. |
+| loadAllReferences() | All ten collections. Most are ordered by ID; movements use disciplineId, sortOrder, id; exercise-muscle pairs use exerciseId, muscleId. |
+| isDatabaseOk() | Read the database probe result. Missing rows or a value below one yield false; let SQL errors propagate. |
+
+Use the reusable fixtures for business values and identities, then use IDs actually returned by PostgreSQL for joins or filters. A test that removes or modifies the seeded coach/settings must restore the row even if its assertion fails.
+
+## Review decisions that superseded earlier proposals
+
+| Earlier proposal or red flag | Decision for subsequent work |
+|---|---|
+| Flattened hand-authored verbs such as getCurrentRoster, old /me paths, aliases or a versionless operationId | Public names derive from the HTTP path and method. Remove legacy Current naming when it denotes the retired identity endpoint. Keep legitimate business method names; an internal getHealthStatus service and a generated public endpoint serve different callers. |
+| get.coach.roster(), api.v1.coach.roster.get(), nested RTK endpoint keys, Kiota, createDataClient | Use flat, versioned RTK keys and public React hooks. No parallel transport, second tree, SDK façade, or maintained compatibility aliases. |
+| x-coach-email, coachEmail, header-derived 401s, mock identity fixtures and cache-per-email | Removed end to end. Authentication and selection of a connected coach are a later product decision. The demo coach belongs in its scoped plugin. |
+| Drilling resolveCoach through options, importing a parent plugin, calling `getDecorator<Coach>('pouet')` | Share the typed core contract. Require REQUEST_COACH at mount; the handler sees inferred coach and query. The test for a missing decorator exercises Fastify startup. |
+| ApiRepository, createApiDb, per-feature Repository types or a nested db.coach.roster namespace | Use Repository and createRepository, with explicit flat method names. Services may still narrow a domain argument such as `Pick<Coach, 'id' \| 'email'>`. |
+| Importing getCoachSettings from the sibling feature to read persistent settings | Read the shared repository method directly. Each service owns its own business decisions. |
+| registerAppPlugins, separate request-ID constants/createApiDb in app, a global schemas.plugin, an operation-ID helper filed as a plugin | registerPlugins and registerFeatures share app assembly with createBaseApp, createRepository and request-ID constants. The Swagger transform belongs with Swagger and its tests. Register shared schemas at the common ancestor. |
+| Dedicated API rules in packages/config, moving core files to appease a boundary rule | Configuration stays neutral. The proposed standard monorepo boundary enforcement and its forced moves were withdrawn. Review actual dependencies without adding an API-specific lint profile or restructuring core. |
+| data/src/core, store:generate, openapi.config.mjs, generateReactApi.mts in runtime source, a separate renderPendingQueries helper | Feature code lives in src/lib/react. The executable is scripts/react/generate.ts, launched by react:generate. Keep rendering private to the script. Group scripts by theme and use .ts for these scripts. |
+| One pending wrapper per endpoint maintained by hand or discovered by regex over generated TypeScript | Derive wrappers from actual eager RTK hooks and emit both modules in generated/. Re-export the enriched API. A mutation-only schema leaves an importable empty pending module. |
+| Treating the OpenAPI generation test as the place for HTTP auth/business-status checks | Test document structure, operation IDs, collisions and reference resolution at their respective generation boundaries. Observe status codes and serialized fields in server integrations. |
+
+Real auth, a deployed v2, client cohort switching, the Manager test's old getHealthStatus/GetHealthStatusApiResponse imports, and general-purpose lint-boundary design are separate work. Stabilization of the API/data architecture did not authorize migration of Manager, changesets, deployments or new compatibility shims.

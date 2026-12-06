@@ -1,8 +1,7 @@
 export const DEMO_PASSWORD = 'powercoach-demo' as const
 
-export const COACH_EMAIL = 'astra.quill@example.test' as const
 export const COACH = {
-  email: COACH_EMAIL,
+  email: 'astra.quill@example.test',
   firstName: 'Astra',
   lastName: 'Quill'
 } as const
@@ -106,7 +105,6 @@ export const SECONDARY_ORGANIZATION_ROSTER_RESPONSE = {
   organizations: [DEFAULT_ORGANIZATION_RESPONSE, SECONDARY_ORGANIZATION_RESPONSE]
 } as const
 
-export const GHOST_COACH_EMAIL = 'ghost.coach@example.test' as const
 export const MISSING_SETTINGS_COACH = {
   email: 'missing.settings@example.test',
   firstName: 'Missing',

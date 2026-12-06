@@ -1,79 +1,64 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 
-const OUTPUT_DIR = 'dist' as const
-const OUTPUT_FILE = 'dist/openapi.json' as const
+import packageJson from '../../package.json' with { type: 'json' }
+
+const output = 'dist/openapi.json'
 
 describe('generate', () => {
-  beforeAll(() => {
-    vi.spyOn(console, 'info').mockImplementation(() => {
-      /* NOOP */
-    })
-    mkdirSync(OUTPUT_DIR, { recursive: true })
+  beforeEach(() => {
+    vi.resetModules()
+    vi.spyOn(console, 'info').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
-    vi.doUnmock('@/app')
-    vi.doUnmock('@/app/plugins')
-    vi.resetModules()
-  })
-
-  afterAll(() => {
     vi.restoreAllMocks()
   })
 
-  it('generates an openapi.json file', async () => {
+  it('writes the mounted operations and resolves all schema references in the document', async () => {
     await import('./generate')
-    expect(existsSync(OUTPUT_FILE)).toBe(true)
+
+    const references = new Set<string>()
+    const document = JSON.parse(readFileSync(output, 'utf8'), (key: string, value: unknown) => {
+      if (key === '$ref' && typeof value === 'string') references.add(value)
+      return value
+    }) as { paths: Record<string, Record<string, { operationId: string }>> }
+    expect(document).toMatchObject({
+      components: { schemas: expect.any(Object) },
+      info: { title: 'Powercoach API', version: packageJson.version },
+      openapi: expect.stringMatching(/^3\./)
+    })
+    expect(
+      Object.fromEntries(
+        Object.entries(document.paths).flatMap(([path, methods]) =>
+          Object.entries(methods).map(([method, operation]) => [
+            method.toUpperCase() + ' ' + path,
+            operation.operationId
+          ])
+        )
+      )
+    ).toStrictEqual({
+      'GET /v1/coach/roster': 'v1CoachRosterGet',
+      'GET /v1/coach/settings': 'v1CoachSettingsGet',
+      'GET /v1/exercises/code': 'v1ExercisesCodeGet',
+      'GET /v1/health/': 'v1HealthGet',
+      'GET /v1/references/': 'v1ReferencesGet'
+    })
+    expect(references.size).toBeGreaterThan(0)
+    for (const reference of references) {
+      expect(reference).toMatch(/^#\//)
+      const keys = reference
+        .slice(2)
+        .split('/')
+        .map((key) => key.replaceAll('~1', '/').replaceAll('~0', '~'))
+      expect(document).toHaveProperty(keys)
+    }
     expect(console.info).toHaveBeenCalledExactlyOnceWith('✅ dist/openapi.json')
   })
 
-  it('wires the OpenAPI build through the shared core helpers and swagger plugin', async () => {
-    const steps: string[] = []
-    const fakeApp = {
-      close: vi.fn().mockResolvedValue(undefined),
-      ready: vi.fn().mockResolvedValue(undefined),
-      register: vi.fn().mockImplementation(async () => {
-        steps.push('app.register')
-      }),
-      swagger: vi.fn().mockReturnValue({ openapi: '3.1.0' })
-    }
-    const createBaseAppMock = vi.fn().mockReturnValue(fakeApp)
-    const registerCorePluginsMock = vi.fn().mockImplementation(async () => {
-      steps.push('registerCorePlugins')
-    })
-    const registerCoreFeaturesMock = vi.fn().mockImplementation(async () => {
-      steps.push('registerCoreFeatures')
-    })
-    const swaggerPluginMock = { name: 'swagger.plugin.mock' }
-
-    vi.doMock('@/app', () => ({
-      createBaseApp: createBaseAppMock,
-      registerCoreFeatures: registerCoreFeaturesMock,
-      registerCorePlugins: registerCorePluginsMock
-    }))
-    vi.doMock('@/app/plugins', () => ({
-      swaggerPlugin: swaggerPluginMock
-    }))
-
-    const { ENV, buildOpenAPIApp } = await import('./generate')
-
-    vi.clearAllMocks()
-    steps.length = 0
-
-    await expect(buildOpenAPIApp(ENV)).resolves.toBe(fakeApp)
-
-    expect(createBaseAppMock).toHaveBeenCalledExactlyOnceWith(ENV)
-    expect(registerCorePluginsMock).toHaveBeenCalledExactlyOnceWith(fakeApp)
-    expect(fakeApp.register).toHaveBeenCalledExactlyOnceWith(swaggerPluginMock)
-    expect(registerCoreFeaturesMock).toHaveBeenCalledExactlyOnceWith(fakeApp)
-    expect(steps).toStrictEqual(['registerCorePlugins', 'app.register', 'registerCoreFeatures'])
-  })
-
-  it('does not logs when --quiet', async () => {
+  it('writes the document quietly with --quiet', async () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'generate', '--quiet'])
     await import('./generate')
-    expect(existsSync(OUTPUT_FILE)).toBe(true)
+    expect(readFileSync(output, 'utf8')).toContain('v1HealthGet')
     expect(console.info).not.toHaveBeenCalled()
   })
 })

@@ -1,32 +1,12 @@
 import { type Options } from '@fastify/ajv-compiler'
 import { flushAsync, spyOnConsole, spyOnStdout, stubEnv } from '@powercoach/util-test'
-import { type FastifyPluginAsync, type FastifyRequest } from 'fastify'
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { type FastifyRequest } from 'fastify'
 import { Client } from 'pg'
 import { z } from 'zod'
 
-import {
-  ERROR_PLUGIN_NAME,
-  HELMET_PLUGIN_NAME,
-  SCHEMAS_PLUGIN_NAME,
-  SENSIBLE_PLUGIN_NAME,
-  SWAGGER_PLUGIN_NAME,
-  coachPlugin,
-  errorPlugin,
-  helmetPlugin,
-  schemasPlugin,
-  sensiblePlugin
-} from '@/app/plugins'
 import { type Env, resetCachedEnv } from '@/core'
-import {
-  EXERCISES_FEATURE_NAME,
-  HEALTH_FEATURE_NAME,
-  REFERENCES_FEATURE_NAME,
-  exercisesFeature,
-  healthFeature,
-  referencesFeature,
-  rosterFeature,
-  settingsFeature
-} from '@/features'
+import { v1 } from '@/features'
 import { createRealEnv, invalidEnv, testEnv } from '@/test/fixtures'
 import { getAjvOptions } from '@/test/utils'
 
@@ -34,10 +14,21 @@ import { ajvOptions } from './ajvOptions'
 import {
   type AppFastifyInstance,
   buildApp,
-  registerCoreFeatures,
-  registerCorePlugins
+  createRepository,
+  REQUEST_ID_HEADER,
+  REQUEST_ID_LOG_LABEL,
+  registerFeatures,
+  registerPlugins
 } from './buildApp'
-import { REQUEST_ID_HEADER, REQUEST_ID_LOG_LABEL } from './constants'
+import {
+  ERROR_PLUGIN_NAME,
+  HELMET_PLUGIN_NAME,
+  SENSIBLE_PLUGIN_NAME,
+  SWAGGER_PLUGIN_NAME,
+  errorPlugin,
+  helmetPlugin,
+  sensiblePlugin
+} from './plugins'
 
 spyOnConsole(['error'])
 
@@ -57,26 +48,20 @@ describe('buildApp', () => {
   })
 
   describe('when using the passed configuration', () => {
-    it('succeed if valid', async () => {
+    it('uses the supplied environment and closes its database connection', async ({
+      onTestFinished
+    }) => {
       const env = createRealEnv()
       const app = await buildApp({ env })
-      const endSpy = vi.spyOn(app.pg, 'end')
+      const endSpy = vi.spyOn(Client.prototype, 'end')
+      onTestFinished(() => endSpy.mockRestore())
 
-      await app.ready()
-
-      expect(app.hasDecorator('env')).toBe(true)
-      expect(app.env).toStrictEqual<Env>(env)
-
-      expect(app.hasDecorator('db')).toBe(true)
-      expect(app.db).toBeDefined()
-      expect(typeof app.db.client.select).toBe('function')
-      expect(typeof app.db.client.insert).toBe('function')
-      expect(typeof app.db.client.update).toBe('function')
-      expect(typeof app.db.client.delete).toBe('function')
-      expect(typeof app.db.coach.findCoachByEmail).toBe('function')
-
-      await app.close()
-
+      try {
+        await app.ready()
+        expect(app.env).toStrictEqual<Env>(env)
+      } finally {
+        await app.close()
+      }
       expect(endSpy).toHaveBeenCalledOnce()
     })
 
@@ -144,16 +129,26 @@ describe('buildApp', () => {
       expect(app.hasPlugin(HELMET_PLUGIN_NAME)).toBe(true)
       expect(app.hasPlugin(SENSIBLE_PLUGIN_NAME)).toBe(true)
       expect(app.hasPlugin(ERROR_PLUGIN_NAME)).toBe(true)
-      expect(app.hasPlugin(SCHEMAS_PLUGIN_NAME)).toBe(true)
-      expect(app.hasPlugin(EXERCISES_FEATURE_NAME)).toBe(true)
-      expect(app.hasPlugin(HEALTH_FEATURE_NAME)).toBe(true)
-      expect(app.hasPlugin(REFERENCES_FEATURE_NAME)).toBe(true)
 
       expect(app.hasRoute({ method: 'GET', url: '/v1/exercises/code' })).toBe(true)
       expect(app.hasRoute({ method: 'GET', url: '/v1/references' })).toBe(true)
       expect(app.hasRoute({ method: 'GET', url: '/v1/coach/roster' })).toBe(true)
       expect(app.hasRoute({ method: 'GET', url: '/v1/coach/settings' })).toBe(true)
       expect(app.hasRoute({ method: 'GET', url: '/v1/health' })).toBe(true)
+    })
+
+    it('preserves the trailing slash behavior of each mounted feature', async () => {
+      const expected = {
+        '/v1/coach/roster/': 404,
+        '/v1/coach/settings/': 404,
+        '/v1/exercises/code/': 404,
+        '/v1/health/': 200,
+        '/v1/references/': 200
+      }
+      for (const [url, status] of Object.entries(expected)) {
+        const response = await app.inject(url)
+        expect(response.statusCode, url).toBe(status)
+      }
     })
 
     it('generates a reliable request id if none is given', async () => {
@@ -217,42 +212,29 @@ describe('buildApp', () => {
   })
 })
 
-describe('registerCorePlugins', () => {
+describe('registerPlugins', () => {
   it('registers the standard runtime plugins', async () => {
     const app = {
       register: vi.fn().mockResolvedValue(undefined)
     } as unknown as AppFastifyInstance
 
-    await registerCorePlugins(app)
+    await registerPlugins(app)
 
-    expect(app.register).toHaveBeenCalledTimes(4)
+    expect(app.register).toHaveBeenCalledTimes(3)
     expect(app.register).toHaveBeenCalledWith(helmetPlugin)
     expect(app.register).toHaveBeenCalledWith(sensiblePlugin)
     expect(app.register).toHaveBeenCalledWith(errorPlugin)
-    expect(app.register).toHaveBeenCalledWith(schemasPlugin)
   })
 })
 
-describe('registerCoreFeatures', () => {
-  it('registers the public features and the protected /v1/coach scope', async () => {
-    const registerCoach = vi.fn().mockResolvedValue(undefined)
-    const coach = { register: registerCoach } as unknown as AppFastifyInstance
-    const register = vi.fn(async (plugin: FastifyPluginAsync, options: { prefix: string }) => {
-      if (options.prefix === '/v1/coach') await plugin(coach, {})
-    })
+describe('registerFeatures', () => {
+  it('mounts the v1 module under its contract prefix', async () => {
+    const register = vi.fn().mockResolvedValue(undefined)
     const app = { register } as unknown as AppFastifyInstance
 
-    await registerCoreFeatures(app)
+    const repository = createRepository(drizzle.mock())
+    await registerFeatures(app, repository)
 
-    expect(register).toHaveBeenCalledTimes(4)
-    expect(register).toHaveBeenCalledWith(exercisesFeature, { prefix: '/v1/exercises' })
-    expect(register).toHaveBeenCalledWith(referencesFeature, { prefix: '/v1/references' })
-    expect(register).toHaveBeenCalledWith(expect.any(Function), { prefix: '/v1/coach' })
-    expect(register).toHaveBeenCalledWith(healthFeature, { prefix: '/v1/health' })
-    expect(registerCoach.mock.calls).toStrictEqual([
-      [coachPlugin],
-      [rosterFeature, { prefix: '/roster' }],
-      [settingsFeature, { prefix: '/settings' }]
-    ])
+    expect(register).toHaveBeenCalledExactlyOnceWith(v1, { prefix: '/v1', repository })
   })
 })
