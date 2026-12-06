@@ -5,17 +5,12 @@ import { type Repository } from '@/types'
 import { type ReferencesResponse, referencesResponseSchema } from './schemas'
 import { getReferences } from './service'
 
-export function registerReferencesRoutes(
-  app: FastifyInstance,
-  tag: string,
-  repository: Repository
-) {
+export function registerReferencesRoutes(app: FastifyInstance, repository: Repository) {
   app.route<{ Reply: ReferencesResponse }>({
     handler: () => getReferences(repository),
     method: 'GET',
     schema: {
-      response: { 200: referencesResponseSchema },
-      tags: [tag]
+      response: { 200: referencesResponseSchema }
     },
     url: '/'
   })

@@ -22,6 +22,14 @@ Health and references are also exercised without a final slash. The coach leaves
 
 See the actual [version feature](../../../../apps/api/src/features/v1/feature.ts), [HTTP integrations](../../../../apps/api/test/integrations/v1), [OpenAPI generator](../../../../apps/api/scripts/openapi/generate.ts) and [React entry point](../../../../packages/data/src/lib/react/index.ts).
 
+## V1 mounting and generated tags
+
+The app registers the root plugins `helmet`, `sensible` and `error`, then explicitly mounts `v1`. Its definitions form the tree `exercises`, `references`, `coach` (with `roster` and `settings`) and `health`. The local `/code` route belongs to `exercises`. [App assembly](../../../../apps/api/src/app/buildApp.ts) · [V1 definition](../../../../apps/api/src/features/v1/feature.ts)
+
+For `GET /v1/coach/roster`, the response header is `x-feature-name: powercoach.v1.coach.roster.feature` and the operation tag is `roster`. The technical plugin `powercoach.v1.coach.context.plugin` provides the coach to both children. Roster requires `REQUEST_COACH` at registration and uses `withCoach` to receive the coach and its inferred query. [Coach definition](../../../../apps/api/src/features/v1/features/coach/feature.ts) · [Roster route](../../../../apps/api/src/features/v1/features/coach/features/roster/routes.ts) · [Context tests](../../../../apps/api/src/features/v1/feature.test.ts)
+
+The exported V1 document lists the descriptions for `exercises`, `references`, `roster`, `settings` and `health`, in that order. The generator test verifies these names, descriptions and operations on the exported JSON. The Swagger plugin test mounts two example versions to check that the first description survives a duplicate and that an initially undescribed namespace can acquire a description later. [Exported document test](../../../../apps/api/scripts/openapi/generate.test.ts) · [Swagger plugin tests](../../../../apps/api/src/app/plugins/swagger.plugin.test.ts)
+
 ## Repository surface
 
 The local method name, SQL scope and absence behavior matter more than a domain label. Each method belongs to one flat `Repository` and has a query file and matching test in [app/repositories](../../../../apps/api/src/app/repositories).
@@ -42,6 +50,8 @@ Use the reusable fixtures for business values and identities, then use IDs actua
 
 | Earlier proposal or red flag | Decision for subsequent work |
 |---|---|
+| A shared `apiFeatures` root registry or full `*_FEATURE_NAME` strings and header hooks copied into leaves | Mount versions explicitly in `buildApp.ts`. Give each feature its local namespace and let the shared hooks report the owning feature. |
+| Exporting `collectFeatureTags` from core for Swagger or testing it directly | Keep tag collection private to Swagger. Exercise it by mounting features and observing the tags in the published document. |
 | Flattened hand-authored verbs such as getCurrentRoster, old /me paths, aliases or a versionless operationId | Public names derive from the HTTP path and method. Remove legacy Current naming when it denotes the retired identity endpoint. Keep legitimate business method names; an internal getHealthStatus service and a generated public endpoint serve different callers. |
 | get.coach.roster(), api.v1.coach.roster.get(), nested RTK endpoint keys, Kiota, createDataClient | Use flat, versioned RTK keys and public React hooks. No parallel transport, second tree, SDK façade, or maintained compatibility aliases. |
 | x-coach-email, coachEmail, header-derived 401s, mock identity fixtures and cache-per-email | Removed end to end. Authentication and selection of a connected coach are a later product decision. The demo coach belongs in its scoped plugin. |

@@ -4,7 +4,7 @@ import { type FastifyInstance } from 'fastify'
 import { ApplicationError } from '@/core/errors'
 import { buildDummyApp } from '@/test/utils'
 
-import { ERROR_PLUGIN_NAME, errorPlugin } from './error.plugin'
+import { errorPlugin } from './error.plugin'
 import { sensiblePlugin } from './sensible.plugin'
 
 describe('errorPlugin', () => {
@@ -48,7 +48,7 @@ describe('errorPlugin', () => {
   })
 
   it('exposes a custom name', () => {
-    expect(ERROR_PLUGIN_NAME).toBe('powercoach.error.plugin')
+    expect(app.hasPlugin('powercoach.error.plugin')).toBe(true)
   })
 
   it('maps application errors to a stable HTTP payload', async () => {

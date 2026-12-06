@@ -12,7 +12,7 @@ import {
 } from './schemas'
 import { getRoster } from './service'
 
-export function registerRosterRoutes(app: FastifyInstance, tag: string, repository: Repository) {
+export function registerRosterRoutes(app: FastifyInstance, repository: Repository) {
   app.route<{ Querystring: RosterQuerystring; Reply: RosterResponse }>({
     handler: withCoach(async ({ coach, query }) => {
       const { athletes, organizations } = await getRoster(
@@ -42,8 +42,7 @@ export function registerRosterRoutes(app: FastifyInstance, tag: string, reposito
     prefixTrailingSlash: 'no-slash',
     schema: {
       querystring: rosterQuerystringSchema,
-      response: { 200: rosterResponseSchema },
-      tags: [tag]
+      response: { 200: rosterResponseSchema }
     },
     url: '/'
   })

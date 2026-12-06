@@ -1,6 +1,6 @@
 import { COACH_ROW, COACH_ID, SETTINGS_RESPONSE } from '@powercoach/util-fixture'
 
-import { REQUEST_COACH } from '@/core'
+import { registerFeature, REQUEST_COACH } from '@/core'
 import { buildDummyApp, mockRepository } from '@/test/utils'
 
 import { v1 } from './feature'
@@ -13,8 +13,9 @@ describe('v1 coach context', () => {
   ])('requires the coach request decorator to mount $name', async ({ feature }) => {
     const app = await buildDummyApp({ ready: false })
     try {
-      app.register(feature, { repository: mockRepository() })
-      await expect(app.ready()).rejects.toMatchObject({
+      await expect(
+        registerFeature(app, feature, { repository: mockRepository() })
+      ).rejects.toMatchObject({
         code: 'FST_ERR_PLUGIN_NOT_PRESENT_IN_INSTANCE',
         message: expect.stringContaining(`The decorator '${REQUEST_COACH}'`)
       })
@@ -27,7 +28,7 @@ describe('v1 coach context', () => {
     const repository = mockRepository()
     const app = await buildDummyApp({ ready: false })
     onTestFinished(() => app.close())
-    await app.register(v1, { prefix: '/v1', repository })
+    await registerFeature(app, v1, { repository })
     await app.ready()
 
     expect(repository.findCoachByEmail).not.toHaveBeenCalled()

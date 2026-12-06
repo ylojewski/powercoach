@@ -1,21 +1,18 @@
 import helmet, { type FastifyHelmetOptions } from '@fastify/helmet'
-import { type FastifyPluginAsync } from 'fastify'
-import fastifyPlugin from 'fastify-plugin'
 
-export const HELMET_PLUGIN_NAME = 'powercoach.helmet.plugin' as const
+import { definePlugin } from '@/core'
 
-export const helmetPluginCore: FastifyPluginAsync = async (app) => {
-  const helmetOptions: FastifyHelmetOptions = {
-    crossOriginEmbedderPolicy: false
+export const helmetPlugin = definePlugin({
+  namespace: 'helmet',
+  async setup(app) {
+    const helmetOptions: FastifyHelmetOptions = {
+      crossOriginEmbedderPolicy: false
+    }
+
+    if (app.env.NODE_ENV !== 'production') {
+      helmetOptions.contentSecurityPolicy = false
+    }
+
+    await app.register(helmet, helmetOptions)
   }
-
-  if (app.env.NODE_ENV !== 'production') {
-    helmetOptions.contentSecurityPolicy = false
-  }
-
-  await app.register(helmet, helmetOptions)
-}
-
-export const helmetPlugin = fastifyPlugin(helmetPluginCore, {
-  name: HELMET_PLUGIN_NAME
 })

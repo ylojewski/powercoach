@@ -15,6 +15,7 @@ describe('GET /v1/coach/settings', () => {
 
     expect(organization).toBeDefined()
     expect(response.statusCode).toBe(200)
+    expect(response.headers['x-feature-name']).toBe('powercoach.v1.coach.settings.feature')
     expect(response.json<SettingsResponse>()).toStrictEqual({
       defaultOrganizationId: organization?.id
     })

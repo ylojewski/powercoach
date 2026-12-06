@@ -2,7 +2,7 @@ import { type FastifyInstance } from 'fastify'
 
 import { buildDummyApp } from '@/test/utils'
 
-import { SENSIBLE_PLUGIN_NAME, sensiblePlugin } from './sensible.plugin'
+import { sensiblePlugin } from './sensible.plugin'
 
 describe('sensiblePlugin', () => {
   let app: FastifyInstance
@@ -21,7 +21,7 @@ describe('sensiblePlugin', () => {
   })
 
   it('exposes a custom name', () => {
-    expect(SENSIBLE_PLUGIN_NAME).toBe('powercoach.sensible.plugin')
+    expect(app.hasPlugin('powercoach.sensible.plugin')).toBe(true)
   })
 
   it('provides sensible decorators', async () => {

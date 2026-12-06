@@ -1,17 +1,11 @@
 import swagger, { type SwaggerTransformObject } from '@fastify/swagger'
 import { type MockedFunction } from 'vitest'
 
-import {
-  EXERCISES_FEATURE_TAG,
-  HEALTH_FEATURE_TAG,
-  REFERENCES_FEATURE_TAG,
-  ROSTER_FEATURE_TAG,
-  SETTINGS_FEATURE_TAG
-} from '@/features'
-import { buildDummyApp } from '@/test/utils'
+import { defineFeature, registerFeature } from '@/core'
+import { buildDummyApp, mockRepository } from '@/test/utils'
 
 import packageJson from '../../../package.json'
-import { SWAGGER_PLUGIN_NAME, swaggerPlugin } from './swagger.plugin'
+import { swaggerPlugin } from './swagger.plugin'
 
 vi.mock('@fastify/swagger', () => ({
   default: vi.fn()
@@ -28,15 +22,47 @@ describe('swaggerPlugin', () => {
     vi.unstubAllEnvs()
   })
 
-  it('exposes a custom name', () => {
-    expect(SWAGGER_PLUGIN_NAME).toBe('powercoach.swagger.plugin')
-  })
-
-  it('registers swagger with the package version and documented tags', async () => {
+  it('collects tags in mount order and keeps the first description across versions', async ({
+    onTestFinished
+  }) => {
     const app = await buildDummyApp({
-      plugins: [swaggerPlugin]
+      plugins: [swaggerPlugin],
+      ready: false
     })
+    onTestFinished(() => app.close())
+    const options = { repository: mockRepository() }
+    await app.register(async (scope) => {
+      scope.get('/outside', async () => 'ok')
+    })
+    await registerFeature(
+      app,
+      defineFeature({
+        children: [
+          {
+            children: [{ description: 'Roster', namespace: 'roster' }],
+            description: 'Coach',
+            namespace: 'coach'
+          },
+          { namespace: 'settings' }
+        ],
+        namespace: 'v1'
+      }),
+      options
+    )
+    await registerFeature(
+      app,
+      defineFeature({
+        children: [
+          { description: 'Second description', namespace: 'coach' },
+          { description: 'Settings', namespace: 'settings' }
+        ],
+        namespace: 'v2'
+      }),
+      options
+    )
+    await app.ready()
 
+    expect(app.hasPlugin('powercoach.swagger.plugin')).toBe(true)
     expect(swaggerMock).toHaveBeenCalledOnce()
     expect(swaggerMock.mock.calls[0]?.[1]).toStrictEqual({
       openapi: {
@@ -45,17 +71,13 @@ describe('swaggerPlugin', () => {
           version: packageJson.version
         },
         tags: [
-          { description: 'Exercise catalog endpoints', name: EXERCISES_FEATURE_TAG },
-          { description: 'Reference data endpoints', name: REFERENCES_FEATURE_TAG },
-          { description: 'Roster endpoints', name: ROSTER_FEATURE_TAG },
-          { description: 'Coach settings endpoints', name: SETTINGS_FEATURE_TAG },
-          { description: 'Application health endpoints', name: HEALTH_FEATURE_TAG }
+          { description: 'Coach', name: 'coach' },
+          { description: 'Roster', name: 'roster' },
+          { description: 'Settings', name: 'settings' }
         ]
       },
       transformObject: expect.any(Function)
     })
-
-    await app.close()
   })
 
   it('throws when npm_package_version is missing', async () => {

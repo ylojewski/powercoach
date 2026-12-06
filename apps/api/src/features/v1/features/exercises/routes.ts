@@ -10,14 +10,13 @@ import {
 } from './schemas'
 import { getExerciseCode } from './service'
 
-export function registerExercisesRoutes(app: FastifyInstance, tag: string, repository: Repository) {
+export function registerExercisesRoutes(app: FastifyInstance, repository: Repository) {
   app.route<{ Querystring: ExerciseCodeQuerystring; Reply: ExerciseCodeResponse }>({
     handler: (request) => getExerciseCode(repository, request.query.title),
     method: 'GET',
     schema: {
       querystring: exerciseCodeQuerystringSchema,
-      response: { 200: exerciseCodeResponseSchema },
-      tags: [tag]
+      response: { 200: exerciseCodeResponseSchema }
     },
     url: '/code'
   })

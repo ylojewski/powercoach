@@ -35,11 +35,21 @@ Copy `.env.example` to `.env` and adjust the values if needed.
 
 ## API surface
 
-The app mounts `v1` once. Each parent mounts its direct children from its own `features/` directory using local URL prefixes. The coach feature registers a Fastify plugin that loads the seeded demonstration coach once per request to its routes. Roster and settings read that coach from the request and accept calls without credentials.
+The app and the OpenAPI generator mount the same feature tree. `@/app` orchestrates the application. Mount each API version explicitly in `registerFeatures` in `src/app/buildApp.ts`. Each feature declares its local `namespace` with `defineFeature` and lists its direct children from its own `features/` directory. `core/definitions` joins those namespaces into the URL prefix and Fastify plugin name. For example, mounting `roster` under `v1` and `coach` gives it the prefix `/v1/coach/roster` and the name `powercoach.v1.coach.roster.feature`.
 
-The server and OpenAPI generator use the same route tree. Each operation ID combines the full versioned path and the HTTP method. For example, `GET /v1/coach/roster` produces the native RTK Query endpoint `apiSlice.endpoints.v1CoachRosterGet` and the hook `useV1CoachRosterGetQuery`.
+```ts
+export const coachFeature = defineFeature({
+  children: [rosterFeature, settingsFeature],
+  namespace: 'coach',
+  plugins: [coachPlugin]
+})
+```
 
-`app` builds the Fastify instance and passes one `Repository` to the features at registration. The OpenAPI build registers the features without opening a PostgreSQL connection.
+Each matched route returns its owning feature's full name in `x-feature-name`, including validation and service errors. Swagger tags use the local namespace. For example, `GET /v1/exercises/code` belongs to `exercises` and uses its tag. A feature can supply a `description` for that tag in OpenAPI. Operation IDs combine the full versioned path and the HTTP method. For example, `GET /v1/coach/roster` produces the native RTK Query endpoint `apiSlice.endpoints.v1CoachRosterGet` and the hook `useV1CoachRosterGetQuery`.
+
+Use `definePlugin` for technical plugins that provide decorators or lifecycle hooks in their owner's scope. The `coach` feature installs its `context` plugin before mounting `roster` and `settings`. It loads the seeded demonstration coach once per validated request to those routes. Both endpoints accept requests without credentials.
+
+`app` builds the Fastify instance and passes one `Repository` to the features at registration. The OpenAPI build registers the features without opening a PostgreSQL connection. Swagger collects tag descriptions as these features mount. Keep helpers used by a single production module private to that module and test them through its entry point.
 
 ## Testing strategy
 
