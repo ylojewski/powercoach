@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 
+source "$(dirname "${BASH_SOURCE[0]}")/title.sh"
+
 issue_checkout() {
-  local repo issue branch
-  [[ $# -eq 1 && "${1:-}" =~ ^[1-9][0-9]*$ ]] || return 1
-  repo=$(git remote get-url origin) || return
-  repo="${repo##*github.com[:/]}"
-  repo="${repo%.git}"
-  issue=$(curl -fsS -H "Authorization: Bearer ${GITHUB_TOKEN:?Set GITHUB_TOKEN}" \
-    "https://api.github.com/repos/$repo/issues/$1") || return
-  branch=$(printf '%s\n' "$issue" | sed -nE \
-    's/^  "title": "([a-z]+)\(([a-z]+)\): (.*)",$/\1\/\2\/\3/p' \
-    | tr '[:upper:] ' '[:lower:]-')
-  [[ -n "$branch" ]] && git switch -c "$branch"
+  local title branch status
+  title=$(issue_title issue:checkout "$@") || return
+  branch=$(printf '%s\n' "$title" | sed -E 's#^([a-z]+)\(([a-z]+)\): #\1/\2/#' | tr '[:upper:] ' '[:lower:]-')
+  git switch -c "$branch" || {
+    status=$?
+    if git show-ref --verify --quiet "refs/heads/$branch"; then
+      printf 'issue:checkout: branch "%s" already exists. To use it, run\n  git switch %q\n' "$branch" "$branch" >&2
+    else
+      printf 'issue:checkout: could not create branch "%s" from issue #%s. See the Git error above.\n' "$branch" "$1" >&2
+    fi
+    return "$status"
+  }
 }
 
 [[ "${BASH_SOURCE[0]:-}" != "$0" ]] || issue_checkout "$@"

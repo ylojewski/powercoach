@@ -1,6 +1,6 @@
 import { LOW_BAR_SQUAT, REFERENCE_COLLECTIONS } from '@powercoach/util-fixture'
 
-import { REFERENCES_FEATURE_NAME, type ReferencesResponse } from '@/features'
+import { type ReferencesResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
 describe('GET /v1/references references route', () => {
@@ -17,7 +17,7 @@ describe('GET /v1/references references route', () => {
     }
 
     expect(response.statusCode).toBe(200)
-    expect(response.headers['x-feature-name']).toBe(REFERENCES_FEATURE_NAME)
+    expect(response.headers['x-feature-name']).toBe('powercoach.v1.references.feature')
     REFERENCE_COLLECTIONS.forEach((collection) => {
       expect(payload[collection].length).toBeGreaterThan(0)
     })

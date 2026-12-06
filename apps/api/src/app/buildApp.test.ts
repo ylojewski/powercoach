@@ -6,7 +6,6 @@ import { Client } from 'pg'
 import { z } from 'zod'
 
 import { type Env, resetCachedEnv } from '@/core'
-import { v1 } from '@/features'
 import { createRealEnv, invalidEnv, testEnv } from '@/test/fixtures'
 import { getAjvOptions } from '@/test/utils'
 
@@ -14,21 +13,12 @@ import { ajvOptions } from './ajvOptions'
 import {
   type AppFastifyInstance,
   buildApp,
+  createBaseApp,
   createRepository,
   REQUEST_ID_HEADER,
   REQUEST_ID_LOG_LABEL,
-  registerFeatures,
-  registerPlugins
+  registerFeatures
 } from './buildApp'
-import {
-  ERROR_PLUGIN_NAME,
-  HELMET_PLUGIN_NAME,
-  SENSIBLE_PLUGIN_NAME,
-  SWAGGER_PLUGIN_NAME,
-  errorPlugin,
-  helmetPlugin,
-  sensiblePlugin
-} from './plugins'
 
 spyOnConsole(['error'])
 
@@ -126,9 +116,9 @@ describe('buildApp', () => {
     it('starts with a predefined set of options', async () => {
       await app.ready()
       expect(getAjvOptions(app)).toStrictEqual<Options>(ajvOptions)
-      expect(app.hasPlugin(HELMET_PLUGIN_NAME)).toBe(true)
-      expect(app.hasPlugin(SENSIBLE_PLUGIN_NAME)).toBe(true)
-      expect(app.hasPlugin(ERROR_PLUGIN_NAME)).toBe(true)
+      expect(app.hasPlugin('powercoach.helmet.plugin')).toBe(true)
+      expect(app.hasPlugin('powercoach.sensible.plugin')).toBe(true)
+      expect(app.hasPlugin('powercoach.error.plugin')).toBe(true)
 
       expect(app.hasRoute({ method: 'GET', url: '/v1/exercises/code' })).toBe(true)
       expect(app.hasRoute({ method: 'GET', url: '/v1/references' })).toBe(true)
@@ -158,6 +148,7 @@ describe('buildApp', () => {
       app.get(url, (_, reply) => reply.send({ status: 'ok' }))
 
       const firstResponse = await app.inject({ url })
+      expect(firstResponse.headers['x-feature-name']).toBeUndefined()
       const firstRequestId = firstResponse.headers[REQUEST_ID_HEADER]
 
       const secondResponse = await app.inject({ url })
@@ -206,35 +197,33 @@ describe('buildApp', () => {
     it('does not register swagger on the standard application instance', async () => {
       await app.ready()
 
-      expect(app.hasPlugin(SWAGGER_PLUGIN_NAME)).toBe(false)
+      expect(app.hasPlugin('powercoach.swagger.plugin')).toBe(false)
       expect(() => app.swagger()).toThrow()
     })
   })
 })
 
-describe('registerPlugins', () => {
-  it('registers the standard runtime plugins', async () => {
-    const app = {
-      register: vi.fn().mockResolvedValue(undefined)
-    } as unknown as AppFastifyInstance
-
-    await registerPlugins(app)
-
-    expect(app.register).toHaveBeenCalledTimes(3)
-    expect(app.register).toHaveBeenCalledWith(helmetPlugin)
-    expect(app.register).toHaveBeenCalledWith(sensiblePlugin)
-    expect(app.register).toHaveBeenCalledWith(errorPlugin)
-  })
-})
-
 describe('registerFeatures', () => {
-  it('mounts the v1 module under its contract prefix', async () => {
-    const register = vi.fn().mockResolvedValue(undefined)
-    const app = { register } as unknown as AppFastifyInstance
+  it('mounts v1, its nested features and the coach context under their qualified names', async ({
+    onTestFinished
+  }) => {
+    const app = createBaseApp(testEnv)
+    onTestFinished(() => app.close())
+    await registerFeatures(app, createRepository(drizzle.mock()))
+    await app.ready()
 
-    const repository = createRepository(drizzle.mock())
-    await registerFeatures(app, repository)
-
-    expect(register).toHaveBeenCalledExactlyOnceWith(v1, { prefix: '/v1', repository })
+    const tree = app.printPlugins()
+    for (const name of [
+      'powercoach.v1.feature',
+      'powercoach.v1.exercises.feature',
+      'powercoach.v1.references.feature',
+      'powercoach.v1.health.feature',
+      'powercoach.v1.coach.feature',
+      'powercoach.v1.coach.context.plugin',
+      'powercoach.v1.coach.roster.feature',
+      'powercoach.v1.coach.settings.feature'
+    ]) {
+      expect(tree).toContain(name)
+    }
   })
 })

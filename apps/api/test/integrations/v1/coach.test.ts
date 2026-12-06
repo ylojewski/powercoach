@@ -4,13 +4,15 @@ import { eq, inArray } from 'drizzle-orm'
 
 import { appTest } from '@/test/utils'
 
-const coachUrls = ['/v1/coach/roster', '/v1/coach/settings']
+const coachFeatures = ['roster', 'settings']
 
 describe('coach routes', () => {
   appTest('keep the retired routes unavailable', async ({ app }) => {
     for (const url of ['/v1/roster/me', '/v1/settings/me']) {
       const response = await app.inject(url)
       expect(response.statusCode).toBe(404)
+      expect(response.headers['x-feature-name']).toBeUndefined()
+      expect(response.headers['x-request-id']).toEqual(expect.any(String))
     }
   })
 
@@ -23,9 +25,10 @@ describe('coach routes', () => {
     if (!coach) throw new Error('Expected the seeded coach to exist')
 
     try {
-      for (const url of coachUrls) {
-        const response = await app.inject(url)
+      for (const feature of coachFeatures) {
+        const response = await app.inject(`/v1/coach/${feature}`)
         expect(response.statusCode).toBe(500)
+        expect(response.headers['x-feature-name']).toBe(`powercoach.v1.coach.${feature}.feature`)
         expect(response.json()).toStrictEqual({
           error: 'Internal Server Error',
           message: 'Default coach is not configured',
@@ -49,8 +52,8 @@ describe('coach routes', () => {
     if (!settings) throw new Error('Expected the seeded coach settings to exist')
 
     try {
-      for (const url of coachUrls) {
-        const response = await app.inject(url)
+      for (const feature of coachFeatures) {
+        const response = await app.inject(`/v1/coach/${feature}`)
         expect(response.statusCode).toBe(500)
         expect(response.json()).toStrictEqual({
           error: 'Internal Server Error',

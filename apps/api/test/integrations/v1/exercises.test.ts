@@ -1,6 +1,6 @@
 import { LOW_BAR_SQUAT } from '@powercoach/util-fixture'
 
-import { EXERCISES_FEATURE_NAME, type ExerciseCodeResponse } from '@/features'
+import { type ExerciseCodeResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
 describe('GET /v1/exercises/code exercises route', () => {
@@ -15,7 +15,7 @@ describe('GET /v1/exercises/code exercises route', () => {
       const payload = response.json<ExerciseCodeResponse>()
 
       expect(response.statusCode).toBe(200)
-      expect(response.headers['x-feature-name']).toBe(EXERCISES_FEATURE_NAME)
+      expect(response.headers['x-feature-name']).toBe('powercoach.v1.exercises.feature')
       expect(payload).toMatchObject({
         code: LOW_BAR_SQUAT.code,
         exercise: { ...LOW_BAR_SQUAT, id: expect.any(Number) }
@@ -49,5 +49,6 @@ describe('GET /v1/exercises/code exercises route', () => {
     })
 
     expect(response.statusCode).toBe(400)
+    expect(response.headers['x-feature-name']).toBe('powercoach.v1.exercises.feature')
   })
 })

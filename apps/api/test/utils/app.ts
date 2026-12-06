@@ -2,30 +2,26 @@ import { type Options } from '@fastify/ajv-compiler'
 import { createClient } from '@powercoach/db'
 import { NodeEnv } from '@powercoach/util-env'
 import { type NodePgDatabase } from 'drizzle-orm/node-postgres'
-import Fastify, { type FastifyInstance, type FastifyPluginAsync } from 'fastify'
+import Fastify, { type FastifyInstance, type RouteOptions } from 'fastify'
 
 import { type AppFastifyInstance, buildApp } from '@/app'
-import { type Env } from '@/core'
+import { type Env, type PluginDefinition, registerPlugin } from '@/core'
 import { createRealEnv, testEnv } from '@/test/fixtures'
 
-type FastifySpy = {
-  [K in keyof FastifyInstance]: FastifyInstance[K] extends (...args: never[]) => unknown ? K : never
-}[keyof FastifyInstance]
-
 export interface CreateEmptyAppOptions {
-  plugins?: FastifyPluginAsync[]
+  onRoute?: (route: RouteOptions, schemas: unknown[]) => void
+  plugins?: PluginDefinition[]
   ready?: boolean
-  spies?: FastifySpy[]
   withEnv?: boolean | NodeEnv
 }
 
 export async function buildDummyApp(options?: CreateEmptyAppOptions): Promise<FastifyInstance> {
-  const { plugins = [], ready = true, spies = [], withEnv } = options ?? {}
+  const { onRoute, plugins = [], ready = true, withEnv } = options ?? {}
   const app = Fastify()
 
-  if (spies) {
-    spies.forEach((spy) => {
-      vi.spyOn(app, spy)
+  if (onRoute) {
+    app.addHook('onRoute', function (route) {
+      onRoute(route, Object.values(this.getSchemas()))
     })
   }
 
@@ -37,10 +33,8 @@ export async function buildDummyApp(options?: CreateEmptyAppOptions): Promise<Fa
     app.decorate('env', env)
   }
 
-  if (plugins) {
-    plugins.forEach((plugin) => {
-      app.register(plugin)
-    })
+  for (const plugin of plugins) {
+    await registerPlugin(app, plugin, {})
   }
 
   if (ready) {

@@ -5,7 +5,7 @@ import { drizzle } from 'drizzle-orm/node-postgres'
 
 import { createBaseApp, createRepository, registerFeatures, registerPlugins } from '@/app'
 import { swaggerPlugin } from '@/app/plugins'
-import { type Env } from '@/core'
+import { type Env, registerPlugin } from '@/core'
 import { LogLevel } from '@/types'
 
 export const ENV: Env = {
@@ -20,7 +20,7 @@ export async function buildOpenAPIApp(env: Env) {
   const app = createBaseApp(env)
 
   await registerPlugins(app)
-  await app.register(swaggerPlugin)
+  await registerPlugin(app, swaggerPlugin, {})
   await registerFeatures(app, createRepository(drizzle.mock()))
 
   return app

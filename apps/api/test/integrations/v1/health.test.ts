@@ -1,4 +1,4 @@
-import { HEALTH_FEATURE_NAME, type HealthResponse } from '@/features'
+import { type HealthResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
 describe('/v1/health', () => {
@@ -7,7 +7,7 @@ describe('/v1/health', () => {
     const payload = response.json<HealthResponse>()
 
     expect(response.statusCode).toBe(200)
-    expect(response.headers['x-feature-name']).toBe(HEALTH_FEATURE_NAME)
+    expect(response.headers['x-feature-name']).toBe('powercoach.v1.health.feature')
     expect(payload).toStrictEqual<HealthResponse>({
       database: true,
       live: true,

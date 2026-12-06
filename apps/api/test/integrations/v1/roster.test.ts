@@ -19,6 +19,7 @@ describe('GET /v1/coach/roster', () => {
     const payload = response.json<RosterResponse>()
 
     expect(response.statusCode).toBe(200)
+    expect(response.headers['x-feature-name']).toBe('powercoach.v1.coach.roster.feature')
     const organization = payload.organizations.find(
       ({ name }) => name === DEFAULT_ORGANIZATION.name
     )
@@ -80,6 +81,7 @@ describe('GET /v1/coach/roster', () => {
     const payload = response.json()
 
     expect(response.statusCode).toBe(404)
+    expect(response.headers['x-feature-name']).toBe('powercoach.v1.coach.roster.feature')
     expect(payload).toMatchObject({
       error: 'Not Found',
       message: `Organization "999999" not found for coach "${COACH.email}"`,

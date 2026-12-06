@@ -11,7 +11,14 @@ import Fastify, {
   type RawServerDefault
 } from 'fastify'
 
-import { type Env, buildLoggerOptions, loadEnv, envSchema } from '@/core'
+import {
+  type Env,
+  buildLoggerOptions,
+  loadEnv,
+  envSchema,
+  registerFeature,
+  registerPlugin
+} from '@/core'
 import { v1 } from '@/features'
 import { type Repository } from '@/types'
 
@@ -87,16 +94,16 @@ export function createBaseApp(env: Env): AppFastifyInstance {
 }
 
 export async function registerPlugins(app: AppFastifyInstance): Promise<void> {
-  await app.register(helmetPlugin)
-  await app.register(sensiblePlugin)
-  await app.register(errorPlugin)
+  await registerPlugin(app, helmetPlugin, {})
+  await registerPlugin(app, sensiblePlugin, {})
+  await registerPlugin(app, errorPlugin, {})
 }
 
 export async function registerFeatures(
   app: AppFastifyInstance,
   repository: Repository
 ): Promise<void> {
-  await app.register(v1, { prefix: '/v1', repository })
+  await registerFeature(app, v1, { repository })
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<AppFastifyInstance> {

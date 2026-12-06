@@ -4,7 +4,7 @@ import { type MockedFunction } from 'vitest'
 
 import { buildDummyApp } from '@/test/utils'
 
-import { HELMET_PLUGIN_NAME, helmetPlugin } from './helmet.plugin'
+import { helmetPlugin } from './helmet.plugin'
 
 vi.mock('@fastify/helmet', () => ({
   default: vi.fn()
@@ -17,16 +17,13 @@ describe('helmetPlugin', () => {
     vi.clearAllMocks()
   })
 
-  it('exposes a custom name', () => {
-    expect(HELMET_PLUGIN_NAME).toBe('powercoach.helmet.plugin')
-  })
-
   it('registers helmet with relaxed CSP outside production', async () => {
     const app = await buildDummyApp({
       plugins: [helmetPlugin],
       withEnv: NodeEnv.development
     })
 
+    expect(app.hasPlugin('powercoach.helmet.plugin')).toBe(true)
     expect(helmetMock).toHaveBeenCalledOnce()
     expect(helmetMock.mock.calls[0]?.[1]).toStrictEqual({
       contentSecurityPolicy: false,
