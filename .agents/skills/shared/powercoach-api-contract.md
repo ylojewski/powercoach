@@ -1,0 +1,57 @@
+# Powercoach API contract
+
+Read this with the project glossary. It applies to the Fastify application in `apps/api` and the public React data package it generates in `packages/data`. Use the [current contract and decision record](../api-stack/references/current-contract.md) when a ticket touches an existing operation, repository or consumer export.
+
+## What owns a decision
+
+- Yann is the PM unless he delegates. An approved feature spec owns observable behavior, HTTP and consumer contracts, examples, use cases, and the boundaries of its revision. A spec revision is local to its spec. Only PM-approved changes to the public contract advance it.
+- This contract owns cross-feature architecture. The installed framework types and runtime own library behavior. An executable contract translates the approved spec. Source code, an attachment, a mock fetch, or a passing test can provide evidence without authorizing additional product behavior.
+- Separate a current implementation detail, a regression covered by the ticket, and a product decision requiring approval. Raise a real conflict in its owner's domain. A missing convention is not a reason to block. For delivery envelopes, tickets, findings, attachments and recovery use the [artifact protocol](../api-delivery/references/artifacts.md) and [orchestration rules](../api-delivery/references/orchestration.md).
+- Delivery alone routes work. Each worker returns its own artifact to its caller. The author and the black-box QA agent are independent even though they use the same skill. Per-role source-access limits also apply when following technical reference links.
+- When Yann supplies local images or videos as evidence, carry the complete `PM Visual Assets` block verbatim. Each receiving role inspects the actual assets before returning its artifact. If an asset cannot be inspected, record the missing evidence using the protocol's blocker. Preserve separately supplied technical reproductions and observations in their original intent or evidence fields.
+
+## Routes, versions and OpenAPI
+
+Define the HTTP tree once. The application mounts a version plugin named for its segment, such as `v1`. Its `features/` holds direct children. A parent such as coach encapsulates its context and mounts its own `features/`. Declare local prefixes at the parent and local URLs at the leaf. An operation such as exercises' `/code` can stay a route within its feature. Adding another level does not require mirroring that tree in a TypeScript SDK.
+
+The server and the cold OpenAPI export use the same `createBaseApp`, `registerPlugins` and `registerFeatures`. The latter runs with `createRepository(drizzle.mock())` during export. Registration and documentation generation must work without connecting to PostgreSQL or reading a coach. The Swagger plugin owns its operation-ID transform and collision detection.
+
+Each public `operationId` is the normalized full versioned path followed by the HTTP method in camelCase. Encode every segment once. Ignore a trailing slash for naming while preserving the published URL for transport. A collision stops generation and identifies both method/path pairs. Cover a parent with its own operation and a child, multiple verbs, or two versions when touching those behaviors. Domain tables and repositories do not acquire HTTP version names.
+
+For a future breaking change to one resource, specify the impacted clients, exact v1 and v2 operations, coexistence and retirement only as far as the PM has approved. A roster-only v2 can coexist with the rest of v1. The route version identifies the wire contract, OpenAPI `info.version` uses the package version, and `SR-###` identifies a spec revision. None implies a rollout date or an application migration. During initial stabilization Yann approved new operation names without legacy aliases.
+
+## Composition, data and TypeScript
+
+- `app/buildApp.ts` owns Fastify construction, request IDs, `createRepository` and registration. `core` holds shared contracts and primitives (configuration, logger, errors, schemas and request context). Features receive their dependencies at registration. Import neighboring implementation files relatively and cross module boundaries through maintained barrels. Avoid cycles, features reaching up into app assembly, and leaf imports of a parent plugin.
+- Handlers interpret validated HTTP input and map allowed fields into response DTOs. Attach TypeBox schemas at the route and infer types with `Static`. Keep shared schemas at the nearest common registration scope. Preserve actual slash behavior, validation, serialization and error handling. An internal row may contain fields such as a password that must never reach the wire.
+- Services take explicit business arguments and the common `Repository`. SQL belongs in a named query under `app/repositories`, with its matching colocated test. `createRepository` binds the client once. Preserve ordering, absence, filters and error propagation. Prefer named fields when two numeric filters could be swapped. Reuse the repository across features. A projection of the few fields a service needs from a domain model is legitimate.
+- Apply renames consistently to assembly functions, exports, tests, scripts, docs and generated outputs in scope. Use filenames that describe their contents. Keep single-use helpers with their owning plugin or generator (operation IDs with Swagger, pending rendering with React generation). Migrate related barrels and tests with files. Preserve strict TypeScript and `noUncheckedIndexedAccess` for tests as well as sources.
+
+## Typed handlers for scoped request context
+
+When a plugin supplies context to a family of routes, give those routes a `with<Context>` adapter in `apps/api/src/core/handlers/`. Keep its decorator key, typed setter and adapter in the same file, and export them through `@/core`. Routes that only use HTTP inputs keep their ordinary Fastify handlers.
+
+The owning plugin registers the key in its Fastify scope and writes the resolved value through the setter. Each dependent feature requires that key in its plugin metadata so a missing provider fails at startup. The adapter reads the decorator and calls the handler with the typed value and the HTTP inputs it needs. Infer those inputs from the route declaration, including `query`, `params` or `body` as applicable. Keep the raw request and free-form decorator access inside the adapter. Services continue to take explicit business arguments.
+
+For example, the coach plugin resolves the coach once per validated coach request in its `preHandler`. Both roster and settings use [`withCoach`](../../../apps/api/src/core/handlers/withCoach.ts). Roster consumes `({ coach, query })`, while settings consumes only `({ coach })`.
+
+## Public data package
+
+Build the API before generating data from the package export `@powercoach/api/openapi.json`. The official RTK OpenAPI generator owns endpoint keys, args, responses and eager, lazy and mutation hooks. Consumers import the enriched slice and hooks from `@powercoach/data/react`. Native hooks and `dispatch(apiSlice.endpoints.<id>.initiate(...))` share store state, query argument serialization and errors.
+
+`react:generate` runs `scripts/react/generate.ts`. Create `src/lib/react/generated/`, emit `endpoints.generated.ts`, load that module directly, then emit `usePendingQuery.generated.ts` using the actual eager query hooks. Rebuild the pending module even when the last query is removed. Keep `api/apiSlice.ts` and `hooks/usePendingQuery.ts` as authored sources. The static React barrel exports both generated modules. Let the generator and build own generated sources, declarations, maps and dist. Verify the *compiled package export* when changing this pipeline.
+
+## Evidence and validation
+
+Use the repository's Node and pnpm versions (.nvmrc and root packageManager). At this revision they are Node 26.13.1 and pnpm 10.20.0. On Yann's machine the matching Node bin directory is under `~/.nvm/versions/node/v26.13.1/bin`. Run commands through each package's scripts.
+
+| Claim | Evidence that answers it |
+|---|---|
+| A rule selects the right organization or handles an empty normalized code | Call the service with explicit inputs and a typed repository. Assert outputs and relevant reads. |
+| A SQL read respects scope, ordering and missing rows | Execute the query against an isolated migrated and seeded PostgreSQL instance. Reuse `@powercoach/util-fixture` and use the IDs PostgreSQL assigned. |
+| A route accepts a request and serializes the intended response or error | Exercise the mounted Fastify app with `inject` using PostgreSQL Testcontainers. Observe status, headers and the JSON actually sent. Restore deliberately missing or inconsistent fixture state. |
+| OpenAPI describes the mounted tree | Inspect the **regenerated** exported document, method/path pairs, operation IDs, version and resolvable local references. Keep business error assertions in HTTP tests. |
+| React constructs and caches an operation | Use a real Redux store with API reducer/middleware and observed fetch calls. Compare identical and distinct arguments and hook/imperative access. Fetch interception proves client behavior. SQL and server behavior require the HTTP/DB check above. |
+| Generation is reproducible | Start without generated files in an isolated copy, generate twice and compare bytes. Exercise GET + POST, remove GET in the same output directory, import the resulting modules and validate the public declarations. |
+
+For each affected package run format, lint, source and test typecheck, test and build. The existing coverage gates are 100% on statements, branches, functions and lines in the measured scope. Data measures its React generator and excludes the generated TypeScript sources. Exercise those outputs through their public surface. For changes to the wire or generation, build API then data and check a second generation. Report environmental blockers and the exact missing evidence. Browser, proxy, live production, Manager migration and deployment checks need their own scope.

@@ -1,29 +1,29 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { useEffect, useRef, useState } from "react";
-// src/core/react/api/apiSlice.ts
+// src/lib/react/api/apiSlice.ts
 const apiBaseUrl = typeof window === "undefined" ? "http://localhost/api" : new URL("/api", window.location.origin).toString();
-// src/core/react/api/generated/index.generated.ts
+// src/lib/react/generated/endpoints.generated.ts
 const injectedRtkApi = createApi({
 	baseQuery: fetchBaseQuery({ baseUrl: apiBaseUrl }),
 	endpoints: () => ({}),
 	reducerPath: "api"
 }).injectEndpoints({
 	endpoints: (build) => ({
-		getExerciseCode: build.query({ query: (queryArg) => ({
+		v1ExercisesCodeGet: build.query({ query: (queryArg) => ({
 			url: `/v1/exercises/code`,
 			params: { title: queryArg.title }
 		}) }),
-		getReferences: build.query({ query: () => ({ url: `/v1/references/` }) }),
-		getCurrentRoster: build.query({ query: (queryArg) => ({
+		v1ReferencesGet: build.query({ query: () => ({ url: `/v1/references/` }) }),
+		v1CoachRosterGet: build.query({ query: (queryArg) => ({
 			url: `/v1/coach/roster`,
 			params: { organizationId: queryArg.organizationId }
 		}) }),
-		getCurrentSettings: build.query({ query: () => ({ url: `/v1/coach/settings` }) }),
-		getHealthStatus: build.query({ query: () => ({ url: `/v1/health/` }) })
+		v1CoachSettingsGet: build.query({ query: () => ({ url: `/v1/coach/settings` }) }),
+		v1HealthGet: build.query({ query: () => ({ url: `/v1/health/` }) })
 	}),
 	overrideExisting: false
 });
-const { useGetExerciseCodeQuery, useLazyGetExerciseCodeQuery, useGetReferencesQuery, useLazyGetReferencesQuery, useGetCurrentRosterQuery, useLazyGetCurrentRosterQuery, useGetCurrentSettingsQuery, useLazyGetCurrentSettingsQuery, useGetHealthStatusQuery, useLazyGetHealthStatusQuery } = injectedRtkApi;
+const { useV1ExercisesCodeGetQuery, useLazyV1ExercisesCodeGetQuery, useV1ReferencesGetQuery, useLazyV1ReferencesGetQuery, useV1CoachRosterGetQuery, useLazyV1CoachRosterGetQuery, useV1CoachSettingsGetQuery, useLazyV1CoachSettingsGetQuery, useV1HealthGetQuery, useLazyV1HealthGetQuery } = injectedRtkApi;
 function usePendingQuery(useQuery) {
 	return function usePendingQueryHook(useQueryArg, useQueryOptions) {
 		const timeout = useRef(0);
@@ -57,12 +57,12 @@ function usePendingQuery(useQuery) {
 		});
 	};
 }
-// src/core/react/hooks/usePendingQuery.generated.ts
-const usePendingGetExerciseCodeQuery = usePendingQuery(useGetExerciseCodeQuery);
-const usePendingGetReferencesQuery = usePendingQuery(useGetReferencesQuery);
-const usePendingGetCurrentRosterQuery = usePendingQuery(useGetCurrentRosterQuery);
-const usePendingGetCurrentSettingsQuery = usePendingQuery(useGetCurrentSettingsQuery);
-const usePendingGetHealthStatusQuery = usePendingQuery(useGetHealthStatusQuery);
-export { injectedRtkApi as apiSlice, useGetCurrentRosterQuery, useGetCurrentSettingsQuery, useGetExerciseCodeQuery, useGetHealthStatusQuery, useGetReferencesQuery, useLazyGetCurrentRosterQuery, useLazyGetCurrentSettingsQuery, useLazyGetExerciseCodeQuery, useLazyGetHealthStatusQuery, useLazyGetReferencesQuery, usePendingGetCurrentRosterQuery, usePendingGetCurrentSettingsQuery, usePendingGetExerciseCodeQuery, usePendingGetHealthStatusQuery, usePendingGetReferencesQuery };
+// src/lib/react/generated/usePendingQuery.generated.ts
+const usePendingV1CoachRosterGetQuery = usePendingQuery(useV1CoachRosterGetQuery);
+const usePendingV1CoachSettingsGetQuery = usePendingQuery(useV1CoachSettingsGetQuery);
+const usePendingV1ExercisesCodeGetQuery = usePendingQuery(useV1ExercisesCodeGetQuery);
+const usePendingV1HealthGetQuery = usePendingQuery(useV1HealthGetQuery);
+const usePendingV1ReferencesGetQuery = usePendingQuery(useV1ReferencesGetQuery);
+export { injectedRtkApi as apiSlice, useLazyV1CoachRosterGetQuery, useLazyV1CoachSettingsGetQuery, useLazyV1ExercisesCodeGetQuery, useLazyV1HealthGetQuery, useLazyV1ReferencesGetQuery, usePendingV1CoachRosterGetQuery, usePendingV1CoachSettingsGetQuery, usePendingV1ExercisesCodeGetQuery, usePendingV1HealthGetQuery, usePendingV1ReferencesGetQuery, useV1CoachRosterGetQuery, useV1CoachSettingsGetQuery, useV1ExercisesCodeGetQuery, useV1HealthGetQuery, useV1ReferencesGetQuery };
 
 //# sourceMappingURL=index.js.map

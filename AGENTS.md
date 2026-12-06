@@ -17,6 +17,16 @@ For `packages/ui` design-system work, use the relevant root capability:
 - `design-system-review` for independent source review against specs, tests, coding style, package conventions, and the persistent review checklist.
 - `design-system-delivery` for orchestration across dedicated subagents, including `design-system-specifications` specification and QA work.
 
+For API work in `apps/api` and its generated React contract in `packages/data`, Yann is the PM unless he delegates. Use the relevant repository capability:
+
+- Read `.agents/skills/shared/powercoach-api-contract.md` for the shared architecture and the distinction between current examples and approved changes.
+- `api-delivery` coordinates a full feature delivery, its independent roles, revision tickets and correction loops.
+- `api-specifications` handles feature specification authoring as api-po and independent HTTP and public-client verification as api-qa.
+- `api-test` translates the approved contract and assigned findings into public executable tests as api-tdd.
+- `api-feature` handles technical advice, direct PM advice and implementation for Fastify and RTK Query.
+- `api-review` reviews sources, tests, SQL boundaries, OpenAPI and generated-client changes as api-review.
+- `api-stack` locates installed-library evidence and records current operations, repository methods and superseded designs.
+
 For manager work, the PM/user is Yann, the human requester in the active Codex conversation, unless he explicitly delegates that role.
 
 For manager delivery work, use the relevant root capability:

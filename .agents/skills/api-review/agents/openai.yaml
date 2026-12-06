@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powercoach API Review"
+  short_description: "Review HTTP, repository and generated client changes."
+  default_prompt: "Use $api-review to review this implemented API revision."

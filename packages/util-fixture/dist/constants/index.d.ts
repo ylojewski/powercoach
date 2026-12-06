@@ -1,5 +1,32 @@
+export declare const LOW_BAR_SQUAT: {
+  readonly archivedAt: null;
+  readonly code: "low_bar_squat";
+  readonly isSystem: true;
+  readonly isUnilateral: false;
+  readonly publicationStatus: "published";
+  readonly title: "Low bar squat";
+};
+export declare const LOW_BAR_SQUAT_ROW: {
+  readonly bodyweightCoefficient: null;
+  readonly createdAt: "2024-01-01T00:00:00.000Z";
+  readonly descriptionMarkdown: null;
+  readonly id: 1;
+  readonly imageUrl: null;
+  readonly loadingTypeId: 1;
+  readonly patternId: 1;
+  readonly shortInstructionsMarkdown: null;
+  readonly subtitle: null;
+  readonly updatedAt: "2024-01-01T00:00:00.000Z";
+  readonly videoUrl: null;
+  readonly archivedAt: null;
+  readonly code: "low_bar_squat";
+  readonly isSystem: true;
+  readonly isUnilateral: false;
+  readonly publicationStatus: "published";
+  readonly title: "Low bar squat";
+};
+export declare const REFERENCE_COLLECTIONS: readonly ["disciplines", "disciplineMovements", "exerciseMuscles", "exerciseRelationships", "exerciseRoles", "exercises", "loadingTypes", "muscleRoles", "muscles", "patterns"];
 export declare const DEMO_PASSWORD: "powercoach-demo";
-export declare const COACH_EMAIL: "astra.quill@example.test";
 export declare const COACH: {
   readonly email: "astra.quill@example.test";
   readonly firstName: "Astra";
@@ -187,7 +214,6 @@ export declare const SECONDARY_ORGANIZATION_ROSTER_RESPONSE: {
     readonly name: "Nova Athletics";
   }];
 };
-export declare const GHOST_COACH_EMAIL: "ghost.coach@example.test";
 export declare const MISSING_SETTINGS_COACH: {
   readonly email: "missing.settings@example.test";
   readonly firstName: "Missing";

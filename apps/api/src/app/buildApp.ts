@@ -4,26 +4,31 @@ import { type IncomingMessage, type ServerResponse } from 'node:http'
 import { type TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 import { createClient } from '@powercoach/db'
 import { parseEnv } from '@powercoach/util-env'
+import { type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyInstance,
   type RawServerDefault
 } from 'fastify'
-import { type Client } from 'pg'
 
 import { type Env, buildLoggerOptions, loadEnv, envSchema } from '@/core'
-import {
-  exercisesFeature,
-  healthFeature,
-  referencesFeature,
-  rosterFeature,
-  settingsFeature
-} from '@/features'
+import { v1 } from '@/features'
+import { type Repository } from '@/types'
 
 import { ajvOptions } from './ajvOptions'
-import { REQUEST_ID_HEADER, REQUEST_ID_LOG_LABEL } from './constants'
-import { type ApiDb, createApiDb } from './createApiDb'
-import { coachPlugin, errorPlugin, helmetPlugin, schemasPlugin, sensiblePlugin } from './plugins'
+import { errorPlugin, helmetPlugin, sensiblePlugin } from './plugins'
+import {
+  findCoachByEmail,
+  findCoachSettingsByCoachId,
+  findExerciseByCode,
+  isDatabaseOk,
+  listAthletesByCoachIdAndOrganizationId,
+  listOrganizationsByCoachId,
+  loadAllReferences
+} from './repositories'
+
+export const REQUEST_ID_HEADER = 'x-request-id' as const
+export const REQUEST_ID_LOG_LABEL = 'reqId' as const
 
 export type AppFastifyInstance = FastifyInstance<
   RawServerDefault,
@@ -41,6 +46,21 @@ function resolveEnv(options: BuildAppOptions): Env {
   return options.env
     ? parseEnv(envSchema, options.env, ({ message }) => `Invalid environment: ${message}`)
     : loadEnv()
+}
+
+export function createRepository(client: NodePgDatabase): Repository {
+  return {
+    findCoachByEmail: findCoachByEmail.bind(null, client),
+    findCoachSettingsByCoachId: findCoachSettingsByCoachId.bind(null, client),
+    findExerciseByCode: findExerciseByCode.bind(null, client),
+    isDatabaseOk: isDatabaseOk.bind(null, client),
+    listAthletesByCoachIdAndOrganizationId: listAthletesByCoachIdAndOrganizationId.bind(
+      null,
+      client
+    ),
+    listOrganizationsByCoachId: listOrganizationsByCoachId.bind(null, client),
+    loadAllReferences: loadAllReferences.bind(null, client)
+  }
 }
 
 export function createBaseApp(env: Env): AppFastifyInstance {
@@ -66,25 +86,17 @@ export function createBaseApp(env: Env): AppFastifyInstance {
   return app
 }
 
-export async function registerCorePlugins(app: AppFastifyInstance): Promise<void> {
+export async function registerPlugins(app: AppFastifyInstance): Promise<void> {
   await app.register(helmetPlugin)
   await app.register(sensiblePlugin)
   await app.register(errorPlugin)
-  await app.register(schemasPlugin)
 }
 
-export async function registerCoreFeatures(app: AppFastifyInstance): Promise<void> {
-  await app.register(exercisesFeature, { prefix: '/v1/exercises' })
-  await app.register(referencesFeature, { prefix: '/v1/references' })
-  await app.register(
-    async (coach) => {
-      await coach.register(coachPlugin)
-      await coach.register(rosterFeature, { prefix: '/roster' })
-      await coach.register(settingsFeature, { prefix: '/settings' })
-    },
-    { prefix: '/v1/coach' }
-  )
-  await app.register(healthFeature, { prefix: '/v1/health' })
+export async function registerFeatures(
+  app: AppFastifyInstance,
+  repository: Repository
+): Promise<void> {
+  await app.register(v1, { prefix: '/v1', repository })
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<AppFastifyInstance> {
@@ -92,22 +104,18 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<AppFastif
   const { db: client, pg } = await createClient({ databaseUrl: env.DATABASE_URL })
   const app = createBaseApp(env)
 
-  app.decorate('db', createApiDb(client))
-  app.decorate('pg', pg)
   app.addHook('onClose', async () => {
     await pg.end()
   })
 
-  await registerCorePlugins(app)
-  await registerCoreFeatures(app)
+  await registerPlugins(app)
+  await registerFeatures(app, createRepository(client))
 
   return app
 }
 
 declare module 'fastify' {
   interface FastifyInstance {
-    db: ApiDb
     env: Env
-    pg: Client
   }
 }

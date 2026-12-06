@@ -23,9 +23,9 @@
         "tsconfig.*.json",
         "tsdown.react.config.mts",
         "!dist/**",
-        "!src/core/react/**/*.generated.ts"
+        "!src/lib/react/**/*.generated.ts"
       ],
-      "outputs": ["dist/react/**", "src/core/react/**/*.generated.ts"]
+      "outputs": ["dist/react/**", "src/lib/react/**/*.generated.ts"]
     },
     "@powercoach/db#dev": {
       "cache": false,

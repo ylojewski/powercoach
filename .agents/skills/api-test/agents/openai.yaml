@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powercoach API TDD"
+  short_description: "Translate approved API behavior into executable contracts."
+  default_prompt: "Use $api-test to turn this approved API revision into public tests."

@@ -1,18 +1,7 @@
-import { type ReferencesResponse } from '@/features'
-import { appTest } from '@/test/utils'
+import { LOW_BAR_SQUAT, REFERENCE_COLLECTIONS } from '@powercoach/util-fixture'
 
-const REFERENCE_COLLECTIONS = [
-  'disciplines',
-  'disciplineMovements',
-  'exerciseMuscles',
-  'exerciseRelationships',
-  'exerciseRoles',
-  'exercises',
-  'loadingTypes',
-  'muscleRoles',
-  'muscles',
-  'patterns'
-] as const satisfies readonly (keyof ReferencesResponse)[]
+import { REFERENCES_FEATURE_NAME, type ReferencesResponse } from '@/features'
+import { appTest } from '@/test/utils'
 
 describe('GET /v1/references references route', () => {
   appTest('returns the seeded flat reference tables', async ({ app }) => {
@@ -21,13 +10,14 @@ describe('GET /v1/references references route', () => {
       url: '/v1/references'
     })
     const payload = response.json<ReferencesResponse>()
-    const lowBarSquat = payload.exercises.find(({ code }) => code === 'low_bar_squat')
+    const lowBarSquat = payload.exercises.find(({ code }) => code === LOW_BAR_SQUAT.code)
 
     if (!lowBarSquat) {
       throw new Error('Expected seeded exercise "low_bar_squat" to exist')
     }
 
     expect(response.statusCode).toBe(200)
+    expect(response.headers['x-feature-name']).toBe(REFERENCES_FEATURE_NAME)
     REFERENCE_COLLECTIONS.forEach((collection) => {
       expect(payload[collection].length).toBeGreaterThan(0)
     })
@@ -71,14 +61,9 @@ describe('GET /v1/references references route', () => {
       ])
     )
     expect(lowBarSquat).toMatchObject({
-      archivedAt: null,
-      code: 'low_bar_squat',
+      ...LOW_BAR_SQUAT,
       createdAt: expect.any(String),
-      isSystem: true,
-      isUnilateral: false,
       patternId: expect.any(Number),
-      publicationStatus: 'published',
-      title: 'Low bar squat',
       updatedAt: expect.any(String)
     })
     expect(payload.exercises).not.toContainEqual(
