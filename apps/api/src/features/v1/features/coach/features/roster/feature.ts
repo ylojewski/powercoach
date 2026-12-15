@@ -7,11 +7,8 @@ export const rosterFeature = defineFeature({
   decorators: { request: [REQUEST_COACH] },
   description: 'Roster endpoints',
   namespace: 'roster',
+  schemas: [coachSchema, organizationSchema, athleteSchema, rosterResponseSchema],
   setup(app, { repository }) {
-    app.addSchema(coachSchema)
-    app.addSchema(organizationSchema)
-    app.addSchema(athleteSchema)
-    app.addSchema(rosterResponseSchema)
     registerRosterRoutes(app, repository)
   }
 })

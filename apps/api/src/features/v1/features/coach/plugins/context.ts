@@ -4,7 +4,7 @@ import { type Repository } from '@/types'
 
 const DEFAULT_EMAIL = 'astra.quill@example.test'
 
-export const coachPlugin = definePlugin<{ repository: Repository }>({
+export const contextPlugin = definePlugin<{ repository: Repository }>({
   namespace: 'context',
   async setup(app, { repository }) {
     app.decorateRequest(REQUEST_COACH)

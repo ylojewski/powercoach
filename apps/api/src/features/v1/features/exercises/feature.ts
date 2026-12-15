@@ -6,8 +6,8 @@ import { exerciseSchemas } from './schemas'
 export const exercisesFeature = defineFeature({
   description: 'Exercise catalog endpoints',
   namespace: 'exercises',
+  schemas: exerciseSchemas,
   setup(app, { repository }) {
-    exerciseSchemas.forEach((schema) => app.addSchema(schema))
     registerExercisesRoutes(app, repository)
   }
 })

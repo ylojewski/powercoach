@@ -2,7 +2,7 @@ import { type FastifyInstance } from 'fastify'
 
 import { buildDummyApp } from '@/test/utils'
 
-import { sensiblePlugin } from './sensible.plugin'
+import { sensiblePlugin } from './sensible'
 
 describe('sensiblePlugin', () => {
   let app: FastifyInstance

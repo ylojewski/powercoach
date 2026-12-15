@@ -28,6 +28,8 @@ Use these four sections in order. Additional consumer subheadings can clarify in
 
 For a proposed breaking change, identify the affected request/response behavior and released consumers. Ask for the intended coexistence, migration or retirement outcome where it matters. Cover the previous and proposed contracts during any approved overlap. Avoid inventing a second path, release policy, traffic switch or sunset date. When a resource moves between features, compare the response header `x-feature-name` and the published OpenAPI tag as well as the URL, payload and operation ID. A folder rename that preserves these surfaces is an internal change.
 
+For an operation that uses a shared versioned model, describe its local response envelope and the shared model's public fields, nullability and formats. Keep collection behavior with the operation that returns the collection. Document feature ownership through observable headers and OpenAPI tags when relevant. Source filenames, TypeBox registration and plugin placement belong to the architecture contract.
+
 Use fixtures and realistic public shapes; business email fields can be public data. Keep SQL, Fastify internals, source imports, test instructions, delivery tickets and review findings outside consumer documentation. Describing an internal migration does not justify a spec revision unless consumers can observe a change.
 
 ## Approval and revision

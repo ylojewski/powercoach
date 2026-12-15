@@ -4,7 +4,7 @@ import { type MockedFunction } from 'vitest'
 
 import { buildDummyApp } from '@/test/utils'
 
-import { helmetPlugin } from './helmet.plugin'
+import { helmetPlugin } from './helmet'
 
 vi.mock('@fastify/helmet', () => ({
   default: vi.fn()

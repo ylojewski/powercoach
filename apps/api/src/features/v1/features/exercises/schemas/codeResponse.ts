@@ -1,17 +1,9 @@
 import { Type, type Static } from '@sinclair/typebox'
 
-import { exerciseSchema, nullable } from '@/core/schemas'
+import { nullable } from '@/core/schemas'
+import { exerciseSchema } from '@/features/v1/schemas'
 
 export const EXERCISE_CODE_RESPONSE_SCHEMA_ID = 'ExerciseCodeResponse' as const
-
-export const exerciseCodeQuerystringSchema = Type.Object(
-  {
-    title: Type.String({ minLength: 1 })
-  },
-  {
-    additionalProperties: false
-  }
-)
 
 export const exerciseCodeResponseSchema = Type.Object(
   {
@@ -24,7 +16,4 @@ export const exerciseCodeResponseSchema = Type.Object(
   }
 )
 
-export const exerciseSchemas = [exerciseCodeResponseSchema] as const
-
-export type ExerciseCodeQuerystring = Static<typeof exerciseCodeQuerystringSchema>
 export type ExerciseCodeResponse = Static<typeof exerciseCodeResponseSchema>
