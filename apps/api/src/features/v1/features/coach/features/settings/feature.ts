@@ -7,8 +7,8 @@ export const settingsFeature = defineFeature({
   decorators: { request: [REQUEST_COACH] },
   description: 'Coach settings endpoints',
   namespace: 'settings',
+  schemas: [settingsResponseSchema],
   setup(app, { repository }) {
-    app.addSchema(settingsResponseSchema)
     registerSettingsRoutes(app, repository)
   }
 })

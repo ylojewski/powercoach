@@ -1,4 +1,4 @@
-import { parseOrganizationId, type RosterQuerystring } from './schemas'
+import { parseOrganizationId, type RosterQuerystring } from './querystring'
 
 describe('parseOrganizationId', () => {
   it('returns undefined when organizationId is missing', () => {

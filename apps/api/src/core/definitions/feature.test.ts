@@ -1,3 +1,4 @@
+import { Type } from '@sinclair/typebox'
 import Fastify from 'fastify'
 
 import { mockRepository } from '@/test/utils'
@@ -19,7 +20,7 @@ describe('registerFeature', () => {
     })
     const hooks = vi.spyOn(app, 'addHook')
     const schema = {
-      querystring: { properties: { page: { type: 'integer' } }, type: 'object' },
+      querystring: Type.Object({ page: Type.Optional(Type.Integer()) }),
       tags: ['old']
     }
     const leaf = defineFeature({
@@ -68,9 +69,11 @@ describe('registerFeature', () => {
     const second = mockRepository()
     first.isDatabaseOk.mockResolvedValue(true)
     second.isDatabaseOk.mockResolvedValue(false)
+    const statusSchema = Type.Object({ healthy: Type.Boolean() }, { $id: 'CoachStatus' })
     const context = definePlugin<{ repository: Repository }>({
       namespace: 'context',
       setup(scope) {
+        expect(scope.getSchema('CoachStatus')).toBeDefined()
         scope.decorateRequest('scoped')
       }
     })
@@ -78,20 +81,25 @@ describe('registerFeature', () => {
       decorators: { request: ['scoped'] },
       namespace: 'roster',
       setup(scope, { repository }) {
-        scope.get('/', async () => ({ healthy: await repository.isDatabaseOk() }))
+        scope.get('/', { schema: { response: { 200: Type.Ref(statusSchema) } } }, async () => ({
+          healthy: await repository.isDatabaseOk()
+        }))
       }
     })
     const coach = defineFeature({
       children: [roster],
       namespace: 'coach',
       plugins: [context],
+      schemas: [statusSchema],
       setup(scope) {
+        expect(scope.getSchema('CoachStatus')).toBeDefined()
         expect(scope.hasRequestDecorator('scoped')).toBe(true)
       }
     })
     const health = defineFeature({
       namespace: 'health',
       setup(scope) {
+        expect(scope.getSchema('CoachStatus')).toBeUndefined()
         scope.get('/', async () => ({ hasContext: scope.hasRequestDecorator('scoped') }))
       }
     })
@@ -99,6 +107,7 @@ describe('registerFeature', () => {
 
     await registerFeature(app, defineFeature({ children, namespace: 'v1' }), { repository: first })
     await registerFeature(app, defineFeature({ children, namespace: 'v2' }), { repository: second })
+    expect(app.getSchema('CoachStatus')).toBeUndefined()
     expect(app.hasRequestDecorator('scoped')).toBe(false)
     for (const [version, healthy] of [
       ['v1', true],

@@ -1,3 +1,4 @@
+import { type TSchema } from '@sinclair/typebox'
 import { type FastifyInstance, type FastifyPluginAsync } from 'fastify'
 import fastifyPlugin, { type PluginMetadata } from 'fastify-plugin'
 
@@ -15,6 +16,7 @@ export interface FeatureDefinition {
   namespace: string
   description?: string
   decorators?: PluginMetadata['decorators']
+  schemas?: readonly TSchema[]
   plugins?: readonly PluginDefinition<FeatureOptions>[]
   children?: readonly FeatureDefinition[]
   setup?: (app: FastifyInstance, options: FeatureOptions) => Promise<void> | void
@@ -52,6 +54,9 @@ export async function registerFeature(
     instance.decorate(scopeKey, { name, namespace: feature.namespace, path } satisfies FeatureScope)
     if (!parent) installFeatureHooks(instance)
 
+    for (const schema of feature.schemas ?? []) {
+      instance.addSchema(schema)
+    }
     for (const plugin of feature.plugins ?? []) {
       await registerPlugin(instance, plugin, options)
     }

@@ -5,7 +5,7 @@ import { defineFeature, registerFeature } from '@/core'
 import { buildDummyApp, mockRepository } from '@/test/utils'
 
 import packageJson from '../../../package.json'
-import { swaggerPlugin } from './swagger.plugin'
+import { swaggerPlugin } from './swagger'
 
 vi.mock('@fastify/swagger', () => ({
   default: vi.fn()
@@ -84,7 +84,7 @@ describe('swaggerPlugin', () => {
     vi.resetModules()
     vi.stubEnv('npm_package_version', '')
 
-    await expect(import('./swagger.plugin')).rejects.toThrowError(
+    await expect(import('./swagger')).rejects.toThrowError(
       'Missing process.env.npm_package_version'
     )
   })

@@ -4,8 +4,8 @@ import { type FastifyInstance } from 'fastify'
 import { ApplicationError } from '@/core/errors'
 import { buildDummyApp } from '@/test/utils'
 
-import { errorPlugin } from './error.plugin'
-import { sensiblePlugin } from './sensible.plugin'
+import { errorPlugin } from './error'
+import { sensiblePlugin } from './sensible'
 
 describe('errorPlugin', () => {
   let app: FastifyInstance

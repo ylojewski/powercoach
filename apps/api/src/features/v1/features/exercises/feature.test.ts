@@ -3,10 +3,9 @@ import { type FastifyInstance } from 'fastify'
 import { type MockedFunction } from 'vitest'
 
 import { registerFeature, REQUEST_FEATURE_NAME } from '@/core'
-import { exerciseSchema } from '@/core/schemas'
+import { exerciseSchema, v1 } from '@/features/v1'
 import { buildDummyApp, mockRepository } from '@/test/utils'
 
-import { exercisesFeature } from './feature'
 import {
   exerciseCodeQuerystringSchema,
   exerciseCodeResponseSchema,
@@ -29,8 +28,7 @@ describe('exercisesFeature', () => {
   beforeAll(async () => {
     getExerciseCodeMock = vi.spyOn(service, 'getExerciseCode')
     dummyApp = await buildDummyApp({ onRoute, ready: false })
-    dummyApp.addSchema(exerciseSchema)
-    await registerFeature(dummyApp, exercisesFeature, { repository })
+    await registerFeature(dummyApp, v1, { repository })
     await dummyApp.ready()
   })
 
@@ -39,7 +37,7 @@ describe('exercisesFeature', () => {
     await dummyApp.close()
   })
 
-  it('registers the exercise schemas and GET /exercises/code route wiring', () => {
+  it('registers the exercise schemas and GET /v1/exercises/code route wiring', () => {
     expect(onRoute).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'GET',
@@ -50,23 +48,23 @@ describe('exercisesFeature', () => {
           }),
           tags: ['exercises']
         }),
-        url: '/exercises/code'
+        url: '/v1/exercises/code'
       }),
-      expect.arrayContaining(structuredClone([...exerciseSchemas]))
+      expect.arrayContaining(structuredClone([exerciseSchema, ...exerciseSchemas]))
     )
   })
 
-  it('sets the feature header and delegates GET /exercises/code to the service', async () => {
+  it('sets the feature header and delegates GET /v1/exercises/code to the service', async () => {
     getExerciseCodeMock.mockResolvedValueOnce(exerciseCodeResponse)
 
     const response = await dummyApp.inject({
       method: 'GET',
       query: { title: LOW_BAR_SQUAT_ROW.title },
-      url: '/exercises/code'
+      url: '/v1/exercises/code'
     })
 
     expect(response.statusCode).toBe(200)
-    expect(response.headers[REQUEST_FEATURE_NAME]).toBe('powercoach.exercises.feature')
+    expect(response.headers[REQUEST_FEATURE_NAME]).toBe('powercoach.v1.exercises.feature')
     expect(service.getExerciseCode).toHaveBeenCalledExactlyOnceWith(
       repository,
       LOW_BAR_SQUAT_ROW.title

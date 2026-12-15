@@ -1,6 +1,6 @@
 import { Type, type Static } from '@sinclair/typebox'
 
-import { nullable, timestampSchema } from './primitives'
+import { nullable, timestampSchema } from '@/core/schemas'
 
 export const EXERCISE_SCHEMA_ID = 'Exercise' as const
 
