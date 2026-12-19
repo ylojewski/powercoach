@@ -67,13 +67,19 @@ Do not omit a required block because a role is warm.
 
 - Technical question to `manager-dev-advice`: exactly one complete `Technical Question For manager-dev`.
 
-### Design System Dependency
+### Dependencies
 
-When `manager-po` returns `Design System Intent Required`, stop the manager loop with `Awaiting Design System`.
+Follow the [shared dependency protocol](../../shared/dependencies.md). Save the exact interrupted envelope, validated results, active ticket if any, visual assets and pending questions or corrections. For a gap detected downstream, ask `manager-po` in authoring mode about the bounded need using the original PM intent and the missing public capability. Keep implementation, tests and QA internals outside PO input.
 
-Only `manager-delivery` may route the proposed DS intent to `design-system-delivery`. Do not let `manager-po`, `manager-dev`, `manager-tdd`, `manager-review`, or `manager-qa` launch DS work.
+Only `manager-po` can return a standalone `Dependency Intent` JSON object with requester `manager`. Check the decoded intent for the complete active visual assets block. Validate the object alone on stdin with `node .agents/skills/shared/scripts/dependencies.ts check` from the repository root. Reject mixed artifacts. Keep the ticket and resume point in the requester checkpoint.
 
-Resume manager delivery only after the PM/user or completed DS delivery provides the delivered UI capability or a replacement PM decision.
+For an existing `Design System Intent Required` checkpoint, validate the original local artifact as `manager-po`. Retain the full original as evidence. Map it to the shared proposal with provider `design-system`, a stable key for the missing UI capability, the verbatim proposed DS intent and any active assets, and the consumer scenario as acceptance. Ask the same PO to clarify any ambiguity. Reuse an explicit approval only when it clearly covers this exact proposal. An old waiting status carries no approval.
+
+1. Register the proposal. Ask the PM about the exact intent and preserve the reply with its source and proposal revision in the ledger. Return feedback to the same PO and request a new decision on revised wording. On refusal, return to that PO for reassessment without sending supplier work.
+2. After approval, hand off the approved intent to the provider's Delivery. Pause the affected Manager loop. Forward any nested PM questions from the originating scope and preserve each response verbatim.
+3. After provider `QA Go`, collect consumer evidence from an allowed Manager artifact such as technical advice. Check the original acceptance against the public export, spec or example through `$powercoach-ui`, or against the API operation and usable `@powercoach/data-react/rtk` export. Have root Delivery record `resume` with that evidence or `rework` for a remaining gap. Resume the saved step only after verification. If public Manager behavior changes, obtain a new spec decision before downstream work.
+
+As provider, wrap the approved request in the normal bounded `PM Intent` with active assets. Keep the requester's ticket separate from Manager's. Return the final verdict and public capability evidence to the requesting Delivery.
 
 ### Test
 
@@ -104,14 +110,14 @@ Resume manager delivery only after the PM/user or completed DS delivery provides
 
 ## Allowed Results
 
-- `manager-po`: `Product Questions`, `Technical Question For manager-dev`, `Feature Spec Ready`, `Design System Intent Required`, or `Blocked`.
+- `manager-po`: `Product Questions`, `Technical Question For manager-dev`, `Feature Spec Ready`, standalone `Dependency Intent`, or `Blocked`. Accept `Design System Intent Required` only for legacy recovery.
 - `manager-dev-advice`: `Technical Manager Advice` or `Blocked`.
 - `manager-tdd`: `Test Ready` or `Blocked`.
 - `manager-dev`: `Implementation Ready` or `Blocked`.
 - `manager-review`: `Review Go`, `Review Ko`, or `Blocked`.
 - `manager-qa`: `QA Go`, `QA Ko`, `Spec Questions`, or `Blocked`.
 
-Use `scripts/validate-artifact.mjs --role <role>` with the returned artifact on stdin.
+Use `scripts/validate-artifact.mjs --role <role>` with each local artifact on stdin. The standalone dependency result uses the shared validator above.
 
 ## State Transitions
 
@@ -120,7 +126,7 @@ Use `scripts/validate-artifact.mjs --role <role>` with the returned artifact on 
 | `PM Intent`                                                | `manager-po`                                               | author result                                          |
 | `Product Questions`                                        | PM/user, then same author                                  | author result                                          |
 | `Technical Question For manager-dev`                       | `manager-dev-advice`, then same author                     | author result                                          |
-| `Design System Intent Required`                            | stop                                                       | Delivery `Awaiting Design System`                      |
+| `Dependency Intent`                                         | PM decision, then provider Delivery on approval             | verified dependency or PO reassessment                 |
 | `Feature Spec Ready` plus ticket                           | `manager-tdd`                                              | `Test Ready` plus same ticket                          |
 | `Test Ready` plus ticket                                   | `manager-dev`                                              | `Implementation Ready` plus same ticket                |
 | `Implementation Ready` plus ticket                         | `manager-review`                                           | `Review Go` or `Review Ko` plus same ticket            |
@@ -131,7 +137,7 @@ Use `scripts/validate-artifact.mjs --role <role>` with the returned artifact on 
 | recoverable `Blocked`                                      | internal recovery                                          | same role result                                       |
 | unrecoverable `Blocked`                                    | stop                                                       | Delivery `Blocked`                                     |
 
-Return Delivery `Awaiting PM` for `Product Questions`, `Spec Questions`, or unclear PM Intent boundary.
+Return Delivery `Awaiting PM` for `Product Questions`, `Spec Questions`, a pending dependency decision or unclear PM Intent boundary.
 
 ## Corrections
 
@@ -154,7 +160,7 @@ For `Spec Questions`, return `Awaiting PM`. Accepted questions go to `manager-po
 
 ## Communication
 
-Use terse state-change lines only:
+Between required PM questions, use terse state-change lines only:
 
 - `Sent <artifact type> to <role>.`
 - `Queued <artifact type> for <role>.`

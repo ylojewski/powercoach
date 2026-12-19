@@ -5,7 +5,7 @@
 Read in this order:
 
 1. PM Intent and active PM answers verbatim.
-2. `docs/glossary.md`.
+2. `docs/glossary.md` and approved definitions in `docs/domain-glossary.md`.
 3. Existing manager specs under the current manager working directory's `docs/specs`.
 4. `$powercoach-ui` when UI behavior or components are involved.
 
@@ -14,6 +14,8 @@ Do not read manager implementation, tests, or QA artifacts. Tests are downstream
 If current manager routes, module boundaries, data/API shape, existing user-visible behavior, or folder ownership are needed to write the spec, emit `Technical Question For manager-dev` and stop. `manager-delivery` owns routing that question to `manager-dev-advice`.
 
 ## Spec Files
+
+Before writing a new or revised public spec, present the intended behavior, revision and ticket scope in `Product Questions` and obtain an explicit PM go. Approval of a dependency intent authorizes routing only. Keep the dependency ledger, role artifacts and approval history outside the public spec.
 
 Write specs under:
 
@@ -95,14 +97,6 @@ Spec Revision Ticket
 ...
 ```
 
-```text
-Design System Intent Required
-- Feature: <manager feature>
-- Manager spec: <spec path or none yet>
-- User need: <manager user need>
-- Missing UI capability: <missing public UI surface>
-- Consumer scenario: <how manager would consume the UI capability>
-- Proposed DS intent: <verbatim PM-ready intent for design-system-delivery>
-```
+For a confirmed external dependency, follow [question routing](question-routing.md#dependencies) and return a standalone [Dependency Intent](../../shared/dependencies.md). Keep the active ticket in Delivery state. Wait for the verified capability or the PM's decision before finishing the affected spec.
 
-Do not include backticks in delivery artifacts.
+Do not include backticks in local delivery artifacts.

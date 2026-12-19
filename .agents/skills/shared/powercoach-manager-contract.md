@@ -2,6 +2,8 @@
 
 Shared authority contract for manager delivery.
 
+Use the [shared delivery rules](delivery.md). For dependencies in either direction use the [dependency protocol](dependencies.md) with scope `manager`. Consult the [domain glossary](../../../docs/domain-glossary.md) for shared product terms.
+
 ## Authority
 
 Read these sources in order. They own separate domains:
@@ -9,7 +11,8 @@ Read these sources in order. They own separate domains:
 1. The approved manager spec owns product behavior, copy, routes, states, workflows, examples, and use cases.
 2. This contract owns cross-feature manager architecture, scope, tooling, and delivery rules.
 3. `$powercoach-ui` owns the public consumer contract of `@powercoach/ui`.
-4. The public manager tests are the executable translation of the approved spec. They never override the spec or this contract.
+4. The API owns HTTP and its generated client. Manager consumes `@powercoach/data-react/rtk`.
+5. The public manager tests are the executable translation of the approved spec. They never override the spec or this contract.
 
 If owned claims conflict, return `Blocked`. Do not choose a winner or weaken either contract.
 
@@ -39,12 +42,11 @@ Do not use Codex bundled or cached runtimes for `node` or `pnpm`. If that toolch
 ## Folder Roles
 
 - `apps/manager/src/app`: global composition, router, layout, sidebar, panels, bootstrap, and app store.
-- `apps/manager/src/core`: reusable infrastructure, generated API, RTK Query, root store, routed drawers, hooks, utils, and shared types.
-- `apps/manager/src/modules/<domain>`: product vertical slices. Keep domain components, hooks, store, constants, types, and utils inside the module unless they are genuinely shared.
+- `apps/manager/src/core`: reusable infrastructure, RTK Query integration, root reducer, routed drawers, hooks, utils, and shared types.
+- `apps/manager/src/features/<domain>`: product vertical slices. Keep domain components, hooks, store, constants, types, and utils inside the feature unless they are genuinely shared.
 - `apps/manager/src/styles`: manager-only global styles.
 - `apps/manager/src/assets`: manager-only assets.
 - `apps/manager/test`: manager test setup and utilities.
-- `apps/manager/scripts/store`: OpenAPI/RTK Query store generation.
 - `apps/manager/scripts/vercel`: deployment artifact generation.
 - `apps/manager/docs/intents`: exported manager PM intents.
 - `apps/manager/docs/specs`: approved manager product specs.
@@ -54,10 +56,14 @@ Do not use Codex bundled or cached runtimes for `node` or `pnpm`. If that toolch
 
 - The URL is the canonical product context for coach/athlete scope, active route, active panels, and drawers.
 - Redux and RTK Query own API cache and shared client state, not navigation.
-- Modules are vertical slices. `app` composes modules; modules do not own the global shell.
+- `app` composes vertical slices from `features` and owns the global shell.
 - Drawers are overlay routes using background location.
 - Only approved features in the current manager working directory belong to active delivery.
 - When evolving toward real pages plus Rails, distinguish business route from presentation: React Router owns the page; Powercoach UI owns only transition and presentation components.
+
+## API consumption
+
+Use the exported hooks, types and `apiSlice` from `@powercoach/data-react/rtk`. Preserve the existing slice in the core reducer and its middleware in `src/app/store`. Avoid a second client, copied wire types, private generated paths or access to DB and TypeBox models. API owns generation in `packages/data/react`. When an export looks stale, compare the built client and public OpenAPI operation. A missing build is a tooling issue. A missing operation, field or supported behavior belongs to API.
 
 ## UI Consumption
 
@@ -66,18 +72,20 @@ The manager is always a strict consumer of `@powercoach/ui`.
 - Use Powercoach UI components through their public API as an app would.
 - Do not copy UI CSS, tokens, markup, variants, data attributes, DOM shape, selectors, refs, behavior, or internals.
 - Do not create local hacks for missing UI behavior.
-- If a needed UI prop, variant, animation, interaction, component, token, data attribute, or public example is missing, the producing role returns the appropriate manager artifact. `manager-po` turns the gap into `Design System Intent Required`.
-- Only `manager-delivery` may route that DS intent to `design-system-delivery`. Other roles never launch DS work.
+
+## Missing and incoming capabilities
+
+Report a verified gap through the current role's artifact or `Blocked` with the missing capability and consumer scenario. Only `manager-po` drafts a `Dependency Intent`. Only Delivery routes it after the PM approves that exact proposal. When Manager supplies a capability, the approved request enters normal Manager authoring, spec approval, TDD, Review and rendered QA.
 
 ## Global Delivery Rules
 
-- Delivery role artifacts are plain text control messages. Do not include backticks anywhere in returned artifacts.
+- Local role artifacts are plain text control messages without backticks. A standalone `Dependency Intent` uses the shared JSON format. Preserve the active visual assets block verbatim inside its decoded intent.
 - `manager-delivery` is the only manager router. Every other role is isolated and must not open, create, resume, message, interrupt, or otherwise interact with subagents, sibling agents, Codex threads, the parent/root thread, or another delivery role.
 - Every approved spec creation or public-contract change produces one `Spec Revision Ticket`. Carry it verbatim in downstream delivery artifacts.
 - PM visual assets are evidence. Carry the active `PM Visual Assets` block verbatim in every role prompt and role artifact until delivery ends or the PM/user withdraws it.
 - Every role that receives `PM Visual Assets` must inspect every listed asset after identifying active scope. For videos, prefer frame-by-frame or sampled-frame analysis when motion or timing matters.
 - Do not add user-observable behavior absent from the approved spec, a PM answer, this contract, or the public UI contract.
-- If implementation would require a UI hack, a manager architecture violation, or a spec change outside the current ticket, return `Blocked`.
+- If implementation would require bypassing a public UI or API contract, violating Manager architecture, or changing a spec outside the current ticket, return `Blocked`.
 
 ## Checks
 

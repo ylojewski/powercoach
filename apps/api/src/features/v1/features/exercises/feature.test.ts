@@ -38,6 +38,9 @@ describe('exercisesFeature', () => {
   })
 
   it('registers the exercise schemas and GET /v1/exercises/code route wiring', () => {
+    expect(Object.keys(exerciseSchema.properties).sort()).toEqual(
+      Object.keys(LOW_BAR_SQUAT_ROW).sort()
+    )
     expect(onRoute).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'GET',

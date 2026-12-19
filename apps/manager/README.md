@@ -34,4 +34,4 @@ During local development the Vite dev server proxies `/api` requests to `VITE_AP
 - `src/app` owns application assembly, `AppNavigation`, the mounted navigation state, `SystemTheme` and store creation.
 - `src/core` owns the open `Navigation` contract, route and drawer mounting, the reducer and typed store hooks.
 - Each feature augments `Navigation` and declares its own routes. `src/features/home` contributes `HomeNavigation`, renders `Hello world` and exposes the route-mounted `/drawer` example.
-- `@powercoach/data/react` provides the generated RTK Query slice, types and hooks. Run `pnpm build` from the repository root to regenerate the client.
+- `@powercoach/data-react/rtk` provides the generated RTK Query slice, types and hooks. Run `pnpm build` from the repository root to regenerate the client.

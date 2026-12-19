@@ -1,4 +1,8 @@
-import { apiSlice, useV1HealthGetQuery, type V1HealthGetApiResponse } from '@powercoach/data/react'
+import {
+  apiSlice,
+  useV1HealthGetQuery,
+  type V1HealthGetApiResponse
+} from '@powercoach/data-react/rtk'
 import { renderHook, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 
@@ -43,6 +47,10 @@ describe('createStore', () => {
     })
     try {
       await waitFor(() => expect(result.current.data).toStrictEqual(health))
+      const cached = await store.dispatch(
+        apiSlice.endpoints.v1HealthGet.initiate(undefined, { subscribe: false })
+      )
+      expect(cached.data).toBe(result.current.data)
       expect(fetch).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           method: 'GET',

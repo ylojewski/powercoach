@@ -1,5 +1,6 @@
 import { Type, type Static } from '@sinclair/typebox'
 
+import { ref } from '@/core/schemas'
 import { exerciseSchema } from '@/features/v1/schemas'
 
 import { disciplineSchema } from './discipline'
@@ -16,16 +17,16 @@ export const REFERENCES_RESPONSE_SCHEMA_ID = 'ReferencesResponse' as const
 
 export const referencesResponseSchema = Type.Object(
   {
-    disciplineMovements: Type.Array(Type.Ref(disciplineMovementSchema)),
-    disciplines: Type.Array(Type.Ref(disciplineSchema)),
-    exerciseMuscles: Type.Array(Type.Ref(exerciseMuscleSchema)),
-    exerciseRelationships: Type.Array(Type.Ref(exerciseRelationshipSchema)),
-    exerciseRoles: Type.Array(Type.Ref(exerciseRoleSchema)),
-    exercises: Type.Array(Type.Ref(exerciseSchema)),
-    loadingTypes: Type.Array(Type.Ref(loadingTypeSchema)),
-    muscleRoles: Type.Array(Type.Ref(muscleRoleSchema)),
-    muscles: Type.Array(Type.Ref(muscleSchema)),
-    patterns: Type.Array(Type.Ref(patternSchema))
+    disciplineMovements: Type.Array(ref(disciplineMovementSchema)),
+    disciplines: Type.Array(ref(disciplineSchema)),
+    exerciseMuscles: Type.Array(ref(exerciseMuscleSchema)),
+    exerciseRelationships: Type.Array(ref(exerciseRelationshipSchema)),
+    exerciseRoles: Type.Array(ref(exerciseRoleSchema)),
+    exercises: Type.Array(ref(exerciseSchema)),
+    loadingTypes: Type.Array(ref(loadingTypeSchema)),
+    muscleRoles: Type.Array(ref(muscleRoleSchema)),
+    muscles: Type.Array(ref(muscleSchema)),
+    patterns: Type.Array(ref(patternSchema))
   },
   {
     $id: REFERENCES_RESPONSE_SCHEMA_ID,

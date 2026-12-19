@@ -1,4 +1,4 @@
-import { apiSlice } from '@powercoach/data/react'
+import { apiSlice } from '@powercoach/data-react/rtk'
 import { combineSlices, type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit'
 
 import { navigationSlice } from './navigationSlice'

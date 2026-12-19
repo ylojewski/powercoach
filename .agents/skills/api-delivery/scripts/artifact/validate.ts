@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { parseArgs } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 
+import { dependencyId } from '../../../shared/scripts/dependencies.ts'
+import { capture, isGenericSuite, verify } from '../../../shared/scripts/integrity.ts'
 import {
   type Block,
   type Role,
@@ -25,12 +27,14 @@ const inputs = {
   'approve-change': ['api-po', 'Spec Questions', 'PM Decision', 'Product Questions', 'PM Answers'],
   test: ['api-tdd', 'Specification Ready'],
   'test-review': ['api-tdd', 'Review Ko', 'Test Ready'],
-  'test-qa': ['api-tdd', 'QA Ko'],
+  'test-qa': ['api-tdd', 'QA Ko', 'Test Ready'],
+  'test-feedback': ['api-tdd', 'Test Ready'],
+  'review-feedback': ['api-review', 'Test Ready'],
   implementation: ['api-dev', 'Test Ready'],
   'implementation-review': ['api-dev', 'Review Ko', 'Test Ready'],
   'implementation-qa': ['api-dev', 'QA Ko', 'Test Ready'],
-  review: ['api-review', 'Implementation Ready'],
-  'review-spec-change': ['api-review', 'Implementation Ready'],
+  review: ['api-review', 'Implementation Ready', 'Test Ready'],
+  'review-spec-change': ['api-review', 'Implementation Ready', 'Test Ready'],
   'review-correction': ['api-review', 'Review Ko', 'Implementation Ready', 'Test Ready'],
   'review-qa': ['api-review', 'QA Ko', 'Implementation Ready', 'Test Ready'],
   qa: ['api-qa', 'Implementation Ready', 'Review Go'],
@@ -71,6 +75,26 @@ function stageFor(options: Options) {
   return []
 }
 
+function feedbackHistory(blocks: Block[], tests: Block, pending = false) {
+  const relevant = blocks.filter((block) => specOf(block) === specOf(tests))
+  const report = named(relevant, 'Test Feedback')[0]
+  const ruling = named(relevant, 'Feedback Ruling')[0]
+  const ids = report?.items.map((item) => item.id) ?? []
+  const decisions = new Map(tests.items.map((item) => [item.id, item.fields.Decision]))
+  check(
+    [...decisions.keys()].every((id) => ids.includes(id)) &&
+      (pending || decisions.size === ids.length),
+    'Feedback and TDD decisions must match'
+  )
+  for (const item of ruling?.items ?? []) {
+    check(ids.includes(item.id), 'Unknown feedback in ruling')
+    if (!pending) {
+      const expected = item.fields.Decision === 'correct' ? 'corrected' : 'keep'
+      check(decisions.get(item.id) === expected, 'TDD decision conflicts with arbitration')
+    }
+  }
+}
+
 export function validateEnvelope(text: string, options: Options) {
   const expected = stageFor(options)
   check(expected.length > 0, 'An envelope requires a stage')
@@ -109,6 +133,17 @@ export function validateEnvelope(text: string, options: Options) {
   } else check(actual.length < 2, 'Multiple active tickets require a Linked SR Batch')
   if (options.tickets) matchRefs(actual, options.tickets)
 
+  // Put the complete TF history just before the ready states for all subsequent passes.
+  const interrupted = options.stage === 'test-feedback' || options.stage === 'review-feedback'
+  if (expected.includes('Test Ready')) {
+    const start = expected.indexOf(
+      expected.includes('Implementation Ready') ? 'Implementation Ready' : 'Test Ready'
+    )
+    const history: string[] = []
+    if (interrupted || named(main, 'Test Feedback').length) history.push('Test Feedback')
+    if (named(main, 'Feedback Ruling').length) history.push('Feedback Ruling')
+    expected.splice(start, 0, ...history)
+  }
   for (const name of expected) {
     const group: Block[] = []
     while (main[0]?.name === name) group.push(main.shift()!)
@@ -119,11 +154,28 @@ export function validateEnvelope(text: string, options: Options) {
         new Set(covered).size === covered.length && covered.every((spec) => specs.includes(spec)),
         'Wrong spec coverage for ' + name
       )
-      const projection = ['Review Ko', 'QA Ko', 'Spec Questions'].includes(name)
+      const projection = [
+        'Review Ko',
+        'QA Ko',
+        'Spec Questions',
+        'Test Feedback',
+        'Feedback Ruling'
+      ].includes(name)
       check(projection || covered.length === specs.length, 'Missing linked state for ' + name)
     } else check(group.length === 1, 'Duplicate ' + name)
   }
   check(main.length === 0, 'Unexpected envelope artifact ' + main[0]?.name)
+  for (const tests of named(blocks, 'Test Ready')) {
+    feedbackHistory(blocks, tests, options.stage === 'test-feedback')
+    const implementation = named(blocks, 'Implementation Ready').find(
+      (block) => specOf(block) === specOf(tests)
+    )
+    if (implementation)
+      check(
+        implementation.fields.Test === tests.fields.Test,
+        'Implementation differs from Test Ready'
+      )
+  }
   if (options.stage === 'advice-answer') {
     check(
       named(blocks, 'Technical Question For api-dev')[0]?.fields.ID ===
@@ -158,6 +210,7 @@ export function validateEnvelope(text: string, options: Options) {
     }
   }
   for (const report of named(blocks, 'QA Ko')) {
+    if (options.stage === 'test-qa') continue
     const sameSpec = blocks.filter((block) => specOf(block) === specOf(report))
     for (const state of sameSpec.filter((block) =>
       ['Test Ready', 'Implementation Ready'].includes(block.name)
@@ -226,7 +279,15 @@ function deliveryResult(blocks: Block[]) {
   )
   if (Status === 'QA Go')
     check(Request === 'none' && Blocker === 'none' && !tail.length, 'Invalid QA Go delivery result')
-  else if (Status === 'Blocked') {
+  else if (
+    Status === 'Awaiting Dependency' ||
+    (Status === 'Awaiting PM' && dependencyId.test(Request ?? ''))
+  ) {
+    check(
+      dependencyId.test(Request ?? '') && Blocker === 'none' && !tail.length,
+      'Expected a standalone delivery status with one dependency ID'
+    )
+  } else if (Status === 'Blocked') {
     check(
       Request === 'none' &&
         Blocker === 'see Blocked' &&
@@ -278,6 +339,12 @@ function validateResults(blocks: Block[], options: Options) {
     const result = records.shift()!
     count++
     check(allowed.includes(result.name), 'Unexpected result for ' + role + ': ' + result.name)
+    if (stage && role === 'api-review') {
+      check(
+        (stage === 'review-feedback') === (result.name === 'Feedback Ruling'),
+        'Arbitration and source review are distinct'
+      )
+    }
     if (result.name === 'Specification Ready') {
       check(
         stage !== 'intent' && stage !== 'advice-answer',
@@ -305,9 +372,21 @@ function validateResults(blocks: Block[], options: Options) {
     new Set(named(blocks, ticket).map(specOf)).size === actual.length,
     'Duplicate ticket for a single spec'
   )
+  const projection = first.name === 'Test Feedback' || first.name === 'Feedback Ruling'
+  if (
+    projection ||
+    named(blocks, 'Test Feedback').length ||
+    named(blocks, 'Feedback Ruling').length
+  )
+    check(named(blocks, first.name).length === count, 'Do not mix feedback and ready states')
   if (tickets) {
     check(actual.length === count, 'Every linked member must have a ticket')
-    matchRefs(actual, tickets)
+    if (projection && tickets.every((id) => id.includes('#'))) {
+      check(
+        actual.every((id) => tickets.includes(id)),
+        'Feedback outside linked batch'
+      )
+    } else matchRefs(actual, tickets)
   } else check(count === 1, 'Multiple results require --tickets')
   const evidence = named(blocks, assets)
   check(
@@ -323,7 +402,11 @@ export function validateResult(text: string, options: Options) {
   return blocks
 }
 
-export function validateExchange(text: string, options: Options) {
+export function validateExchange(
+  text: string,
+  options: Options,
+  edits: ReturnType<typeof verify> = []
+) {
   const delimiter = '\nBEGIN ROLE RESULT\n'
   const normalized = text.replaceAll('\r\n', '\n')
   const boundary = normalized.lastIndexOf(delimiter)
@@ -336,6 +419,13 @@ export function validateExchange(text: string, options: Options) {
   const nextRefs = refs(response)
   const expected = revising ? (nextRefs.length > 1 ? nextRefs : undefined) : options.tickets
   validateResults(response, { ...options, tickets: expected })
+  for (const { file, spec } of edits) {
+    const owner = named(response, 'Test Ready').find((block) => specOf(block) === spec)
+    check(
+      owner && csv(owner.fields.Test).includes(file),
+      'Missing transverse Test Ready for ' + file
+    )
+  }
   const visual = named(request, assets)[0]
   check(named(response, assets)[0]?.fields.text === visual?.fields.text, 'PM Visual Assets changed')
   if (response[0].name === 'Blocked') return
@@ -355,7 +445,11 @@ export function validateExchange(text: string, options: Options) {
       'Unexpected correction IDs on initial specification'
     )
   if (!before.length || !after.length) return
-  check(after.length === before.length, 'Changed active ticket count')
+  const interruption = ['Test Feedback', 'Feedback Ruling'].includes(response[0].name)
+  if (!interruption) check(after.length === before.length, 'Changed active ticket count')
+  if (response[0].name === 'Feedback Ruling') {
+    check(named(request, 'Test Feedback').length === after.length, 'Missing arbitration')
+  }
   for (const next of after) {
     const spec = next.fields.Spec
     const prev = before.find((block) => block.fields.Spec === spec)
@@ -375,6 +469,64 @@ export function validateExchange(text: string, options: Options) {
         ? csv(result.fields.Addresses)
         : []
     const issues = request.filter((block) => specOf(block) === spec)
+    const previousTests = named(issues, 'Test Ready')[0]
+    const report = named(issues, 'Test Feedback')[0]
+    if (result.name === 'Implementation Ready') {
+      check(
+        previousTests && previousTests.fields.Test === result.fields.Test,
+        'Implementation must preserve every test path'
+      )
+    }
+    if (result.name === 'Test Feedback') {
+      for (const item of result.items) {
+        const earlier = report?.items.find(
+          (old) =>
+            old.fields.File === item.fields.File && old.fields.Observed === item.fields.Observed
+        )
+        if (earlier) check(earlier.id === item.id, 'Repeated test feedback must retain its ID')
+        const previous = report?.items.find((old) => old.id === item.id)
+        if (previous)
+          check(
+            previous.fields.File === item.fields.File && previous.fields.Rule === item.fields.Rule,
+            'Reused feedback ID for a different issue'
+          )
+      }
+      continue
+    }
+    if (result.name === 'Feedback Ruling') {
+      check(
+        report &&
+          report.items.length === result.items.length &&
+          result.items.every((item) => report.items.some((old) => old.id === item.id)),
+        'Ruling must cover the disputed feedback'
+      )
+      continue
+    }
+    if (result.name === 'Test Ready') {
+      feedbackHistory(issues, result)
+      if (options.stage === 'test-feedback') {
+        check(
+          previousTests &&
+            previousTests.fields.Addresses === result.fields.Addresses &&
+            previousTests.fields.Contracts === result.fields.Contracts,
+          'Lost correction or contract during feedback'
+        )
+        if (!report)
+          check(previousTests.source === result.source, 'Changed unaffected member during feedback')
+        if (result.items.every((item) => item.fields.Decision === 'keep')) {
+          check(
+            result.fields.Test === previousTests.fields.Test,
+            'A refusal must retain the test list'
+          )
+        }
+        continue
+      }
+      if (previousTests)
+        check(
+          isDeepStrictEqual(previousTests.items, result.items),
+          'Changed feedback outside the TF decision stage'
+        )
+    }
     const trigger = issues.filter((block) =>
       ['Review Ko', 'QA Ko', 'Spec Questions'].includes(block.name)
     )
@@ -398,13 +550,6 @@ export function validateExchange(text: string, options: Options) {
       )
       if (sameFinding) check(sameFinding.id === finding.id, 'Unchanged finding must keep its ID')
     }
-    if (result.name === 'Implementation Ready') {
-      const tests = issues.find((block) => block.name === 'Test Ready')
-      check(
-        tests && tests.fields.Test === result.fields.Test,
-        'Implementation must preserve every public test path'
-      )
-    }
     const addressed: string[] = []
     if (['test-qa', 'implementation-qa'].includes(options.stage!))
       addressed.push(
@@ -418,9 +563,17 @@ export function validateExchange(text: string, options: Options) {
           .filter((block) => block.name === 'Review Ko')
           .flatMap((block) => block.items.map((item) => item.id))
       )
-    if (['test-review', 'implementation-review', 'implementation-qa'].includes(options.stage!)) {
+    if (
+      ['test-review', 'test-qa', 'implementation-review', 'implementation-qa'].includes(
+        options.stage!
+      )
+    ) {
       for (const tests of issues.filter((block) => block.name === 'Test Ready'))
-        addressed.push(...csv(tests.fields.Addresses).filter((id) => /^(QA|SQ)-/.test(id)))
+        addressed.push(
+          ...csv(tests.fields.Addresses).filter((id) =>
+            options.stage === 'test-qa' ? id.startsWith('SQ-') : /^(QA|SQ)-/.test(id)
+          )
+        )
     }
     if (options.stage === 'implementation' || options.stage === 'test') {
       for (const state of issues.filter((block) =>
@@ -449,6 +602,31 @@ function allowedMain(block: Block) {
   return ticketed.has(block.name)
 }
 
+// Delivery records the approved scope at dispatch. A worker cannot extend it on return.
+function genericGrants(request: Block[], approvals: string[] = []) {
+  const grants: Record<string, string> = {}
+  // The leading group selects the approved specs or the owners of the current findings.
+  const trigger = request.find((block) => block.name !== 'Delivery Recovery')!
+  const affected = named(request, trigger.name).map(specOf)
+  for (const approval of approvals) {
+    const [ref, file, ...rest] = approval.split('=')
+    const active = named(request, ticket).find((block) => ticketRef(block) === ref)
+    const spec = active?.fields.Spec
+    check(
+      spec &&
+        spec.startsWith('apps/api/docs/specifications/transverse/') &&
+        affected.includes(spec),
+      'Generic tests require an active, qualified transverse ticket'
+    )
+    check(
+      file && !rest.length && isGenericSuite('api', file) && !Object.hasOwn(grants, file),
+      'Expected one distinct generic suite per --allow-generic'
+    )
+    grants[file] = spec
+  }
+  return grants
+}
+
 if (import.meta.main) {
   try {
     const { values } = parseArgs({
@@ -457,7 +635,9 @@ if (import.meta.main) {
         tickets: { type: 'string' },
         stage: { type: 'string' },
         envelope: { type: 'boolean' },
-        exchange: { type: 'boolean' }
+        exchange: { type: 'boolean' },
+        snapshot: { type: 'string' },
+        'allow-generic': { type: 'string', multiple: true }
       }
     })
     check(
@@ -471,9 +651,33 @@ if (import.meta.main) {
       tickets: values.tickets !== undefined ? csv(values.tickets) : undefined
     }
     const text = readFileSync(0, 'utf8')
-    if (values.exchange) validateExchange(text, options)
-    else if (values.envelope) validateEnvelope(text, options)
-    else validateResult(text, options)
+    const writer =
+      options.role === 'api-dev' || options.role === 'api-tdd' ? options.role : undefined
+    const approvals = values['allow-generic']
+    check(
+      !approvals || (writer === 'api-tdd' && values.envelope),
+      '--allow-generic only applies to TDD dispatch'
+    )
+    if (writer && (values.envelope || values.exchange))
+      check(
+        values.snapshot,
+        'TDD and Dev dispatch and receipt require --snapshot <fresh private path>'
+      )
+    if (values.exchange) {
+      let edits: ReturnType<typeof verify> = []
+      if (writer) {
+        const input = text.replaceAll('\r\n', '\n')
+        edits = verify(
+          values.snapshot!,
+          input.slice(0, input.lastIndexOf('\nBEGIN ROLE RESULT\n')),
+          writer
+        )
+      }
+      validateExchange(text, options, edits)
+    } else if (values.envelope) {
+      const request = validateEnvelope(text, options)
+      if (writer) capture(values.snapshot!, text, writer, genericGrants(request, approvals))
+    } else validateResult(text, options)
     console.log('Artifact validation passed')
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))

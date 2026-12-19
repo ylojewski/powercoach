@@ -5,7 +5,6 @@
 coverage
 /deploy
 node_modules
-apps/**/dist
 packages/ui/.artifacts
 
 # IDE
@@ -20,6 +19,10 @@ packages/ui/.artifacts
 .env
 .env.*
 !.env.example
+
+# App builds
+apps/**/dist/*
+!apps/api/dist/openapi.json
 
 # OS
 .DS_Store

@@ -1,5 +1,5 @@
 name: CI
-description: Powercoach continuous integration. Lint, Format, Typecheck and Test apps
+description: Powercoach continuous integration. Lint, format, typecheck, test and build apps
 
 inputs:
   turbo-filter:
@@ -30,6 +30,19 @@ runs:
       shell: bash
       run: pnpm test ${{ inputs.turbo-filter }}
 
+    - name: Build
+      shell: bash
+      env:
+        VITE_API_BASE_URL: http://localhost:8080
+      run: |
+        pnpm build --force
+        changes=$(git status --porcelain --untracked-files=all)
+        if [[ -n "$changes" ]]; then
+          echo "::error::The working tree is not clean after the build."
+          printf '%s\n' "$changes"
+          exit 1
+        fi
+
     - uses: ./.github/actions/core/summary
       with:
         title: CI tasks
@@ -40,5 +53,6 @@ runs:
             "Lint": "true",
             "Format": "true",
             "Typecheck": "true",
-            "Test": "true"
+            "Test": "true",
+            "Build": "true"
           }

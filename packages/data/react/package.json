@@ -1,0 +1,55 @@
+{
+  "name": "@powercoach/data-react",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "pnpm run react:generate && config build:tsdown",
+    "dev": "pnpm run build --no-clean",
+    "format": "config format",
+    "format:write": "config format:write",
+    "lint": "config lint",
+    "lint:fix": "config lint:fix",
+    "pre-commit": "config pre-commit",
+    "react:generate": "tsx --tsconfig tsconfig.src.json scripts/rtk/generate.ts",
+    "test": "config test",
+    "test:watch": "config test:watch",
+    "typecheck": "config typecheck",
+    "typecheck:src": "config typecheck:src",
+    "typecheck:test": "config typecheck:test"
+  },
+  "exports": {
+    "./rtk": {
+      "types": "./dist/rtk/index.d.ts",
+      "import": "./dist/rtk/index.js"
+    }
+  },
+  "devDependencies": {
+    "@powercoach/api": "workspace:*",
+    "@powercoach/config": "workspace:*",
+    "@reduxjs/toolkit": "^2.11.2",
+    "@rtk-query/codegen-openapi": "^2.2.0",
+    "@testing-library/react": "^16.2.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitest/coverage-v8": "^5.1.1",
+    "jsdom": "^27.1.0",
+    "react": "^19.2.2",
+    "react-dom": "^19.2.2",
+    "react-redux": "^9.2.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "peerDependencies": {
+    "@reduxjs/toolkit": "^2.11.2",
+    "react": "^19.2.2",
+    "react-redux": "^9.2.0"
+  },
+  "engines": {
+    "node": "26.x"
+  },
+  "files": ["dist"],
+  "private": true,
+  "type": "module"
+}

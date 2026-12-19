@@ -140,6 +140,9 @@ export function validateArtifactText(text, { role } = {}) {
   if (!type) issues.push("Artifact is empty");
   if (allowed && !allowed.includes(type)) issues.push(`Artifact type ${type || "<missing>"} is not allowed for ${role}`);
   if (normalized.includes("`")) issues.push("Artifact must not contain backticks");
+  if (/"kind"\s*:\s*"Dependency Intent"/.test(normalized)) {
+    issues.push("A Dependency Intent must be validated separately");
+  }
 
   const spec = fieldValue(normalized, "Spec");
   validateTicket(normalized, issues, { required: TICKET_TYPES.has(type), spec });
@@ -183,6 +186,8 @@ export function validateArtifactText(text, { role } = {}) {
   if (type === "Design System Intent Required") {
     for (const field of ["Feature", "Manager spec", "User need", "Missing UI capability", "Consumer scenario", "Proposed DS intent"]) {
       validatePlain(requireField(normalized, field, issues), field, issues);
+      const marker = new RegExp(`^[\\t ]*-[\\t ]+${escapeRegExp(field)}:`, "gm");
+      if (normalized.match(marker)?.length > 1) issues.push(`Duplicate field: ${field}`);
     }
   }
 

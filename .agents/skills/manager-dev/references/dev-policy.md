@@ -4,10 +4,10 @@
 
 - Keep `src/app` as the global shell/composition layer.
 - Keep shared infrastructure in `src/core`.
-- Keep feature work inside `src/modules/<domain>`.
+- Keep feature work inside `src/features/<domain>`.
 - Create shared utilities only when at least two manager domains need them.
 - Keep URL state in routing. Do not mirror route truth into Redux unless it is a derived bridge required by existing architecture.
-- Use RTK Query for remote data and Redux Toolkit slices for shared client state.
+- Use `@powercoach/data-react/rtk` for remote data and Redux Toolkit slices for shared client state. For technical advice, distinguish an unavailable build from a missing public capability and cite the relevant operation or export.
 
 ## UI
 

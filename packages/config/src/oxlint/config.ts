@@ -3,7 +3,7 @@ import { type Oxlintrc } from 'oxlint'
 export const config: Oxlintrc = {
   categories: { correctness: 'off' },
   env: { browser: true },
-  ignorePatterns: ['**/dist/**', '/packages/data/src/**/*.generated.ts'],
+  ignorePatterns: ['**/dist/**', '/packages/data/*/src/**/*.generated.ts'],
   options: { typeAware: true },
   overrides: [
     {

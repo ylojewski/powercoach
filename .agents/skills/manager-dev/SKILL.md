@@ -113,6 +113,6 @@ Require complete `Test Ready` plus active `Spec Revision Ticket`. For review cor
 
 Work only in the current manager working directory.
 
-If the requested implementation requires missing UI capability, copying UI internals, changing a spec outside the active ticket,, return `Blocked`.
+If implementation requires a missing UI or API capability, copying internals or changing a spec outside the active ticket, return `Blocked`. Describe the required public capability and the affected user scenario.
 
 When `PM Visual Assets` is active, inspect every listed asset before implementing and copy the block verbatim in the returned artifact.

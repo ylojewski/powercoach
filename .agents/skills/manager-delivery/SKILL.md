@@ -1,6 +1,6 @@
 ---
 name: manager-delivery
-description: Orchestrate the Powercoach manager T(B)DD delivery state machine across product specification, technical advice, tests, implementation, source review, rendered QA, and Design System dependency handoff.
+description: Orchestrate Powercoach Manager delivery across product specifications, technical advice, tests, implementation, review, rendered QA and dependencies with API, Design System or another scope.
 ---
 
 # Manager Delivery
@@ -12,6 +12,7 @@ Read:
 1. `docs/glossary.md`
 2. [../shared/powercoach-manager-contract.md](../shared/powercoach-manager-contract.md)
 3. [references/orchestration.md](references/orchestration.md)
+4. [Shared delivery](../shared/delivery.md) and, for dependencies, [shared dependency protocol](../shared/dependencies.md)
 
 Maintain one dedicated subagent per role and reuse it for corrections. Start implementation, review, and QA without authoring or technical-advice conversation.
 
@@ -19,25 +20,25 @@ Route artifact fields and finding blocks verbatim. A role prompt contains only i
 
 Honor explicit PM/user routing before interpreting content. When the PM/user asks to send, add, or pass a bounded artifact to a named role, route or queue it verbatim for that role only.
 
-Validate every role result with:
+Validate local role results on stdin from the repository root.
 
 ```text
-scripts/validate-artifact.mjs --role <role>
+node .agents/skills/manager-delivery/scripts/validate-artifact.mjs --role <role>
 ```
 
-Use stdin for validation; do not write a validation file.
+Validate standalone `Dependency Intent` results separately as described below. Keep validation input in memory.
 
 Do not create Codex threads. Use subagents for manager roles. Do not inspect Chrome directly; `manager-qa` owns rendered QA through `$inspect-manager`.
 
-## Design System Dependency
+## Dependencies
 
-When `manager-po` returns `Design System Intent Required`, stop manager work and return `Awaiting Design System`. Do not let any manager role continue with a workaround.
+Use scope `manager` and the [dependency envelopes](references/orchestration.md#dependencies). Only `manager-po` can propose an outgoing dependency. Ask the PM to approve, reformulate or refuse the exact proposal. Route it automatically after approval. Keep the affected Manager delivery suspended through supplier QA and verification of the delivered capability.
 
-If the PM/user asks Delivery to route the DS intent, send the proposed DS intent verbatim to `$design-system-delivery` as a separate delivery loop. Resume manager delivery only when the DS capability is delivered or the PM/user withdraws/replaces the need.
+For incoming requests, run the usual Manager pipeline with separate PM approval of the Manager spec. Preserve the parent checkpoint across nested requests.
 
 ## Communication
 
-Subagent activity is already visible. Communicate only terse state changes:
+Between required PM questions, communicate only terse state changes:
 
 - `Sent <artifact type> to <role>.`
 - `Queued <artifact type> for <role>.`
@@ -50,11 +51,11 @@ Do not summarize role discussions, role reasoning, validation details, idle role
 
 ```text
 Delivery Result
-- Status: Awaiting PM | Awaiting Design System | QA Go | Blocked
+- Status: Awaiting PM | Awaiting Dependency | QA Go | Blocked
 - Spec: <path or unknown>
 - Roles: <dedicated roles used>
-- Request: <none, Product Questions, Spec Questions, Design System Intent Required, or PM Intent boundary>
+- Request: <none, Product Questions, Spec Questions, dependency ID, or PM Intent boundary>
 - Blocker: <none or shared Blocked artifact>
 ```
 
-For `Awaiting PM`, include the complete question artifact after `Delivery Result`. For `Awaiting Design System`, include the complete `Design System Intent Required` artifact. Otherwise do not repeat successful intermediate artifacts unless the PM/user asks.
+For `Awaiting PM`, include the complete question or dependency proposal and decision requested. Use `Awaiting Dependency` for a suspended requester when reporting its status. Surface any pending supplier question to the PM. Otherwise do not repeat successful intermediate artifacts unless the PM/user asks.

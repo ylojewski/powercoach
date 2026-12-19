@@ -18,16 +18,11 @@ Return `Technical Question For manager-dev` when a manager architecture or feasi
 
 Group related technical questions for the same feature in one artifact. Do not contact `manager-dev`; Delivery routes it.
 
-## Design System Dependencies
+## Dependencies
 
-Return `Design System Intent Required` when the manager needs public UI capability that does not exist or is not documented through `$powercoach-ui`.
+When an approved user need requires a capability owned by another scope, identify the public gap first. Use the [shared protocol](../../shared/dependencies.md) with requester `manager`.
 
-Examples:
+- For `design-system`, use `$powercoach-ui` to check the required public component, prop, interaction, token, motion or documented example. Preserve any PM-specified animation engine. Never select one for the PM.
+- For `api`, use `Technical Question For manager-dev` to check the existing public operation, fields, errors and generated client. Ask for the missing observable API behavior. Leave storage requirements and further dependencies to API.
 
-- missing UI component;
-- missing prop, variant, state, or interaction;
-- missing public animation or token;
-- missing public example needed by manager;
-- UI behavior that would require manager to copy or hack internals.
-
-Do not ask `manager-dev` to workaround missing UI capability.
+Draft one PM-ready proposal per distinct need. Describe the affected Manager workflow, what the consumer needs and how to verify it. Keep supplier implementation choices open. Return the standalone object to Delivery. Incorporate feedback and return a revised proposal until the PM approves or refuses. If refused, reassess the affected requirement with the PM before changing scope.

@@ -2,8 +2,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 import { createEnvLoader, envSchema as envSchema$1 } from "@powercoach/util-env";
 import { z } from "zod";
-import { boolean, check, customType, foreignKey, index, integer, pgTable, primaryKey, real, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
+import { boolean, check, customType, foreignKey, getTableConfig, index, integer, pgTable, primaryKey, real, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { getTableColumns, sql } from "drizzle-orm";
 // src/core/envSchema.ts
 const envSchema = envSchema$1.extend({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) });
 // src/core/loadEnv.ts
@@ -97,6 +97,37 @@ const disciplineMovements = pgTable("discipline_movements", {
 	uniqueIndex("discipline_movements_discipline_id_code_unique").on(table.disciplineId, table.code),
 	uniqueIndex("discipline_movements_id_discipline_id_unique").on(table.id, table.disciplineId)
 ]);
+// src/utils/enumValues.ts
+function enumValues(source) {
+	const [first, ...rest] = Object.values(source);
+	if (first === void 0) throw new Error("Expected at least one enum value");
+	return [first, ...rest];
+}
+// src/utils/rangeCheck.ts
+const ranges = /* @__PURE__ */ new WeakMap();
+function rangeCheck(name, column, bounds) {
+	const range = sql`${column} >= ${bounds.minimum} AND ${column} <= ${bounds.maximum}`;
+	const expression = column.notNull ? range : sql`${column} IS NULL OR (${range})`;
+	ranges.set(expression, {
+		bounds,
+		column: column.name
+	});
+	return check(name, expression.inlineParams());
+}
+// src/utils/getColumnBounds.ts
+function getColumnBounds(table) {
+	const byName = /* @__PURE__ */ new Map();
+	for (const { value } of getTableConfig(table).checks) {
+		const range = ranges.get(value);
+		if (range) byName.set(range.column, range.bounds);
+	}
+	const bounds = {};
+	for (const [field, column] of Object.entries(getTableColumns(table))) {
+		const range = byName.get(column.name);
+		if (range) bounds[field] = range;
+	}
+	return bounds;
+}
 // src/lib/schema/loadingTypes.ts
 const loadingTypes = pgTable("loading_types", {
 	code: text("code").notNull().unique(),
@@ -114,6 +145,12 @@ const patterns = pgTable("patterns", {
 	...timestamps
 });
 // src/lib/schema/exercises.ts
+let ExercisePublicationStatus = /* @__PURE__ */ function(ExercisePublicationStatus) {
+	ExercisePublicationStatus["Draft"] = "draft";
+	ExercisePublicationStatus["Published"] = "published";
+	return ExercisePublicationStatus;
+}({});
+const EXERCISE_PUBLICATION_STATUSES = enumValues(ExercisePublicationStatus);
 const exercises = pgTable("exercises", {
 	archivedAt,
 	bodyweightCoefficient: real("bodyweight_coefficient"),
@@ -125,15 +162,18 @@ const exercises = pgTable("exercises", {
 	isUnilateral: boolean("is_unilateral").notNull().default(false),
 	loadingTypeId: integer("loading_type_id").references(() => loadingTypes.id),
 	patternId: integer("pattern_id").references(() => patterns.id),
-	publicationStatus: text("publication_status").notNull().default("draft"),
+	publicationStatus: text("publication_status", { enum: EXERCISE_PUBLICATION_STATUSES }).notNull().default("draft"),
 	shortInstructionsMarkdown: text("short_instructions_markdown"),
 	subtitle: text("subtitle"),
 	title: text("title").notNull(),
 	videoUrl: text("video_url"),
 	...timestamps
 }, (table) => [
-	check("exercises_bodyweight_coefficient_range_check", sql`${table.bodyweightCoefficient} IS NULL OR (${table.bodyweightCoefficient} >= 0 AND ${table.bodyweightCoefficient} <= 1)`),
-	check("exercises_publication_status_check", sql`${table.publicationStatus} IN ('draft', 'published')`),
+	rangeCheck("exercises_bodyweight_coefficient_range_check", table.bodyweightCoefficient, {
+		maximum: 1,
+		minimum: 0
+	}),
+	check("exercises_publication_status_check", sql`${table.publicationStatus} IN ${EXERCISE_PUBLICATION_STATUSES}`.inlineParams()),
 	index("exercises_archived_at_idx").on(table.archivedAt),
 	index("exercises_loading_type_id_idx").on(table.loadingTypeId),
 	index("exercises_pattern_id_idx").on(table.patternId),
@@ -178,8 +218,14 @@ const muscleRoles = pgTable("muscle_roles", {
 	...timestamps
 });
 // src/lib/schema/muscles.ts
+let MuscleChain = /* @__PURE__ */ function(MuscleChain) {
+	MuscleChain["Anterior"] = "anterior";
+	MuscleChain["Posterior"] = "posterior";
+	return MuscleChain;
+}({});
+const MUSCLE_CHAINS = enumValues(MuscleChain);
 const muscles = pgTable("muscles", {
-	chain: text("chain"),
+	chain: text("chain", { enum: MUSCLE_CHAINS }),
 	code: text("code").notNull().unique(),
 	commonName: text("common_name"),
 	description: text("description").notNull(),
@@ -188,7 +234,7 @@ const muscles = pgTable("muscles", {
 	parentMuscleId: integer("parent_muscle_id"),
 	...timestamps
 }, (table) => [
-	check("muscles_chain_check", sql`${table.chain} IS NULL OR ${table.chain} IN ('anterior', 'posterior')`),
+	check("muscles_chain_check", sql`${table.chain} IS NULL OR ${table.chain} IN ${MUSCLE_CHAINS}`.inlineParams()),
 	foreignKey({
 		columns: [table.parentMuscleId],
 		foreignColumns: [table.id],
@@ -203,7 +249,10 @@ const exerciseMuscles = pgTable("exercise_muscles", {
 	muscleRoleId: integer("muscle_role_id").notNull().references(() => muscleRoles.id),
 	weightPercentage: real("weight_percentage").notNull()
 }, (table) => [
-	check("exercise_muscles_weight_percentage_range_check", sql`${table.weightPercentage} >= 0 AND ${table.weightPercentage} <= 100`),
+	rangeCheck("exercise_muscles_weight_percentage_range_check", table.weightPercentage, {
+		maximum: 100,
+		minimum: 0
+	}),
 	index("exercise_muscles_muscle_id_muscle_role_id_idx").on(table.muscleId, table.muscleRoleId),
 	primaryKey({ columns: [table.exerciseId, table.muscleId] })
 ]);
@@ -225,7 +274,10 @@ const exerciseRelationships = pgTable("exercise_relationships", {
 	targetDisciplineMovementId: integer("target_discipline_movement_id").notNull().references(() => disciplineMovements.id),
 	...timestamps
 }, (table) => [
-	check("exercise_relationships_default_transfer_coefficient_range_check", sql`${table.defaultTransferCoefficient} >= 0 AND ${table.defaultTransferCoefficient} <= 1`),
+	rangeCheck("exercise_relationships_default_transfer_coefficient_range_check", table.defaultTransferCoefficient, {
+		maximum: 1,
+		minimum: 0
+	}),
 	index("exercise_relationships_discipline_source_idx").on(table.disciplineId, table.sourceExerciseId),
 	index("exercise_relationships_target_role_transfer_idx").on(table.disciplineId, table.targetDisciplineMovementId, table.roleId, table.defaultTransferCoefficient),
 	foreignKey({
@@ -244,6 +296,6 @@ const metadata = pgTable("metadata", {
 	key: text("key").notNull(),
 	value: text("value").notNull()
 });
-export { archivedAt, athleteDisciplineMovements, athleteDisciplines, athletes, coachOrganizations, coachSettings, coaches, createClient, disciplineMovements, disciplines, envSchema, exerciseMuscles, exerciseRelationships, exerciseRoles, exercises, loadEnv, loadingTypes, metadata, muscleRoles, muscles, organizations, patterns, resetCachedEnv, timestamps };
+export { ExercisePublicationStatus, MuscleChain, archivedAt, athleteDisciplineMovements, athleteDisciplines, athletes, coachOrganizations, coachSettings, coaches, createClient, disciplineMovements, disciplines, enumValues, envSchema, exerciseMuscles, exerciseRelationships, exerciseRoles, exercises, getColumnBounds, loadEnv, loadingTypes, metadata, muscleRoles, muscles, organizations, patterns, rangeCheck, resetCachedEnv, timestamps };
 
 //# sourceMappingURL=index.js.map

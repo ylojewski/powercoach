@@ -29,6 +29,16 @@ describe('settingsFeature', () => {
     await dummyApp.close()
   })
 
+  it('exposes only the default organization ID as a signed 32-bit integer', () => {
+    const { properties } = settingsResponseSchema
+    expect(Object.keys(properties)).toEqual(['defaultOrganizationId'])
+    expect(properties.defaultOrganizationId).toMatchObject({
+      maximum: 2147483647,
+      minimum: -2147483648,
+      type: 'integer'
+    })
+  })
+
   it('registers the SettingsResponse schema and GET /settings route wiring', () => {
     expect(onRoute).toHaveBeenCalledWith(
       expect.objectContaining({

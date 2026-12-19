@@ -1,14 +1,6 @@
-import { sql } from 'drizzle-orm'
-import {
-  check,
-  foreignKey,
-  index,
-  integer,
-  pgTable,
-  real,
-  serial,
-  uniqueIndex
-} from 'drizzle-orm/pg-core'
+import { foreignKey, index, integer, pgTable, real, serial, uniqueIndex } from 'drizzle-orm/pg-core'
+
+import { rangeCheck } from '@/utils'
 
 import { disciplineMovements } from './disciplineMovements'
 import { disciplines } from './disciplines'
@@ -36,9 +28,10 @@ export const exerciseRelationships = pgTable(
     ...timestamps
   },
   (table) => [
-    check(
+    rangeCheck(
       'exercise_relationships_default_transfer_coefficient_range_check',
-      sql`${table.defaultTransferCoefficient} >= 0 AND ${table.defaultTransferCoefficient} <= 1`
+      table.defaultTransferCoefficient,
+      { maximum: 1, minimum: 0 }
     ),
     index('exercise_relationships_discipline_source_idx').on(
       table.disciplineId,

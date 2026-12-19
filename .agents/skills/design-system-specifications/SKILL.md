@@ -20,12 +20,14 @@ Always read:
 - `docs/glossary.md`
 - [../shared/powercoach-ui-contract.md](../shared/powercoach-ui-contract.md)
 
+For authoring, follow [shared delivery](../shared/delivery.md) and consult the [domain glossary](../../../docs/domain-glossary.md) for relevant concepts. For incoming or outgoing dependencies use the [shared protocol](../shared/dependencies.md) with scope `design-system`. Only the author may propose a `Dependency Intent`. QA reports gaps through its normal evidence or blocker.
+
 Never infer mode from artifact content, combine modes, or let the author QA the
 same spec.
 
 ## Scope
 
-- Work only on Powercoach UI specs under `packages/ui/docs/design-system`.
+- Work on Powercoach UI specs under `packages/ui/docs/design-system`. In authoring mode the only shared edit is recording a PM-approved definition you proposed under the domain glossary rules.
 - Do not implement components, tests, stories, tokens, or migrations.
 - In QA Mode, do not edit any file. Write inspection artifacts only under `packages/ui/.artifacts/design-system/qa`.
 - Do not read implementation, test, story, or manager source in either mode.

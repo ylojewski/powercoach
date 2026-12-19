@@ -1,9 +1,18 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, integer, pgTable, real, serial, text } from 'drizzle-orm/pg-core'
 
+import { enumValues, rangeCheck } from '@/utils'
+
 import { loadingTypes } from './loadingTypes'
 import { patterns } from './patterns'
 import { archivedAt, timestamps } from './timestamps'
+
+export enum ExercisePublicationStatus {
+  Draft = 'draft',
+  Published = 'published'
+}
+
+const EXERCISE_PUBLICATION_STATUSES = enumValues(ExercisePublicationStatus)
 
 export const exercises = pgTable(
   'exercises',
@@ -18,7 +27,9 @@ export const exercises = pgTable(
     isUnilateral: boolean('is_unilateral').notNull().default(false),
     loadingTypeId: integer('loading_type_id').references(() => loadingTypes.id),
     patternId: integer('pattern_id').references(() => patterns.id),
-    publicationStatus: text('publication_status').notNull().default('draft'),
+    publicationStatus: text('publication_status', { enum: EXERCISE_PUBLICATION_STATUSES })
+      .notNull()
+      .default(ExercisePublicationStatus.Draft),
     shortInstructionsMarkdown: text('short_instructions_markdown'),
     subtitle: text('subtitle'),
     title: text('title').notNull(),
@@ -26,13 +37,13 @@ export const exercises = pgTable(
     ...timestamps
   },
   (table) => [
-    check(
-      'exercises_bodyweight_coefficient_range_check',
-      sql`${table.bodyweightCoefficient} IS NULL OR (${table.bodyweightCoefficient} >= 0 AND ${table.bodyweightCoefficient} <= 1)`
-    ),
+    rangeCheck('exercises_bodyweight_coefficient_range_check', table.bodyweightCoefficient, {
+      maximum: 1,
+      minimum: 0
+    }),
     check(
       'exercises_publication_status_check',
-      sql`${table.publicationStatus} IN ('draft', 'published')`
+      sql`${table.publicationStatus} IN ${EXERCISE_PUBLICATION_STATUSES}`.inlineParams()
     ),
     index('exercises_archived_at_idx').on(table.archivedAt),
     index('exercises_loading_type_id_idx').on(table.loadingTypeId),

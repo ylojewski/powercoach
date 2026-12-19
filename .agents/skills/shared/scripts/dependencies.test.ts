@@ -1,0 +1,255 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import { checkIntent, replay } from './dependencies.ts'
+
+const request = {
+  acceptance: 'A caller can distinguish a missing value from zero.',
+  capability: 'example.contract',
+  intent: 'Make the requested value available.\nKeep its optionality.',
+  kind: 'Dependency Intent',
+  provider: 'api',
+  requester: 'manager'
+}
+const root = {
+  checkpoint: 'manager:authoring PQ-001',
+  event: 'propose',
+  id: 'DEP-001',
+  parent: null,
+  request
+}
+const child = {
+  checkpoint: 'api:advice-answer TQ-001',
+  event: 'propose',
+  id: 'DEP-002',
+  parent: root.id,
+  request: { ...request, capability: 'example.storage', provider: 'db', requester: 'api' }
+}
+const event = <T extends object>(event: string, fields: T, id = root.id) => ({
+  event,
+  id,
+  revision: 1,
+  ...fields
+})
+const approve = event('approve', { pm: 'reply-1: go' })
+const dispatch = event('dispatch', { delivery: 'api-delivery/one' })
+const tickets = ['apps/api/docs/specifications/v1/example.md#SR-001'] as const
+const spec = event('spec', { pm: 'reply-2: go', tickets })
+const deliver = event('deliver', {
+  evidence: 'api QA report 1',
+  qa: 'QA Go',
+  review: 'Review Go',
+  tickets
+})
+const resume = event('resume', {
+  evidence: 'Observed the expected cases via the compiled consumer'
+})
+const working = [root, approve, dispatch]
+const ready = [...working, spec, deliver]
+
+test('the requester waits through a nested delivery and verifies each capability before resuming', () => {
+  const db = { tickets: ['packages/db/docs/specifications/example.md#SR-001'] }
+  const pending = [
+    ...working,
+    child,
+    { ...approve, id: child.id, pm: 'reply-3: confirmed' },
+    { ...dispatch, delivery: 'db-delivery/two', id: child.id },
+    { ...spec, id: child.id, ...db, pm: 'reply-4: ok' },
+    { ...deliver, id: child.id, ...db }
+  ]
+  assert.throws(() => replay([...pending, spec]), /DEP-002/)
+  const state = replay([...pending, { ...resume, id: child.id }, spec, deliver])
+  assert.equal(state[0]?.state, 'verifying')
+  assert.equal(state[1]?.state, 'resumed')
+  assert.equal(state[1]?.checkpoint, child.checkpoint)
+  assert.equal(state[0]?.request.intent, request.intent)
+  assert.equal(
+    replay([...pending, { ...resume, id: child.id }, spec, deliver, resume])[0]?.state,
+    'resumed'
+  )
+})
+
+test('only a new proposal after feedback can receive a new approval', () => {
+  const feedback = event('feedback', { pm: 'reply-0: Make the null case explicit' })
+  const revise = event('revise', {
+    request: { ...request, intent: 'Return null for a missing value.' }
+  })
+  assert.throws(() => replay([root, feedback, approve]))
+  assert.throws(() => replay([root, feedback, revise, approve]), /revision/)
+  assert.throws(() => replay([root, feedback, { ...revise, request }]))
+  assert.throws(() =>
+    replay([root, feedback, { ...revise, request: { ...request, intent: request.intent + ' ' } }])
+  )
+  assert.throws(() => replay([root, feedback, { ...revise, request: child.request }]))
+  const [updated] = replay([root, feedback, revise, { ...approve, revision: 2 }])
+  assert.equal(updated?.state, 'approved')
+  assert.equal(updated?.request.intent, revise.request.intent)
+  assert.throws(() => replay([root, approve, revise]))
+})
+
+test('a refusal returns to the PO and a withdrawal never counts as delivery', () => {
+  const rejected = [root, event('reject', { pm: 'reply-1: Do not change this API' })]
+  assert.throws(() => replay([...rejected, dispatch]))
+  assert.throws(() => replay([...rejected, resume]))
+  assert.throws(
+    () => replay([...rejected, event('withdraw', { pm: 'reply-1: stop' })]),
+    /Separate PM/
+  )
+  const revise = event('revise', {
+    request: { ...request, intent: 'Extend an existing operation instead.' }
+  })
+  assert.throws(() => replay([...rejected, revise, { ...approve, revision: 2 }]), /Separate PM/)
+  const withdrawn = [
+    ...rejected,
+    event('withdraw', { pm: 'reply-2: Remove the requirement from scope' })
+  ]
+  assert.equal(replay(withdrawn)[0]?.state, 'withdrawn')
+  assert.throws(() => replay([...withdrawn, approve]))
+})
+
+test('interruption preserves the original checkpoint, decisions and pending handoff', () => {
+  const paused = [...working, event('block', { reason: 'Missing fixture' })]
+  assert.throws(() => replay([...paused, spec]))
+  assert.throws(() => replay([...paused, child]))
+  const [active] = replay([...paused, event('unblock', { evidence: 'Fixture restored' }), spec])
+  assert.equal(active?.checkpoint, root.checkpoint)
+  assert.equal(active?.delivery, dispatch.delivery)
+  assert.equal(active?.state, 'working')
+})
+
+test('rejects repeated, out-of-order, unrelated and circular requests', () => {
+  assert.throws(() => replay([root, root]))
+  assert.throws(() => replay([root, { ...root, id: 'DEP-003' }]), /duplicate/i)
+  assert.throws(() => replay([child]))
+  assert.throws(() => replay([root, child]))
+  assert.throws(() =>
+    replay([...working, { ...child, request: { ...child.request, requester: 'design-system' } }])
+  )
+  assert.throws(
+    () => replay([...working, { ...child, request: { ...child.request, provider: 'manager' } }]),
+    /cycle/i
+  )
+  assert.throws(() => replay([...working, child, event('withdraw', { pm: 'reply-5: stop' })]))
+  assert.throws(() => replay([...working, dispatch]))
+  assert.throws(() => replay([...ready, resume, resume]))
+})
+
+test('intent approval, specification, review, QA and consumer evidence are distinct gates', () => {
+  assert.throws(() => replay([root, dispatch]))
+  assert.throws(() => replay([root, approve, event('withdraw', { pm: approve.pm })]), /Separate PM/)
+  assert.throws(() => replay([root, event('approve', { pm: '  ' })]))
+  assert.throws(() => replay([...working, { ...spec, pm: approve.pm }]))
+  assert.throws(() => replay([...working, { ...spec, pm: 'reply-1: go again' }]))
+  assert.throws(() => replay([...working, { ...spec, tickets: ['SR-001'] }]))
+  assert.throws(() =>
+    replay([...working, { ...spec, tickets: ['packages/db/docs/specifications/x.md#SR-001'] }])
+  )
+  assert.throws(() => replay([...working, deliver]))
+  assert.throws(() => replay([...working, spec, resume]))
+  for (const invalid of [
+    { review: 'Review Ko' },
+    { qa: 'QA Ko' },
+    { tickets: [] },
+    { evidence: '' }
+  ]) {
+    assert.throws(() => replay([...working, spec, { ...deliver, ...invalid }]))
+  }
+  assert.throws(() => replay([...ready, event('resume', { evidence: '' })]))
+  const rework = event('rework', { evidence: 'The consumer still cannot read the value' })
+  assert.throws(() => replay([...ready, rework, resume]))
+  const [verified] = replay([...ready, rework, deliver, resume])
+  assert.equal(verified?.state, 'resumed')
+  assert.equal(verified?.consumerEvidence, resume.evidence)
+})
+
+test('a nested request needs its own PM approval and supplier delivery', () => {
+  const pending = [...working, child]
+  assert.throws(() => replay([...pending, { ...approve, id: child.id }]), /Separate PM/)
+  const approved = [...pending, { ...approve, id: child.id, pm: 'reply-1/item-2: go' }]
+  assert.throws(() => replay([...approved, { ...dispatch, id: child.id }]), /Duplicate supplier/)
+})
+
+test('amendments invalidate older tickets and cannot replay an earlier approval', () => {
+  const update = { ...spec, pm: 'reply-3: go', tickets: [tickets[0].replace('001', '002')] }
+  const updated = [...working, spec, update]
+  assert.throws(() => replay([...updated, spec]), /Separate PM/)
+  assert.throws(() => replay([...updated, { ...spec, pm: 'reply-4: go' }]), /Superseded/)
+  assert.throws(() => replay([...updated, deliver]), /Wrong supplier tickets/)
+  assert.equal(replay([...updated, { ...deliver, tickets: update.tickets }])[0]?.state, 'verifying')
+  const second = 'apps/api/docs/specifications/v1/other.md#SR-001'
+  const linked = [...working, { ...spec, tickets: [...tickets, second] }]
+  assert.throws(() => replay([...linked, update]), /Missing active supplier spec/)
+  assert.doesNotThrow(() =>
+    replay([...linked, { ...update, tickets: [...update.tickets, second] }])
+  )
+})
+
+test('Manager can wait on independent API and Design System requests in the same run', () => {
+  const ui = {
+    ...root,
+    id: 'DEP-003',
+    request: {
+      ...request,
+      intent: 'Present this state.\n\nPM Visual Assets\n- /tmp/asset with spaces.png',
+      provider: 'design-system'
+    }
+  }
+  const uiTickets = ['packages/ui/docs/design-system/components/Example.md#SR-001']
+  const state = replay([
+    ...working,
+    ui,
+    { ...approve, id: ui.id, pm: 'turn-5: go' },
+    { ...dispatch, delivery: 'ds-delivery/one', id: ui.id },
+    { ...spec, id: ui.id, pm: 'turn-7: go', tickets: uiTickets },
+    { ...deliver, evidence: 'UI verdicts and public example', id: ui.id, tickets: uiTickets },
+    { ...resume, evidence: 'Consumer can use the public example', id: ui.id }
+  ])
+  assert.equal(state[1]?.state, 'resumed')
+  assert.equal(state[1]?.request.intent, ui.request.intent)
+  assert.equal(state[0]?.state, 'working')
+})
+
+test('all four areas can request or provide, with strict separation of roles', () => {
+  for (const [requester, provider] of [
+    ['design-system', 'manager'],
+    ['manager', 'design-system'],
+    ['db', 'api']
+  ]) {
+    assert.doesNotThrow(() => checkIntent({ ...request, provider, requester }))
+  }
+  for (const invalid of [
+    { requester: 'other' },
+    { provider: request.requester },
+    { intent: '' },
+    { acceptance: null },
+    { pm: 'preapproved' },
+    { kind: 'Specification Ready' }
+  ]) {
+    assert.throws(() => checkIntent({ ...request, ...invalid }))
+  }
+})
+
+test('CLI validates before persisting, replays a run and recovers after a failed command', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'delivery-'))
+  t.after(() => rmSync(cwd, { force: true, recursive: true }))
+  function run(args: string[], input?: unknown) {
+    return spawnSync(process.execPath, [join(import.meta.dirname, 'dependencies.ts'), ...args], {
+      cwd,
+      encoding: 'utf8',
+      input: JSON.stringify(input)
+    })
+  }
+  assert.equal(run(['check'], request).status, 0)
+  assert.notEqual(run(['check'], root).status, 0)
+  assert.notEqual(run(['record', '../invalid'], root).status, 0)
+  assert.equal(run(['record', 'example'], root).status, 0)
+  assert.notEqual(run(['record', 'example'], dispatch).status, 0)
+  assert.equal(run(['record', 'example'], approve).status, 0)
+  const status = run(['status', 'example'])
+  assert.equal(status.status, 0)
+  assert.deepEqual(JSON.parse(status.stdout), replay([root, approve]))
+})

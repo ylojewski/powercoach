@@ -8,7 +8,7 @@ Use the manager stack already present in the current manager working directory:
 - `@testing-library/react`.
 - `@testing-library/jest-dom`.
 - Existing `test/setup.ts`.
-- Existing test utilities such as `createTestStore` and `renderWithRouter`.
+- `createTestStore` and React Router's `MemoryRouter` where needed.
 
 ## Style
 
@@ -35,7 +35,7 @@ Cover:
 - RTK Query/store side effects when they are user-visible or product-critical;
 - manager use of public `@powercoach/ui` contracts.
 
-Do not assert copied UI internals. If a test would need private UI markup or class names, return `Blocked` or let `manager-po` produce a DS intent.
+For client integration use the real store and public `@powercoach/data-react/rtk` exports. Observe requests at the fetch boundary and restore mocks and cache state. If a test would require private UI markup, an invented client field or another missing public capability, return `Blocked` to Delivery.
 
 ## Result
 

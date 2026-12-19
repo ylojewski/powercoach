@@ -1,13 +1,12 @@
+import { selectSchemas } from '@powercoach/data-typebox'
 import { Type, type Static } from '@sinclair/typebox'
 
 export const COACH_SCHEMA_ID = 'Coach' as const
 
 export const coachSchema = Type.Object(
   {
-    email: Type.String({ format: 'email' }),
-    firstName: Type.String(),
-    id: Type.Number(),
-    lastName: Type.String()
+    ...Type.Omit(selectSchemas.coaches, ['password']).properties,
+    email: Type.String({ format: 'email' })
   },
   {
     $id: COACH_SCHEMA_ID,

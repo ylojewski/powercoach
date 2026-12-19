@@ -377,6 +377,9 @@ export function validateArtifactText(text, { role } = {}) {
   if (normalized.includes("`")) {
     issues.push("Artifact must not contain backticks");
   }
+  if (/"kind"\s*:\s*"Dependency Intent"/.test(normalized)) {
+    issues.push("A Dependency Intent must be validated separately");
+  }
 
   const mainSpec = fieldValue(normalized, "Spec");
   validateRevisionTicket(normalized, issues, {

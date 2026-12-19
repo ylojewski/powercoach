@@ -2,6 +2,8 @@
 
 This is the shared authority contract for design-system delivery in `packages/ui`.
 
+Use the [shared delivery rules](delivery.md). For dependencies in either direction use the [dependency protocol](dependencies.md) with scope `design-system`. Consult the [domain glossary](../../../docs/domain-glossary.md) for shared product terms.
+
 ## Authority
 
 Read these sources in order. They own separate contract domains; they are not
@@ -40,10 +42,12 @@ unavailable, return the shared `Blocked` artifact instead of switching runtime.
 
 ## Global Rules
 
-- Delivery role artifacts are plain text control messages. Do not include
+- Local delivery role artifacts are plain text control messages. Do not include
   backticks anywhere in returned artifacts, including paths, IDs, field values,
   code identifiers, prose, finding text, questions, or blocker text. Markdown is
   allowed inside spec files and source files, not inside delivery artifacts.
+- When a capability belongs outside Powercoach UI, report the gap through the current role's artifact or `Blocked`. Only `ds-po` drafts a standalone `Dependency Intent` using the shared JSON format. Preserve the active visual assets block verbatim inside its decoded intent. Only `ds-delivery` can route it after PM approval.
+- Incoming approved requests enter normal UI authoring with separate PM approval of the UI spec. Retain the animation engine rule, Base UI authority, linked ticket boundaries and independent rendered QA.
 - `ds-delivery` is the only role allowed to route work between delivery roles.
   Every other role is isolated: do not open, create, resume, message, interrupt,
   or otherwise interact with subagents, sibling agents, Codex threads, the

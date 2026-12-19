@@ -1,5 +1,6 @@
-import { sql } from 'drizzle-orm'
-import { check, index, integer, pgTable, primaryKey, real } from 'drizzle-orm/pg-core'
+import { index, integer, pgTable, primaryKey, real } from 'drizzle-orm/pg-core'
+
+import { rangeCheck } from '@/utils'
 
 import { exercises } from './exercises'
 import { muscleRoles } from './muscleRoles'
@@ -20,10 +21,10 @@ export const exerciseMuscles = pgTable(
     weightPercentage: real('weight_percentage').notNull()
   },
   (table) => [
-    check(
-      'exercise_muscles_weight_percentage_range_check',
-      sql`${table.weightPercentage} >= 0 AND ${table.weightPercentage} <= 100`
-    ),
+    rangeCheck('exercise_muscles_weight_percentage_range_check', table.weightPercentage, {
+      maximum: 100,
+      minimum: 0
+    }),
     index('exercise_muscles_muscle_id_muscle_role_id_idx').on(table.muscleId, table.muscleRoleId),
     primaryKey({ columns: [table.exerciseId, table.muscleId] })
   ]
