@@ -291,6 +291,24 @@ test("accepts multiple Product Questions separated by blank lines", () => {
   assert.deepEqual(result.issues, []);
 });
 
+test("rejects a dependency request mixed into a local authoring result", () => {
+  const proposal = JSON.stringify({
+    acceptance: "The example renders.",
+    capability: "example.preview",
+    intent: "Provide a preview.",
+    kind: "Dependency Intent",
+    provider: "manager",
+    requester: "design-system"
+  }, null, 2);
+  const result = validateArtifactBatchText(`Product Questions
+- PQ-001
+  - Context: The example supports a preview.
+  - Question: Should we include it?
+
+${proposal}`, { role: "ds-po" });
+  assert.ok(result.issues.length);
+});
+
 test("requires context for Spec Questions", () => {
   const result = validateArtifactText(`Spec Questions
 - SQ-001

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Powercoach DB Feature"
+  short_description: "Advise on or implement an approved database change."
+  default_prompt: "Use $db-feature to assess a PostgreSQL schema change and its TypeBox impact."

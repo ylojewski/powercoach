@@ -47,7 +47,7 @@ test('validates versioned wire contracts and resolves links across examples and 
 test('permits a transverse client capability without an artificial HTTP endpoint', () => {
   const client = spec.replace(
     '`GET /v3/catalog/items/{id}` returns 200 with the identifier and title of the selected item.',
-    'A consumer imports the generated operation from the public React client.'
+    'A consumer imports the generated operation from `@powercoach/data-react/rtk`.'
   )
   assert.deepEqual(validateSpec(client, transverse), [])
   assert.match(validateSpec(client, feature).join('\n'), /HTTP method and \/v3/)
@@ -171,19 +171,75 @@ test('checks stable case IDs, explicit outcomes and coverage of all use cases', 
   }
 })
 
+test('allows public Data imports and ordinary references to scripts and distribution', () => {
+  const example = [
+    'Consumers can use the distributed packages in their own scripts.',
+    '```ts',
+    "import { apiSlice } from '@powercoach/data-react/rtk'",
+    "import { selectSchemas } from '@powercoach/data-typebox'",
+    '```'
+  ].join('\n')
+  assert.deepEqual(validateSpec(spec + '\n' + example, feature), [])
+})
+
 test('rejects private imports or delivery artifacts leaking into consumer documentation', () => {
-  for (const importPath of ['@/core/handlers/withCoach', 'packages/data/src/lib/react/api/apiSlice']) {
+  for (const importPath of [
+    '@/core/handlers/withCoach',
+    '@/utils/enumValues',
+    '@/types',
+    'apps/api/scripts/openapi/generate',
+    '@powercoach/api/dist/openapi.json',
+    '@powercoach/db/src/lib/schema/athletes',
+    'packages/db/src/lib/schema',
+    'packages/data/src/lib/react/api/apiSlice',
+    'packages/data/react/src/lib/rtk/api/apiSlice',
+    'packages/data/typebox/src/lib/models.generated',
+    'packages/data/react/scripts/rtk/generate',
+    'packages/data/typebox/scripts/generate',
+    'packages/data/react/dist/rtk/index.js',
+    'packages/data/typebox/dist/index.js',
+    'packages/data/typebox/src',
+    '@powercoach/data-react/src/lib/rtk/api/apiSlice',
+    '@powercoach/data-react/scripts/rtk/generate',
+    '@powercoach/data-react/dist/rtk',
+    '@powercoach/data-typebox/src/lib/models.generated',
+    '@powercoach/data-typebox/scripts/generate',
+    '@powercoach/data-typebox/dist/index',
+    '@/lib',
+    '@/lib/rtk/api/apiSlice',
+    '@/lib/models.generated'
+  ]) {
     assert.match(
       validateSpec(spec + '\n```ts\nimport value from "' + importPath + '"\n```', feature).join(
         '\n'
       ),
-      /internal source paths/
+      /internal source paths/,
+      importPath
     )
   }
   assert.match(
     validateSpec(spec + '\nSpec Revision Ticket\n- ID: SR-002', feature).join('\n'),
     /delivery control artifacts/
   )
+})
+
+test('keeps test handoffs and arbitration outside published contracts', () => {
+  assert.match(
+    validateSpec(spec + '\n~~~json\n{"kind": "Dependency Intent"}\n~~~', feature).join('\n'),
+    /delivery control artifacts/
+  )
+  for (const header of [
+    'Test Ready',
+    'Test Feedback',
+    'Feedback Ruling',
+    'Review Ko',
+    'Dependency Intent'
+  ]) {
+    assert.match(
+      validateSpec(spec + '\n### ' + header, feature).join('\n'),
+      /delivery control artifacts/
+    )
+  }
 })
 
 test('CLI validates only approved spec paths and exits unsuccessfully with actionable errors', (t) => {

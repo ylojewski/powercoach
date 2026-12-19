@@ -1,0 +1,45 @@
+{
+  "name": "@powercoach/data-typebox",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "pnpm run typebox:generate && config build:tsdown",
+    "format": "config format",
+    "format:write": "config format:write",
+    "lint": "config lint",
+    "lint:fix": "config lint:fix",
+    "pre-commit": "config pre-commit",
+    "test": "config test",
+    "test:watch": "config test:watch",
+    "typebox:generate": "tsx --tsconfig tsconfig.src.json scripts/generate.ts",
+    "typecheck": "config typecheck",
+    "typecheck:src": "config typecheck:src",
+    "typecheck:test": "config typecheck:test"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.41"
+  },
+  "devDependencies": {
+    "@powercoach/config": "workspace:*",
+    "@powercoach/db": "workspace:*",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.1",
+    "drizzle-orm": "^0.44.7",
+    "drizzle-typebox": "0.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "engines": {
+    "node": "26.x"
+  },
+  "files": ["dist"],
+  "private": true,
+  "type": "module"
+}

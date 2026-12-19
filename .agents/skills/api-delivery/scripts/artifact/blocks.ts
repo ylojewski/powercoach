@@ -1,11 +1,13 @@
+import { isOwnedPath, isTestFile, validTests } from '../../../shared/scripts/integrity.ts'
+
 // Public wire format shared by the validator and its CLI.
 export const roles = {
   'api-delivery': ['Delivery Result'],
   'api-po': ['Product Questions', 'Technical Question For api-dev', 'Specification Ready'],
   'api-dev-advice': ['Technical Specification Advice'],
   'api-tdd': ['Test Ready'],
-  'api-dev': ['Implementation Ready'],
-  'api-review': ['Review Go', 'Review Ko'],
+  'api-dev': ['Implementation Ready', 'Test Feedback'],
+  'api-review': ['Review Go', 'Review Ko', 'Feedback Ruling'],
   'api-qa': ['QA Go', 'QA Ko', 'Spec Questions']
 } as const
 
@@ -14,6 +16,8 @@ export const ticketed = new Set([
   'Specification Ready',
   'Test Ready',
   'Implementation Ready',
+  'Test Feedback',
+  'Feedback Ruling',
   'Review Go',
   'Review Ko',
   'QA Go',
@@ -22,9 +26,6 @@ export const ticketed = new Set([
 ])
 export const specPath =
   /^apps\/api\/docs\/specifications\/(?:v[1-9]\d*|transverse)\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*[a-z0-9]+(?:-[a-z0-9]+)*\.md$/
-const testPath =
-  /^(?:apps\/api\/scripts\/openapi\/generate\.test\.ts|(?:apps\/api\/test\/integrations|packages\/data)\/(?:[\w.-]+\/)*[\w.-]+\.test\.tsx?)$/
-const targetPath = /^(?:apps\/api|packages\/data)(?:\/[\w.-]+)*$/
 const ticketId = /^SR-(?!000)\d{3}$/
 const rawBlocks = new Map([
   ['PM Intent', 'PM INTENT'],
@@ -49,9 +50,6 @@ export interface Block {
 }
 export function check(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message)
-}
-function safePath(value: string) {
-  return !value.split('/').some((part) => part === '.' || part === '..')
 }
 export function csv(value: string | undefined) {
   check(value, 'Expected a comma-separated field')
@@ -88,11 +86,11 @@ function parseContent(name: string, lines: string[]): Block {
       fields[field] += '\n' + line
       continue
     }
-    const item = line.match(/^( *)(?:- )((?:PQ|SQ|CR|QA)-\d{3})$/)
+    const item = line.match(/^( *)(?:- )((?:PQ|SQ|CR|QA|TF)-\d{3})$/)
     if (item && item[1] !== undefined && item[2]) {
       itemIndent = item[1].length
       check(
-        itemIndent === (name === 'Review Ko' || name === 'QA Ko' ? 2 : 0),
+        itemIndent === (['Product Questions', 'Spec Questions'].includes(name) ? 0 : 2),
         'Invalid finding or question indentation'
       )
       current = Object.create(null)
@@ -188,7 +186,18 @@ export function matchRefs(actual: string[], expected: string[]) {
 const fieldsByType: Record<string, string[]> = {
   'Delivery Result': ['Status', 'Spec', 'Roles', 'Request', 'Blocker'],
   'Specification Ready': ['Spec', 'Approval', 'Addresses'],
-  'Test Ready': ['Spec', 'Test', 'Contracts', 'Addresses', 'Untestable findings'],
+  'Test Ready': [
+    'Spec',
+    'Test',
+    'Impact',
+    'Evidence',
+    'Contracts',
+    'Feedback',
+    'Addresses',
+    'Untestable findings'
+  ],
+  'Test Feedback': ['Spec', 'Findings'],
+  'Feedback Ruling': ['Spec', 'Feedback'],
   'Implementation Ready': ['Spec', 'Test', 'Target', 'Addresses'],
   'Technical Question For api-dev': ['ID', 'Target', 'Spec', 'Context', 'Questions'],
   'Technical Specification Advice': [
@@ -219,6 +228,9 @@ const fieldsByType: Record<string, string[]> = {
 const itemsByType: Record<string, [string, string[]]> = {
   'Product Questions': ['PQ', ['Context', 'Question']],
   'Spec Questions': ['SQ', ['Spec', 'Context', 'Question']],
+  'Test Feedback': ['TF', ['File', 'Rule', 'Observed', 'Reproduction', 'Required correction']],
+  'Test Ready': ['TF', ['Decision', 'Reason']],
+  'Feedback Ruling': ['TF', ['Decision', 'Reason']],
   'Review Ko': ['CR', ['Owner', 'File', 'Rule', 'Observed', 'Required correction']],
   'QA Ko': ['QA', ['Contract', 'Expected', 'Observed', 'Evidence', 'Required correction']]
 }
@@ -230,10 +242,22 @@ export function validateBlock(block: Block) {
   shape(fields, schema)
   for (const [field, value] of Object.entries(fields)) {
     if (field === 'Findings') check(!value, 'Findings must contain item blocks')
-    else check(value, 'Empty ' + field)
+    else if (field === 'Feedback') {
+      check(
+        items.length ? !value : name === 'Test Ready' && value === 'none',
+        'Expected feedback decisions or none'
+      )
+    } else check(value, 'Empty ' + field)
   }
   const itemType = itemsByType[name]
-  if (itemType) {
+  if (name === 'Test Ready') {
+    check(fields.Impact !== 'none', 'Missing test impact analysis')
+    check(
+      /^(Red|Green): \S/.test(fields.Evidence ?? ''),
+      'Expected Red or Green execution evidence'
+    )
+  }
+  if (itemType && !(name === 'Test Ready' && fields.Feedback === 'none' && !items.length)) {
     check(
       items.length > 0 && new Set(items.map((item) => item.id)).size === items.length,
       'Expected distinct findings or questions'
@@ -244,13 +268,26 @@ export function validateBlock(block: Block) {
       check(Object.values(child).every(Boolean), 'Empty field of ' + id)
       if (child.Spec)
         check(specPath.test(child.Spec) && child.Spec === specOf(block), 'Question spec mismatch')
+      if (name === 'Test Feedback')
+        check(
+          child.File && isTestFile('api', child.File),
+          'Feedback requires a test or test support path'
+        )
+      if (child.Decision)
+        check(
+          child.Decision === 'keep' ||
+            child.Decision === (name === 'Test Ready' ? 'corrected' : 'correct'),
+          'Invalid feedback decision'
+        )
       if (child.Owner) {
         check(['api-tdd', 'api-dev'].includes(child.Owner), 'Unknown finding owner')
         const location = child.File?.match(/^(.+):([1-9]\d*)$/)
         check(
-          location?.[1] && targetPath.test(location[1]) && safePath(location[1]),
+          location?.[1] && isOwnedPath('api', location[1]),
           'CR requires a source file and line'
         )
+        if (isTestFile('api', location[1]))
+          check(child.Owner === 'api-tdd', 'Only TDD can correct tests')
       }
     }
   } else check(items.length === 0, 'Unexpected findings in ' + name)
@@ -258,11 +295,11 @@ export function validateBlock(block: Block) {
     check(specPath.test(fields.Spec), 'Invalid API spec path')
   if (fields.Test)
     check(
-      csv(fields.Test).every((path) => testPath.test(path) && safePath(path)),
-      'Expected public API integration, OpenAPI or data test paths'
+      validTests('api', csv(fields.Test)),
+      'Expected API or RTK test paths with at least one executable suite'
     )
   if (fields.Target && ['Implementation Ready', 'Review Go', 'Review Ko'].includes(name))
-    check(targetPath.test(fields.Target) && safePath(fields.Target), 'Invalid target')
+    check(isOwnedPath('api', fields.Target), 'Invalid target')
   if (fields.Approval)
     check(fields.Approval === 'explicit PM/user go', 'Approval must record explicit PM/user go')
   if (fields.Addresses && fields.Addresses !== 'none')

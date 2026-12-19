@@ -1,4 +1,4 @@
 interface:
   display_name: 'Manager PO'
-  short_description: 'Author manager specs and UI needs.'
+  short_description: "Author Manager specs and propose dependency intents."
   default_prompt: 'Use $manager-po to turn a manager PM intent into a product spec.'

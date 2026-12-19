@@ -1,4 +1,4 @@
-import { apiSlice } from '@powercoach/data/react'
+import { apiSlice } from '@powercoach/data-react/rtk'
 import { configureStore } from '@reduxjs/toolkit'
 
 import { reducer } from '@/core'

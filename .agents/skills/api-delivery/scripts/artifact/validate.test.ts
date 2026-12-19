@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import { type Role } from './blocks.ts'
@@ -8,7 +11,7 @@ import { type Stage, validateEnvelope, validateExchange, validateResult } from '
 const spec = 'apps/api/docs/specifications/v1/coach/roster.md'
 const transverse = 'apps/api/docs/specifications/transverse/react-generation.md'
 const tests =
-  'apps/api/test/integrations/v1/roster.test.ts, packages/data/src/lib/react/api.test.tsx'
+  'apps/api/test/integrations/v1/roster.test.ts, apps/api/src/features/v1/features/coach/features/roster/feature.test.ts'
 const target = 'apps/api/src/features/v1/features/coach'
 const visual = 'PM Visual Assets\n- /tmp/PM example.png'
 const wire = (...blocks: string[]) => blocks.join('\n\n')
@@ -35,7 +38,10 @@ function approved(addresses = 'none') {
   )
 }
 function ready(kind: 'Test' | 'Implementation', addresses = 'none') {
-  const section = kind === 'Test' ? '\n- Contracts: UC-001, EX-001' : '\n- Target: ' + target
+  const section =
+    kind === 'Test'
+      ? '\n- Impact: Mount, HTTP and React change. SQL and shared infrastructure unchanged.\n- Evidence: Red: GET roster returned 404 during pnpm test.\n- Contracts: UC-001, EX-001\n- Feedback: none'
+      : '\n- Target: ' + target
   return (
     kind +
     ' Ready\n- Spec: ' +
@@ -72,6 +78,10 @@ const cr =
   '\n- Pass: correction\n- Findings:\n  - CR-001\n    - Owner: api-dev\n    - File: ' +
   target +
   '/routes.ts:7\n    - Rule: Use the public context.\n    - Observed: A private dependency.\n    - Required correction: Use the public export.'
+const internal = 'apps/api/src/app/buildApp.test.ts'
+const testFinding = cr
+  .replace('Owner: api-dev', 'Owner: api-tdd')
+  .replace(target + '/routes.ts', internal)
 const questions =
   'Spec Questions\n- SQ-001\n  - Spec: ' +
   spec +
@@ -105,12 +115,12 @@ function exchange(
 }
 const sr = revision()
 
-test('walks an initial delivery to QA, including explicit approval and two public tests', () => {
+test('walks an initial delivery to QA, including explicit approval and two suites', () => {
   exchange('api-po', 'intent', [initial], [pq])
   exchange('api-po', 'product-answer', [pq, pmAnswers], [approved(), sr])
   exchange('api-tdd', 'test', [approved(), sr], [ready('Test'), sr])
   exchange('api-dev', 'implementation', [ready('Test'), sr], [ready('Implementation'), sr])
-  exchange('api-review', 'review', [ready('Implementation'), sr], [review(), sr])
+  exchange('api-review', 'review', [ready('Implementation'), ready('Test'), sr], [review(), sr])
   exchange('api-qa', 'qa', [ready('Implementation'), review(), sr], [qa(), sr])
   validateResult(
     'Delivery Result\n- Status: QA Go\n- Spec: ' +
@@ -118,6 +128,28 @@ test('walks an initial delivery to QA, including explicit approval and two publi
       '\n- Roles: api-po, api-tdd, api-dev, api-review, api-qa\n- Request: none\n- Blocker: none',
     { role: 'api-delivery' }
   )
+})
+
+test('pauses API delivery by dependency ID and keeps shared records outside local exchanges', () => {
+  const wait = (status: string, id: string, tail = '') =>
+    validateResult(
+      'Delivery Result\n- Status: ' +
+        status +
+        '\n- Spec: unknown\n- Roles: api-po\n- Request: ' +
+        id +
+        '\n- Blocker: none' +
+        tail,
+      { role: 'api-delivery' }
+    )
+  for (const status of ['Awaiting PM', 'Awaiting Dependency']) {
+    wait(status, 'DEP-001')
+    for (const request of ['none', 'DEP-000', 'DEP-1', 'SR-001', 'DEP-001, DEP-002']) {
+      assert.throws(() => wait(status, request))
+    }
+    assert.throws(() => wait(status, 'DEP-001', '\n' + sr))
+  }
+  assert.throws(() => wait('QA Go', 'DEP-001'))
+  assert.throws(() => exchange('api-po', 'intent', [initial], ['{"kind":"Dependency Intent"}']))
 })
 
 test('requires a complete ordered envelope, matching role/mode and approval stage', () => {
@@ -139,7 +171,13 @@ test('preserves ordered public paths, including the standalone exported OpenAPI 
   validateResult(wire(ready('Test').replace(tests, exporter), sr), { role: 'api-tdd' })
   for (const bad of [
     tests + ', ' + exporter + '/../../x.test.ts',
-    'apps/api/src/app/foo.test.ts',
+    'apps/api/src/app/buildApp.ts',
+    'apps/api/dist/foo.test.ts',
+    'apps/api/test/../src/foo.test.ts',
+    'packages/data/react/node_modules/lib/foo.test.ts',
+    'packages/data/typebox/scripts/generate.test.ts',
+    'packages/db/src/utils/enumValues.test.ts',
+    'packages/data/src/lib/react/generated/endpoints.generated.test.ts',
     tests + ', packages/ui/src/Foo.test.tsx'
   ]) {
     assert.throws(() =>
@@ -161,7 +199,7 @@ test('routes QA Ko through test, implementation, nested review repair and runtim
   const i = ready('Implementation', 'QA-001')
   const fixed = ready('Implementation', 'QA-001, CR-001')
   exchange('api-qa', 'qa', [ready('Implementation'), review(), sr], [failure, sr])
-  exchange('api-tdd', 'test-qa', [failure, sr], [t, sr])
+  exchange('api-tdd', 'test-qa', [failure, ready('Test'), sr], [t, sr])
   exchange('api-dev', 'implementation-qa', [failure, t, sr], [i, sr])
   exchange('api-review', 'review-qa', [failure, i, t, sr], [cr, sr])
   exchange('api-dev', 'implementation-review', [cr, t, sr], [fixed, sr])
@@ -172,7 +210,7 @@ test('routes QA Ko through test, implementation, nested review repair and runtim
     [failure, fixed, review('correction'), sr],
     [qa('correction'), sr]
   )
-  const tddCr = cr.replace('Owner: api-dev', 'Owner: api-tdd')
+  const tddCr = testFinding
   exchange('api-tdd', 'test-review', [tddCr, t, sr], [ready('Test', 'QA-001, CR-001'), sr])
   assert.throws(() =>
     exchange('api-tdd', 'test-review', [cr, t, sr], [ready('Test', 'QA-001, CR-001'), sr])
@@ -182,7 +220,9 @@ test('routes QA Ko through test, implementation, nested review repair and runtim
 test('rejects stale reviews, missing or invented correction IDs, and renumbered unresolved findings', () => {
   const correct = ready('Implementation', 'QA-001')
   for (const id of ['none', 'QA-001, QA-999']) {
-    assert.throws(() => exchange('api-tdd', 'test-qa', [failure, sr], [ready('Test', id), sr]))
+    assert.throws(() =>
+      exchange('api-tdd', 'test-qa', [failure, ready('Test'), sr], [ready('Test', id), sr])
+    )
     assert.throws(() =>
       exchange(
         'api-dev',
@@ -355,7 +395,7 @@ test('preserves the prior correction of an untouched linked spec on a subsequent
   const refs = [spec + '#SR-001', transverse + '#SR-001']
   const batch = 'Linked SR Batch\n- Reason: Coupled public export.\n- Tickets: ' + refs.join(', ')
   const other = (text: string) => text.replaceAll(spec, transverse)
-  const fix = cr.replace('Owner: api-dev', 'Owner: api-tdd')
+  const fix = testFinding
   const first = [other(fix), ready('Test'), other(ready('Test')), batch, sr, revision(transverse)]
   exchange(
     'api-tdd',
@@ -383,4 +423,580 @@ test('preserves the prior correction of an untouched linked spec on a subsequent
       refs
     )
   )
+})
+
+const feedback = [
+  'Test Feedback',
+  '- Spec: ' + spec,
+  '- Findings:',
+  '  - TF-001',
+  '    - File: ' + internal,
+  '    - Rule: UC-001 requires a mounted route.',
+  '    - Observed: Missing assertion.',
+  '    - Reproduction: Remove the mount and run the test.',
+  '    - Required correction: Assert the versioned mount.'
+].join('\n')
+const response = (decision: string, ids = 'none') =>
+  ready('Test', ids).replace(
+    '- Feedback: none',
+    '- Feedback:\n  - TF-001\n    - Decision: ' +
+      decision +
+      '\n    - Reason: Verified against UC-001.'
+  )
+const ruling = [
+  'Feedback Ruling',
+  '- Spec: ' + spec,
+  '- Feedback:',
+  '  - TF-001',
+  '    - Decision: correct',
+  '    - Reason: The required mount has no coverage.'
+].join('\n')
+
+test('TDD owns internal tests, test support and public tests, with impact and execution evidence', () => {
+  const paths = [
+    internal,
+    'apps/api/test/fixtures/env.ts',
+    'apps/api/test/utils/app.ts',
+    'apps/api/src/app/repositories/findCoachByEmail.test.ts',
+    'packages/data/react/scripts/rtk/generate.test.ts',
+    'apps/api/test/setup.ts',
+    'apps/api/vitest.config.js',
+    'packages/data/react/src/__snapshots__/a.snap'
+  ]
+  validateResult(wire(ready('Test').replace(tests, paths.join(', ')), sr), { role: 'api-tdd' })
+  for (const bad of [
+    ready('Test').replace(/- Impact: .*\n/, ''),
+    ready('Test').replace(/- Evidence: .*/, '- Evidence: none'),
+    ready('Test').replace(tests, 'apps/api/test/setup.ts')
+  ]) {
+    assert.throws(() => validateResult(wire(bad, sr), { role: 'api-tdd' }))
+  }
+  assert.throws(() =>
+    exchange('api-review', 'review', [ready('Implementation'), sr], [review(), sr])
+  )
+  assert.throws(() =>
+    exchange(
+      'api-review',
+      'review',
+      [ready('Implementation'), ready('Test').replace(tests, internal), sr],
+      [review(), sr]
+    )
+  )
+  assert.throws(() =>
+    validateResult(wire(testFinding.replace('Owner: api-tdd', 'Owner: api-dev'), sr), {
+      role: 'api-review'
+    })
+  )
+})
+
+test('Dev stops for feedback, TDD corrects or explains and Review sees the complete exchange', () => {
+  const t = ready('Test')
+  const i = ready('Implementation')
+  exchange('api-dev', 'implementation', [t, sr], [feedback, sr])
+  for (const choice of ['corrected', 'keep']) {
+    const reply = response(choice)
+    exchange('api-tdd', 'test-feedback', [feedback, t, sr], [reply, sr])
+    exchange('api-dev', 'implementation', [feedback, reply, sr], [i, sr])
+    exchange('api-review', 'review', [feedback, i, reply, sr], [review(), sr])
+    assert.throws(() => exchange('api-dev', 'implementation', [reply, sr], [i, sr]))
+    assert.throws(() => exchange('api-review', 'review', [i, reply, sr], [review(), sr]))
+    assert.throws(() => exchange('api-review', 'review', [feedback, i, t, sr], [review(), sr]))
+  }
+  for (const bad of [
+    t,
+    response('ignore'),
+    response('keep').replace('TF-001', 'TF-002'),
+    response('keep').replace(/    - Reason: .*/, '')
+  ]) {
+    assert.throws(() => exchange('api-tdd', 'test-feedback', [feedback, t, sr], [bad, sr]))
+  }
+  assert.throws(() =>
+    exchange('api-dev', 'implementation', [t, sr], [feedback.replace('TF-001', 'TF-000'), sr])
+  )
+  assert.throws(() =>
+    exchange(
+      'api-dev',
+      'implementation',
+      [t, sr],
+      [feedback.replace(internal, 'apps/api/src/main.ts'), sr]
+    )
+  )
+})
+
+test('a disputed decision gets technical arbitration without granting Review Go', () => {
+  const keep = response('keep')
+  const fixed = response('corrected')
+  exchange('api-review', 'review-feedback', [feedback, keep, sr], [ruling, sr])
+  assert.throws(() =>
+    exchange('api-review', 'review-feedback', [feedback, keep, sr], [review(), sr])
+  )
+  assert.throws(() =>
+    exchange(
+      'api-review',
+      'review-feedback',
+      [feedback, keep, sr],
+      [ruling.replace('TF-001', 'TF-002'), sr]
+    )
+  )
+  exchange('api-tdd', 'test-feedback', [feedback, ruling, keep, sr], [fixed, sr])
+  assert.throws(() =>
+    exchange('api-tdd', 'test-feedback', [feedback, ruling, keep, sr], [keep, sr])
+  )
+  exchange(
+    'api-dev',
+    'implementation',
+    [feedback, ruling, fixed, sr],
+    [ready('Implementation'), sr]
+  )
+  exchange(
+    'api-review',
+    'review',
+    [feedback, ruling, ready('Implementation'), fixed, sr],
+    [review(), sr]
+  )
+})
+
+test('feedback preserves nested QA, SQ and review state and supports a projected linked request', () => {
+  const ids = 'QA-001, SQ-003, CR-001'
+  const t = ready('Test', ids)
+  const reply = response('keep', ids)
+  const i = ready('Implementation', ids)
+  exchange('api-dev', 'implementation-review', [testFinding, t, sr], [feedback, sr])
+  exchange('api-tdd', 'test-feedback', [feedback, t, sr], [reply, sr])
+  assert.throws(() =>
+    exchange('api-tdd', 'test-feedback', [feedback, t, sr], [response('keep'), sr])
+  )
+  exchange('api-dev', 'implementation-review', [testFinding, feedback, reply, sr], [i, sr])
+  exchange(
+    'api-review',
+    'review-correction',
+    [testFinding, feedback, i, reply, sr],
+    [review('correction'), sr]
+  )
+  exchange(
+    'api-qa',
+    'qa-correction',
+    [failure, i, review('correction'), sr],
+    [qa('correction'), sr]
+  )
+  const refs = [spec + '#SR-001', transverse + '#SR-001']
+  const batch = 'Linked SR Batch\n- Reason: Coupled tests.\n- Tickets: ' + refs.join(', ')
+  const other = ready('Test').replaceAll(spec, transverse)
+  const tail = [batch, sr, revision(transverse)]
+  exchange('api-dev', 'implementation', [t, other, ...tail], [feedback, sr], refs)
+  exchange(
+    'api-tdd',
+    'test-feedback',
+    [feedback, t, other, ...tail],
+    [reply, sr, other, revision(transverse)],
+    refs
+  )
+  assert.throws(() =>
+    exchange(
+      'api-tdd',
+      'test-feedback',
+      [feedback, t, other, ...tail],
+      [reply, sr, other.replace(tests, internal), revision(transverse)],
+      refs
+    )
+  )
+})
+
+test('Delivery checks all test files, including untracked files, on every Dev return', (context) => {
+  const root = mkdtempSync(join(tmpdir(), 'test-integrity-'))
+  context.after(() => rmSync(root, { recursive: true, force: true }))
+  const cli = new URL('./validate.ts', import.meta.url).pathname
+  const snapshot = join(root, 'baseline.json')
+  const wrap = (input: string, ...args: string[]) =>
+    spawnSync(process.execPath, [cli, '--role', 'api-dev', '--stage', 'implementation', ...args], {
+      cwd: root,
+      input,
+      encoding: 'utf8'
+    })
+  const envelope = wire(bindings['api-dev'], ready('Test'), sr)
+  const result = envelope + '\nBEGIN ROLE RESULT\n' + wire(ready('Implementation'), sr)
+  const blocked =
+    envelope +
+    '\nBEGIN ROLE RESULT\nBlocked\n- Role: api-dev\n- Target: app\n- Reason: Docker\n- Resume with: Docker'
+  const interruption = envelope + '\nBEGIN ROLE RESULT\n' + wire(feedback, sr)
+  for (const folder of [
+    'apps/api/src/app',
+    'apps/api/test/fixtures',
+    'packages/data/react/src',
+    'packages/data/typebox/src',
+    'packages/config/dist/vitest',
+    'packages/util-test/dist',
+    'packages/util-fixture/src'
+  ])
+    mkdirSync(join(root, folder), { recursive: true })
+  const file = join(root, internal)
+  writeFileSync(file, 'original')
+  const capture = () => wrap(envelope, '--envelope', '--snapshot', snapshot)
+  const verify = (text = result) => wrap(text, '--exchange', '--snapshot', snapshot)
+  assert.notEqual(wrap(envelope, '--envelope').status, 0)
+  assert.notEqual(wrap(result, '--exchange').status, 0)
+  assert.equal(capture().status, 0)
+  assert.notEqual(capture().status, 0)
+  writeFileSync(join(root, 'apps/api/src/main.ts'), 'implementation')
+  assert.equal(verify().status, 0)
+  assert.equal(verify(interruption).status, 0)
+  assert.notEqual(verify(result.replace('Red: GET', 'Green: GET')).status, 0)
+  writeFileSync(file, 'changed')
+  for (const text of [result, blocked, interruption])
+    assert.match(verify(text).stderr, /buildApp.test.ts/)
+  renameSync(file, file + '.bak')
+  assert.notEqual(verify().status, 0)
+  writeFileSync(file, 'original')
+  for (const path of [
+    'apps/api/test/fixtures/seed.ts',
+    'packages/data/react/src/new.test.tsx',
+    'packages/data/typebox/src/new.test.ts',
+    'packages/data/react/vitest.config.js',
+    'packages/data/typebox/vitest.config.js',
+    'apps/api/src/app/thing.spec.ts',
+    'packages/config/dist/vitest/index.js',
+    'packages/util-test/dist/index.js',
+    'packages/util-fixture/src/shared.ts',
+    'apps/api/tsconfig.test.json'
+  ]) {
+    const added = join(root, path)
+    writeFileSync(added, 'unexpected')
+    assert.notEqual(verify().status, 0)
+    rmSync(added)
+  }
+  assert.equal(verify().status, 0)
+})
+
+test('one decision per TF, no invented history and a refusal leaves the contract unchanged', () => {
+  const request = [feedback, ready('Test'), sr]
+  const second = feedback
+    .slice(feedback.indexOf('  - TF-001'))
+    .replace('TF-001', 'TF-002')
+    .replace(internal, 'apps/api/test/utils/app.ts')
+  const multiple = feedback + '\n' + second
+  const answer = response('keep').replace(
+    '- Addresses:',
+    '  - TF-002\n    - Decision: corrected\n    - Reason: Restored fixture.\n- Addresses:'
+  )
+  exchange('api-tdd', 'test-feedback', [multiple, ready('Test'), sr], [answer, sr])
+  assert.throws(() =>
+    exchange('api-tdd', 'test-feedback', [multiple, ready('Test'), sr], [response('keep'), sr])
+  )
+  assert.throws(() =>
+    exchange('api-tdd', 'test-feedback', request, [response('keep').replace(tests, internal), sr])
+  )
+  assert.throws(() => exchange('api-tdd', 'test', [approved(), sr], [response('keep'), sr]))
+  assert.throws(() =>
+    exchange(
+      'api-dev',
+      'implementation',
+      [feedback, response('keep'), sr],
+      [feedback.replace('TF-001', 'TF-002'), sr]
+    )
+  )
+  assert.throws(() =>
+    exchange(
+      'api-dev',
+      'implementation',
+      [feedback, response('keep'), sr],
+      [feedback.replace(internal, 'apps/api/src/main.test.ts'), sr]
+    )
+  )
+  assert.throws(() =>
+    exchange('api-review', 'review-feedback', [feedback, ready('Test'), sr], [ruling, sr])
+  )
+  const upheld = ruling.replace('Decision: correct', 'Decision: keep')
+  exchange('api-review', 'review-feedback', [feedback, response('keep'), sr], [upheld, sr])
+  exchange(
+    'api-dev',
+    'implementation',
+    [feedback, upheld, response('keep'), sr],
+    [ready('Implementation'), sr]
+  )
+})
+
+test('QA and source repairs retain the earlier TDD decision and accepted SQs', () => {
+  const first = response('keep', 'SQ-001')
+  const corrected = response('keep', 'SQ-001, QA-001')
+  exchange('api-tdd', 'test-qa', [failure, feedback, first, sr], [corrected, sr])
+  assert.throws(() =>
+    exchange(
+      'api-tdd',
+      'test-qa',
+      [failure, feedback, first, sr],
+      [ready('Test', 'SQ-001, QA-001'), sr]
+    )
+  )
+  exchange(
+    'api-dev',
+    'implementation-qa',
+    [failure, feedback, corrected, sr],
+    [ready('Implementation', 'SQ-001, QA-001'), sr]
+  )
+  exchange(
+    'api-review',
+    'review-qa',
+    [failure, feedback, ready('Implementation', 'SQ-001, QA-001'), corrected, sr],
+    [testFinding, sr]
+  )
+  exchange(
+    'api-tdd',
+    'test-review',
+    [testFinding, feedback, corrected, sr],
+    [response('keep', 'SQ-001, QA-001, CR-001'), sr]
+  )
+  assert.throws(() =>
+    exchange(
+      'api-tdd',
+      'test-review',
+      [testFinding, feedback, corrected, sr],
+      [response('corrected', 'SQ-001, QA-001, CR-001'), sr]
+    )
+  )
+})
+
+test('linked implementation may not omit a retained suite outside the owner projection', () => {
+  const refs = [spec + '#SR-001', transverse + '#SR-001']
+  const batch = 'Linked SR Batch\n- Reason: Coupled tests.\n- Tickets: ' + refs.join(', ')
+  const other = (text: string) => text.replaceAll(spec, transverse)
+  const request = [cr, ready('Test'), other(ready('Test')), batch, sr, revision(transverse)]
+  const first = ready('Implementation', 'CR-001')
+  exchange(
+    'api-dev',
+    'implementation-review',
+    request,
+    [first, sr, other(ready('Implementation')), revision(transverse)],
+    refs
+  )
+  assert.throws(() =>
+    exchange(
+      'api-dev',
+      'implementation-review',
+      request,
+      [first, sr, other(ready('Implementation').replace(tests, internal)), revision(transverse)],
+      refs
+    )
+  )
+})
+
+test('all implementation passes and all returns enforce the same snapshot policy', (context) => {
+  const root = mkdtempSync(join(tmpdir(), 'nested-snapshot-'))
+  context.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(join(root, 'apps/api'), { recursive: true })
+  const manifests = ['packages/data/react/package.json', 'packages/data/typebox/package.json']
+  for (const path of manifests) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), JSON.stringify({ scripts: { test: 'vitest' } }))
+  }
+  const cli = new URL('./validate.ts', import.meta.url).pathname
+  const run = (stage: string, arg: string, input: string) =>
+    spawnSync(
+      process.execPath,
+      [cli, '--role', 'api-dev', '--stage', stage, arg, '--snapshot', join(root, stage)],
+      { cwd: root, input, encoding: 'utf8' }
+    )
+  for (const [stage, finding, tests] of [
+    ['implementation-review', cr, ready('Test')],
+    ['implementation-qa', failure, ready('Test', 'QA-001')]
+  ] as const) {
+    const envelope = wire(bindings['api-dev'], finding, tests, sr)
+    const result = envelope + '\nBEGIN ROLE RESULT\n' + wire(feedback, sr)
+    assert.equal(run(stage, '--envelope', envelope).status, 0)
+    for (const path of manifests) {
+      const manifest = join(root, path)
+      const scripts = { test: 'vitest', build: 'tsdown' }
+      writeFileSync(manifest, JSON.stringify({ scripts }))
+      assert.equal(run(stage, '--exchange', result).status, 0)
+      for (const command of ['test', 'coverage']) {
+        writeFileSync(manifest, JSON.stringify({ scripts: { ...scripts, [command]: 'true' } }))
+        assert.ok(run(stage, '--exchange', result).stderr.includes(path), path)
+      }
+      writeFileSync(manifest, JSON.stringify({ scripts }))
+    }
+  }
+})
+
+const genericSuites = [
+  'apps/api/scripts/openapi/generate.test.ts',
+  'packages/data/react/scripts/rtk/generate.test.ts',
+  'packages/data/react/src/lib/rtk/api/apiSlice.test.ts',
+  'packages/data/react/src/lib/rtk/hooks/usePendingQuery.test.tsx',
+  'packages/data/react/src/lib/rtk/generated/endpoints.generated.test.ts',
+  'packages/data/react/src/lib/rtk/generated/usePendingQuery.generated.test.ts',
+  'packages/data/typebox/scripts/generate.test.ts',
+  'packages/data/typebox/src/lib/models.generated.test.ts'
+] as const
+
+function tddFixture(context: import('node:test').TestContext) {
+  const root = mkdtempSync(join(tmpdir(), 'tdd-integrity-'))
+  context.after(() => rmSync(root, { recursive: true, force: true }))
+  function write(path: string, value: string) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), value)
+  }
+  for (const file of genericSuites) write(file, 'original')
+  const cli = new URL('./validate.ts', import.meta.url).pathname
+  function pass(stage: Stage, request: string[], extra: string[] = []) {
+    const envelope = wire(bindings['api-tdd'], ...request)
+    const run = (input: string, ...args: string[]) =>
+      spawnSync(process.execPath, [cli, '--role', 'api-tdd', '--stage', stage, ...extra, ...args], {
+        cwd: root,
+        input,
+        encoding: 'utf8'
+      })
+    const snapshot = ['--snapshot', join(root, stage + '.json')]
+    return {
+      start: (...flags: string[]) => run(envelope, '--envelope', ...snapshot, ...flags),
+      finish: (...result: string[]) =>
+        run(envelope + '\nBEGIN ROLE RESULT\n' + wire(...result), '--exchange', ...snapshot),
+      withoutSnapshot: () => run(envelope, '--envelope')
+    }
+  }
+  return { root, write, pass }
+}
+
+test('TDD may change business suites but cannot edit, move, remove or add generic suites', (t) => {
+  const { root, write, pass } = tddFixture(t)
+  const request = pass('test', [approved(), sr])
+  const finish = () => request.finish(ready('Test'), sr)
+  assert.match(request.withoutSnapshot().stderr, /--snapshot/)
+  assert.equal(request.start().status, 0)
+  assert.notEqual(request.start().status, 0)
+  write(internal, 'new assembly test')
+  write('apps/api/test/integrations/v2/sample.test.ts', 'new HTTP test')
+  assert.equal(finish().status, 0)
+  for (const file of genericSuites) {
+    write(file, 'business case')
+    assert.ok(finish().stderr.includes(file), file)
+    write(file, 'original')
+  }
+  const file = join(root, genericSuites[0])
+  renameSync(file, file + '.old')
+  assert.match(finish().stderr, /Test integrity violation/)
+  renameSync(file + '.old', file)
+  for (const added of [
+    'packages/data/react/scripts/rtk/extra.test.ts',
+    'packages/data/react/src/lib/rtk/extra.test.tsx',
+    'packages/data/react/src/lib/rtk/extra suite.test.ts',
+    'packages/data/typebox/scripts/extra.test.ts',
+    'packages/data/typebox/src/lib/extra.test.ts',
+    'apps/api/scripts/openapi/extra.test.ts',
+    'packages/data/react/src/lib/rtk/generated/extra.generated.test.ts'
+  ]) {
+    write(added, 'new inventory')
+    assert.ok(finish().stderr.includes(added))
+    rmSync(join(root, added))
+  }
+  assert.equal(finish().status, 0)
+  assert.notEqual(
+    pass('test', [approved(), sr.replace('filter.', 'filter change.')]).finish(
+      ready('Test'),
+      sr.replace('filter.', 'filter change.')
+    ).status,
+    0
+  )
+})
+
+test('TDD corrections and blocked returns check the same protected scope', (t) => {
+  const { write, pass } = tddFixture(t)
+  for (const [stage, finding, result] of [
+    ['test-review', testFinding, ready('Test', 'CR-001')],
+    ['test-qa', failure, ready('Test', 'QA-001')],
+    ['test-feedback', feedback, response('corrected')]
+  ] as const) {
+    const request = pass(stage, [finding, ready('Test'), sr])
+    assert.equal(request.start().status, 0)
+    assert.equal(request.finish(result, sr).status, 0)
+    write(genericSuites[1], 'changed')
+    assert.match(request.finish(result, sr).stderr, /Test integrity violation/)
+    const blocked =
+      'Blocked\n- Role: api-tdd\n- Target: app\n- Reason: Docker\n- Resume with: Docker'
+    assert.match(request.finish(blocked).stderr, /Test integrity violation/)
+    write(genericSuites[1], 'original')
+  }
+})
+
+test('a linked transverse approval only permits named suites reported by that member', (t) => {
+  const { pass, write } = tddFixture(t)
+  const file = genericSuites[4]
+  const business = spec + '#SR-001'
+  const shared = transverse + '#SR-001'
+  const refs = business + ', ' + shared
+  const batch = 'Linked SR Batch\n- Reason: Coupled tests.\n- Tickets: ' + refs
+  const request = pass(
+    'test',
+    [approved(), approved().replace(spec, transverse), batch, sr, revision(transverse)],
+    ['--tickets', refs]
+  )
+  const start = (ref: string) => request.start('--allow-generic', ref + '=' + file)
+  assert.notEqual(start(business).status, 0)
+  assert.notEqual(start(transverse + '#SR-002').status, 0)
+  assert.equal(start(shared).status, 0)
+  const businessResult = ready('Test')
+  const sharedResult = businessResult.replace(spec, transverse)
+  const finish = () =>
+    request.finish(businessResult, sr, sharedResult.replace(tests, file), revision(transverse))
+  write(file, 'approved generic assertion')
+  assert.equal(finish().status, 0)
+  assert.notEqual(
+    request.finish(businessResult.replace(tests, file), sr, sharedResult, revision(transverse))
+      .status,
+    0
+  )
+  write(genericSuites[5], 'outside approval')
+  assert.match(finish().stderr, /Test integrity violation/)
+})
+
+test('API grants, implementation targets and review findings cannot claim DB work', (t) => {
+  const { pass } = tddFixture(t)
+  const request = pass('test', [approved().replace(spec, transverse), revision(transverse)])
+  for (const path of [
+    'packages/data/typebox/scripts/generate.test.ts',
+    'packages/db/src/generate.test.ts'
+  ]) {
+    assert.notEqual(request.start('--allow-generic', transverse + '#SR-001=' + path).status, 0)
+    assert.throws(() =>
+      validateResult(wire(ready('Implementation').replace(target, path), sr), { role: 'api-dev' })
+    )
+    assert.throws(() =>
+      validateResult(wire(testFinding.replace(internal, path), sr), { role: 'api-review' })
+    )
+    assert.throws(() =>
+      validateResult(wire(feedback.replace(internal, path), sr), { role: 'api-dev' })
+    )
+  }
+})
+
+test('a transverse ticket alone grants no protected edits', (t) => {
+  const { pass, write } = tddFixture(t)
+  const ticket = revision(transverse)
+  const request = pass('test', [approved().replace(spec, transverse), ticket])
+  assert.equal(request.start().status, 0)
+  write(genericSuites[1], 'unapproved')
+  assert.match(
+    request.finish(ready('Test').replace(spec, transverse), ticket).stderr,
+    /Test integrity violation/
+  )
+})
+
+test('a linked correction cannot authorize an edit for an unaffected transverse ticket', (t) => {
+  const { pass } = tddFixture(t)
+  const shared = transverse + '#SR-001'
+  const refs = spec + '#SR-001, ' + shared
+  const batch = 'Linked SR Batch\n- Reason: Coupled tests.\n- Tickets: ' + refs
+  const request = pass(
+    'test-review',
+    [
+      testFinding,
+      ready('Test'),
+      ready('Test').replace(spec, transverse),
+      batch,
+      sr,
+      revision(transverse)
+    ],
+    ['--tickets', refs]
+  )
+  const grant = shared + '=' + genericSuites[1]
+  assert.notEqual(request.start('--allow-generic', grant).status, 0)
+  assert.equal(request.start().status, 0)
 })

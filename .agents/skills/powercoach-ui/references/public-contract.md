@@ -29,4 +29,4 @@ Do not use these as consumer contract:
 
 When the capability exists, identify the public import/export and the public spec or example that proves it.
 
-When the capability is missing or undocumented, say so plainly. Do not suggest a manager workaround. The manager loop will produce `Design System Intent Required` when the missing UI capability blocks product work.
+When the capability is missing or undocumented, say so plainly. Do not suggest a manager workaround. If this blocks Manager, `manager-po` proposes a [Dependency Intent](../../shared/dependencies.md) for `design-system` through Manager Delivery.

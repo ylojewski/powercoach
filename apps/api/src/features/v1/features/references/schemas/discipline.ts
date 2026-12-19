@@ -1,10 +1,9 @@
+import { selectSchemas } from '@powercoach/data-typebox'
 import { Type, type Static } from '@sinclair/typebox'
-
-import { referenceEntityProperties } from './referenceEntityProperties'
 
 export const DISCIPLINE_SCHEMA_ID = 'Discipline' as const
 
-export const disciplineSchema = Type.Object(referenceEntityProperties, {
+export const disciplineSchema = Type.Object(selectSchemas.disciplines.properties, {
   $id: DISCIPLINE_SCHEMA_ID,
   additionalProperties: false
 })

@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "futureFlags": { "watchUsingTaskInputs": true },
   "globalDependencies": [
     ".nvmrc",
     "packages/config/dist/cli.js",
@@ -14,28 +15,75 @@
       "dependsOn": ["@powercoach/db#dev"],
       "persistent": true
     },
-    "@powercoach/data#build": {
+    "@powercoach/api#dev:server": {
+      "cache": false,
+      "dependsOn": ["@powercoach/db#dev", "openapi:generate"],
+      "inputs": ["src/**", "!src/**/*.test.ts", "tsconfig.src.json"],
+      "interruptible": true,
+      "persistent": true
+    },
+    "@powercoach/api#openapi:generate": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "scripts/openapi/**", "!**/*.test.ts", "tsconfig.src.json"],
+      "outputs": ["dist/openapi.json"]
+    },
+    "@powercoach/data-react#build": {
       "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "pnpm-lock.yaml",
         "tsconfig.json",
         "tsconfig.*.json",
-        "tsdown.react.config.mts",
+        "tsdown.config.mts",
         "!dist/**",
-        "!src/lib/react/**/*.generated.ts"
+        "!src/lib/rtk/generated/*.generated.ts"
       ],
-      "outputs": ["dist/react/**", "src/lib/react/**/*.generated.ts"]
+      "outputs": ["dist/**", "src/lib/rtk/generated/*.generated.ts"]
+    },
+    "@powercoach/data-react#dev": {
+      "inputs": [
+        "$TURBO_ROOT$/apps/api/dist/openapi.json",
+        "scripts/rtk/**",
+        "src/**",
+        "!**/*.test.*",
+        "!src/lib/rtk/generated/*.generated.ts",
+        "tsconfig.src.json",
+        "tsdown.config.mts"
+      ],
+      "outputs": ["dist/**", "src/lib/rtk/generated/*.generated.ts"]
+    },
+    "@powercoach/data-typebox#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "scripts/**",
+        "src/**",
+        "!**/*.test.ts",
+        "!src/lib/models.generated.ts",
+        "tsconfig.src.json",
+        "tsdown.config.mts"
+      ],
+      "outputs": ["dist/**", "src/lib/models.generated.ts"]
+    },
+    "@powercoach/db#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**/*.ts",
+        "!src/**/*.test.ts",
+        "!src/lib/seeds/**",
+        "tsconfig.src.json",
+        "tsdown.config.mts"
+      ],
+      "outputs": ["dist/**"]
     },
     "@powercoach/db#dev": {
       "cache": false,
+      "inputs": ["docker-compose.dev.yml"],
       "persistent": false
     },
     "@powercoach/manager#dev": {
       "cache": false,
-      "dependsOn": ["@powercoach/db#dev"],
-      "persistent": true,
-      "with": ["@powercoach/api#dev"]
+      "dependsOn": ["@powercoach/data-react#dev", "@powercoach/db#dev"],
+      "persistent": true
     },
     "@powercoach/manager#test": {
       "inputs": [
@@ -45,7 +93,7 @@
         "tsconfig.*.json",
         "vitest.config.*",
         "$TURBO_ROOT$/packages/config/dist/vitest/index.js",
-        "$TURBO_ROOT$/packages/data/dist/react/**",
+        "$TURBO_ROOT$/packages/data/react/dist/**",
         "!coverage/**"
       ],
       "outputs": ["coverage/**"]
@@ -56,7 +104,7 @@
         "pnpm-lock.yaml",
         "tsconfig.json",
         "tsconfig.*.json",
-        "$TURBO_ROOT$/packages/data/dist/react/**"
+        "$TURBO_ROOT$/packages/data/react/dist/**"
       ],
       "outputs": []
     },

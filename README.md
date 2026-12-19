@@ -18,7 +18,8 @@ This repository is managed with [Turborepo](https://turbo.build/). The root pack
 ### Shared packages
 
 - [`@powercoach/config`](./packages/config) – Centralized Oxlint, Oxfmt, package manifest formatting, tsconfig, Vite, Vitest, Drizzle, commitlint, and tsdown configuration.
-- [`@powercoach/data`](./packages/data) – RTK Query client generated from the API OpenAPI contract and exposed through `@powercoach/data/react`.
+- [`@powercoach/data-typebox`](./packages/data/typebox) – TypeBox select, insert and update schemas generated from the Drizzle tables in `@powercoach/db`.
+- [`@powercoach/data-react`](./packages/data/react) – RTK Query client generated from the API OpenAPI contract and exposed through `@powercoach/data-react/rtk`.
 - [`@powercoach/db`](./packages/db) – Drizzle ORM schema, migrations, seeds, and typed Postgres client utilities.
 - [`@powercoach/util-env`](./packages/util-env) – Zod-powered environment loader with dotenv support and caching helpers.
 - [`@powercoach/util-test`](./packages/util-test) – Vitest utilities for spying on console output, stubbing environment variables, and validating Zod schemas.
@@ -32,14 +33,17 @@ This repository is managed with [Turborepo](https://turbo.build/). The root pack
    npm install --global pnpm@10.20.0
    pnpm install --frozen-lockfile
    ```
-2. Start development tasks with Turbo:
+2. Start development with Turbo. It generates OpenAPI before building the RTK Query client and starting the manager.
    ```sh
    pnpm dev
    ```
 
+Turbo restarts the API after its dependencies and OpenAPI document are up to date. The RTK Query client rebuilds when that document or the client sources change. Running `pnpm dev` inside `apps/api` still uses `tsx watch` for standalone development.
+
 Other helpful commands:
 
 - `pnpm build` – run the build pipeline for all packages.
+- `pnpm data:sync` – refresh the TypeBox schemas, OpenAPI document, and RTK Query client.
 - `pnpm lint` – run lint tasks.
 - `pnpm test` – run tests.
 - `pnpm pre-commit` – run the full formatting, linting, typing, testing, and build chain expected before commits.

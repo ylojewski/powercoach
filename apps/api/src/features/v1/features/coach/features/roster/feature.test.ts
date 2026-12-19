@@ -36,6 +36,21 @@ describe('rosterFeature', () => {
     await dummyApp.close()
   })
 
+  it('excludes private fields and preserves the email format in the public schemas', () => {
+    for (const { properties } of [athleteSchema, coachSchema]) {
+      expect(properties).not.toHaveProperty('password')
+      expect(properties.email.format).toBe('email')
+    }
+    expect(athleteSchema.properties).not.toHaveProperty('coachId')
+  })
+
+  it('describes all roster IDs as signed 32-bit integers', () => {
+    const int32 = { maximum: 2147483647, minimum: -2147483648, type: 'integer' }
+    expect(athleteSchema.properties).toMatchObject({ id: int32, organizationId: int32 })
+    expect(coachSchema.properties.id).toMatchObject(int32)
+    expect(organizationSchema.properties.id).toMatchObject(int32)
+  })
+
   it('registers the roster schemas and GET /roster route wiring', () => {
     expect(onRoute).toHaveBeenCalledWith(
       expect.objectContaining({

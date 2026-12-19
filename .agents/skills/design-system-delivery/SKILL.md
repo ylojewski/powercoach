@@ -12,6 +12,7 @@ Read:
 1. `docs/glossary.md`
 2. [../shared/powercoach-ui-contract.md](../shared/powercoach-ui-contract.md)
 3. [references/orchestration.md](references/orchestration.md)
+4. [Shared delivery](../shared/delivery.md) and, for dependencies, [shared dependency protocol](../shared/dependencies.md)
 
 Maintain one dedicated subagent per role and reuse it for corrections. Keep `ds-po` and `ds-qa` independent. Start implementation, review, and QA without authoring or technical-advice conversation.
 
@@ -24,7 +25,7 @@ asks to send, add, or pass a bounded artifact to a named role, route or queue it
 verbatim for that role only. Do not summarize it, adopt it as Delivery intent,
 or anticipate the artifact that the destination role may produce.
 
-Validate every role result against the allowed type and required fields in the
+Validate every local role result against the allowed type and required fields in the
 orchestration policy. Use
 `scripts/validate-artifact.mjs --role <role>` with the returned artifact on
 stdin; do not write a validation file. The validator accepts one artifact or an
@@ -38,6 +39,10 @@ ticket references. Use `SR-###,SR-###` only when every active raw ID is unique;
 use `<spec-path>#SR-###` for every ticket whenever any raw ID repeats.
 
 Do not create Codex threads or perform Chrome inspection directly.
+
+## Dependencies
+
+Follow the [dependency envelopes](references/orchestration.md#dependencies) for scope `design-system`. Validate a standalone `ds-po` dependency proposal separately. Ask the PM to approve, reformulate or refuse it. After approval, route it automatically and keep the affected delivery suspended through provider QA and verification of the delivered capability. Incoming requests require their own UI spec decision and the usual independent rendered QA.
 
 ## Communication
 
@@ -76,13 +81,11 @@ progress update during a long wait, report only the active waiting role.
 
 ```text
 Delivery Result
-- Status: Awaiting PM | QA Go | Blocked
+- Status: Awaiting PM | Awaiting Dependency | QA Go | Blocked
 - Spec: <path, comma-separated paths, or unknown>
 - Roles: <dedicated roles used>
-- Request: <none, Product Questions, Spec Questions, or PM Intent boundary>
+- Request: <none, Product Questions, Spec Questions, dependency ID, or PM Intent boundary>
 - Blocker: <none or shared Blocked artifact>
 ```
 
-For `Awaiting PM`, include the complete question artifact immediately after
-`Delivery Result`. Otherwise do not repeat successful intermediate artifacts
-unless the PM/user asks.
+For `Awaiting PM`, include the complete question or dependency proposal and decision requested. Use `Awaiting Dependency` for a suspended requester when reporting its status. Surface any pending supplier question to the PM. Otherwise do not repeat successful intermediate artifacts unless the PM/user asks.

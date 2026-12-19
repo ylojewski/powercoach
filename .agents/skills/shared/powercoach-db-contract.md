@@ -1,0 +1,28 @@
+# Powercoach DB contract
+
+Use the [project glossary](../../../docs/glossary.md), [domain glossary](../../../docs/domain-glossary.md), [shared delivery rules](delivery.md) and [dependency protocol](dependencies.md). Apply the access limits of the current role to every reference. The [DB stack](../db-stack/SKILL.md) locates current evidence. The [DB handoffs](../db-delivery/references/artifacts.md) define local inputs and outputs.
+
+## Authority and ownership
+
+- Yann owns product intent and specification decisions unless he explicitly delegates. A DB specification describes allowed and rejected states, persistent relationships and what must survive change. A shared definition belongs in the domain glossary with its own approval. Product decisions about ambiguous rows, retention or migration outcomes go to the PM. Feasibility and storage design are technical questions.
+- DB owns `packages/db` (Drizzle, PostgreSQL, migrations, seeds and package exports) and `packages/data/typebox` (generation and published DB models). A generated insert/update model describes data shape. API owns authorization, projections, write policies, repository queries, HTTP, OpenAPI and `packages/data/react`. Manager and Design System own their respective consumers and UI contracts. Report downstream impact and route required work through the owning suite.
+- `db-tdd` alone owns test changes across both DB packages, including support, fixtures, snapshots, discovery and coverage controls. `db-dev` owns production sources and generated outputs. Preserve other owners’ changes and package boundaries. Shared configuration and fixture libraries can affect multiple owners. Coordinate before changing them.
+- Use DB-specific tests for a named invariant. Keep the two generic contracts (`packages/data/typebox/scripts/generate.test.ts` and `packages/data/typebox/src/lib/models.generated.test.ts`) independent of any one domain. Protect new generator and generated-model suites too. A change to generic behavior needs explicit transverse scope and a file-specific TDD grant. Cite unchanged coverage for an ordinary domain change. Keep domain probes outside the generic paths, e.g. under `packages/db/test` or `packages/data/typebox/test`.
+
+## Contract boundaries
+
+Use [approved specifications](../db-specifications/references/authoring.md) for intent and expected outcomes. Compare the candidate with its real baseline. Pre-existing behavior and migration history are evidence for a question, never implicit approval to redefine an invariant. Preserve the stable identity of an existing row across migrations unless the approved contract says otherwise.
+
+| Surface | Evidence |
+|---|---|
+| An invariant spans records | Write valid and invalid states to isolated, migrated PostgreSQL. Read back the original and dependent rows after each attempt. A field schema cannot settle a foreign key or uniqueness claim. |
+| A migration preserves data | Exercise a fresh install and upgrade a representative populated baseline. Compare identifiers, relationships, values, loss and counts against the approved mapping. |
+| A seed establishes a state | Run the actual seed entry point on a disposable migrated database. Verify the resulting rows and links by stable keys. |
+| A field is nullable, optional, bounded or enumerated | Compare DB behavior, a real Drizzle read/write or inferred type where relevant, and all affected compiled TypeBox maps. |
+| A consumer contract changes | Build in dependency order. Inspect the resulting package, wire and client diffs with their owners. API QA owns HTTP and RTK guarantees. |
+
+## Isolation and verification
+
+Use a disposable PostgreSQL instance and a unique database with an explicitly supplied `DATABASE_URL` for all mutable checks. Verify the target before each run. Keep credentials and real personal data out of fixtures and evidence. Close clients and clean up only resources created for the probe. Never run `db:drop`, `db:reset` or `db:down` against an existing development or shared environment. A local command can inherit a live connection string. A missing test database is a concrete blocker for required database evidence.
+
+For each affected package run its format, lint, typecheck, test and build scripts with the repository toolchain. Build dependencies first when checking compiled exports. Preserve the 100% measured coverage gates. DB excludes schema and seed directories from measurement, TypeBox excludes generated sources, and the shared config excludes barrels. Exercise contracts directly even when excluded. Keep test modules outside Drizzle Kit’s schema directory. For generated changes, rerun builds from the same candidate and compare the actual versioned outputs, including new files. Review and QA work in disposable copies that include the uncommitted candidate when a check writes files.

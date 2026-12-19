@@ -9,6 +9,7 @@ Prioritize:
 - implementation behavior regressions;
 - route, store, and module-boundary mistakes;
 - UI hacks or copied `@powercoach/ui` internals;
+- private Data imports, hand-written replacements for `@powercoach/data-react/rtk` or calls that bypass the generated contract;
 - coding-style violations likely to keep repeating;
 - missing checks or relevant failing checks.
 
@@ -21,7 +22,7 @@ Flag any manager code that:
 - copies UI CSS, Tailwind class bundles, tokens, markup, data attributes, DOM shape, variants, or behavior;
 - reaches into `packages/ui` internals;
 - creates a private protocol with a UI component;
-- works around a missing public UI prop, variant, animation, or component instead of blocking for a DS intent.
+- works around a missing public UI prop, variant, animation, or component. Identify the blocked consumer scenario for Delivery.
 
 ## Findings
 

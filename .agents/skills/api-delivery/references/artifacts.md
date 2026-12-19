@@ -1,6 +1,12 @@
 # API delivery artifacts
 
-Use these exact plain-text headers, fields and stable IDs. The angle-bracketed text below describes the value to supply. Each worker returns its main result, the active `PM Visual Assets` if supplied, and the required ticket. Blank lines separate blocks. Put one item per finding or question. Source locations, paths and IDs in control fields are plain text. Preserve verbatim PM input including code or formatting inside its delimiters. An attachment or transcript provides evidence; the PM owns scope.
+Use these exact plain-text headers, fields and stable IDs. The angle-bracketed text below describes the value to supply. For local exchanges each worker returns its main result, the active `PM Visual Assets` if supplied, and the required ticket. Blank lines separate blocks. Put one item per finding or question. Source locations, paths and IDs in control fields are plain text. Preserve verbatim PM input including code or formatting inside its delimiters. An attachment or transcript provides evidence; the PM owns scope.
+
+## Dependency status
+
+A requesting `api-po` can interrupt authoring with one [standalone dependency proposal](../../shared/dependencies.md). Keep this JSON and its decisions in the shared record. Do not mix it into an API artifact or specification.
+
+At an interruption use the `Delivery Result` format below with `Request: DEP-001` (the active dependency ID), `Blocker: none` and no appended blocks. Use `Status: Awaiting PM` while the PM reviews the proposal and `Status: Awaiting Dependency` while waiting for the supplier or verifying its delivery. Set `Spec: unknown` if no API spec is active. The local validator checks the status and ID shape. Match the ID, state, approval and evidence against the shared record separately.
 
 ## PM input and routing
 
@@ -94,28 +100,67 @@ Linked SR Batch
 - Tickets: <spec-path>#SR-001, <another-spec-path>#SR-001
 ~~~
 
-## Public tests and implementation
+## Tests and implementation
 
 ~~~text
 Test Ready
 - Spec: <spec path>
-- Test: <public test path, or comma-separated paths>
+- Test: <comma-separated test and test support paths>
+- Impact: <change, affected layers and inventories, retained coverage and reasons for unaffected layers>
+- Evidence: Red: <command, test or type assertion, expected failure and observed result>
 - Contracts: <UC/EX IDs separated by commas>
+- Feedback: none
 - Addresses: <none or CR/QA/accepted SQ IDs>
 - Untestable findings: <none or complete copied findings>
 ~~~
 
-Each public test is a real `apps/api/test/integrations/…/*.test.ts`, the exported-document test `apps/api/scripts/openapi/generate.test.ts`, or a `packages/data/…/*.test.ts(x)`. List a test for every public boundary in scope, in one comma-separated field. For example, a roster ticket touching HTTP and React can name both `apps/api/test/integrations/v1/roster.test.ts` and `packages/data/src/lib/react/api.test.tsx`. The new observable assertion can be red before implementation. Missing fixtures, syntax or test discovery require correction first.
+List at least one executable suite. Include affected internal, assembly, HTTP, client and test support files under `apps/api` and `packages/data/react`. Keep other owners' test evidence in Impact. Use repo-relative paths, including removed tests, and distinguish replacements, removals and retained suites in Impact. Business tickets cite unchanged generic coverage in Impact. Each authorized generic edit must appear under Test for its owning transverse ticket. Follow the [TDD snapshot procedure](orchestration.md#test-integrity-and-feedback) before accepting the result. Fixtures, test utilities, setup, mocks, snapshots and runner configuration may accompany suites. Use `Green: <command, result and reason>` in Evidence only for previously satisfied behavior, justified unchanged tests or a maintenance pass. Missing prerequisites are blockers. Delivery verifies the substance against the pre-implementation run.
 
 ~~~text
 Implementation Ready
 - Spec: <spec path>
 - Test: <complete Test field copied from Test Ready>
-- Target: <implementation path under apps/api or packages/data>
+- Target: <implementation path under apps/api or packages/data/react>
 - Addresses: <none or CR/QA/accepted SQ IDs>
 ~~~
 
-`Test` may also end in `.test.tsx` under the API integration root. `Target` can name the relevant file or directory. An approved transverse change may touch both packages. Use the affected spec and test to locate the rest of the implementation.
+Copy the exact test list on every pass. A transverse change may touch both packages. Use the affected spec and test list to locate the rest of the implementation.
+
+## Test Feedback
+
+Dev returns this instead of readiness for a test gap or contradiction. Include the active assets and unchanged revision ticket as for a ready result. Use one stable TF ID per issue within the ticket. File names the affected or intended test or support file.
+
+~~~text
+Test Feedback
+- Spec: <spec path>
+- Findings:
+  - TF-001
+    - File: apps/api/src/app/buildApp.test.ts
+    - Rule: <spec or architecture requirement>
+    - Observed: <gap or discrepancy>
+    - Reproduction: <command, setup and observed result>
+    - Required correction: <specific test change requested>
+~~~
+
+TDD replaces `- Feedback: none` in the complete Test Ready with one decision per TF, in order. Choose `corrected` after changing the test or `keep` to retain it. Preserve all earlier TF decisions. TF IDs belong here, separate from Addresses. Rerun tests and update impact and evidence.
+
+~~~text
+- Feedback:
+  - TF-001
+    - Decision: keep
+    - Reason: <rule and evidence justifying the decision>
+~~~
+
+If a technical disagreement persists, Review returns a ticketed ruling with one decision per supplied TF. Use `correct` to require TDD correction or `keep` to uphold the test. This does not grant source approval.
+
+~~~text
+Feedback Ruling
+- Spec: <spec path>
+- Feedback:
+  - TF-001
+    - Decision: correct
+    - Reason: <technical evidence and required outcome>
+~~~
 
 ## Independent review and QA
 
@@ -140,7 +185,7 @@ Review Ko
     - Required correction: <observable change>
 ~~~
 
-Assign `api-tdd` public test findings and `api-dev` implementation or internal test findings. The pass is `initial` or `correction` for the reporting role.
+Assign `api-tdd` every test repair, including internal tests and helpers. Assign `api-dev` production fixes and breaches of Dev ownership. Cite the implementation or handoff evidence for a breach and route any required test restoration separately to TDD. The pass is `initial` or `correction` for the reporting role.
 
 ~~~text
 QA Go
@@ -200,5 +245,5 @@ Delivery Result
 - Blocker: none
 ~~~
 
-For `Awaiting PM` use `Request: Product Questions`, `Request: Spec Questions` or `Request: PM Intent boundary`. Append the complete question artifact for the first two, including applicable assets and ticket. For `Blocked` set `Request: none` and `Blocker: see Blocked` and append the shared blocker. A successful result follows an observed `QA Go` for every active ticket.
+For local `Awaiting PM` requests without a dependency ID use `Request: Product Questions`, `Request: Spec Questions` or `Request: PM Intent boundary`. Append the complete question artifact for the first two, including applicable assets and ticket. For `Blocked` set `Request: none` and `Blocker: see Blocked` and append the shared blocker. A successful result follows an observed `QA Go` for every active ticket.
 

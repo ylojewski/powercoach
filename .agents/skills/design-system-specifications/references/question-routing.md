@@ -50,3 +50,11 @@ Technical Specification Advice
 ```
 
 If advice exposes a product decision, route that decision to the PM/user.
+
+## Dependencies
+
+When an approved UI need requires a capability owned by another scope, return a standalone [Dependency Intent](../../shared/dependencies.md) to Delivery. Specify the consumer scenario, missing public behavior, observable acceptance and complete active visual assets. Keep the provider's implementation choices open. Revise the proposal on PM feedback or reassess the need on refusal.
+
+Keep changes between UI component families in the existing UI spec and linked ticket workflow. A Manager reference to inspect, a Base UI documentation question or a missing PM choice of animation engine does not create an external dependency.
+
+When supplying a capability, use the incoming approved intent as the bounded request. Follow the [authoring policy](spec-authoring-policy.md) for a separate decision on the planned UI spec. Approval of an intent alone never authorizes writing a spec.

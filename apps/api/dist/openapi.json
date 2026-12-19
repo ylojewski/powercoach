@@ -1,0 +1,1121 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Powercoach API",
+    "version": "0.1.0"
+  },
+  "components": {
+    "schemas": {
+      "def-0": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "archivedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bodyweightCoefficient": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "descriptionMarkdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isSystem": {
+            "type": "boolean"
+          },
+          "isUnilateral": {
+            "type": "boolean"
+          },
+          "loadingTypeId": {
+            "anyOf": [
+              {
+                "minimum": -2147483648,
+                "maximum": 2147483647,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "patternId": {
+            "anyOf": [
+              {
+                "minimum": -2147483648,
+                "maximum": 2147483647,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicationStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "draft"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "published"
+                ]
+              }
+            ]
+          },
+          "shortInstructionsMarkdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "videoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "archivedAt",
+          "bodyweightCoefficient",
+          "code",
+          "descriptionMarkdown",
+          "id",
+          "imageUrl",
+          "isSystem",
+          "isUnilateral",
+          "loadingTypeId",
+          "patternId",
+          "publicationStatus",
+          "shortInstructionsMarkdown",
+          "subtitle",
+          "title",
+          "videoUrl",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Exercise"
+      },
+      "def-1": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "exercise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/def-0"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "exercise"
+        ],
+        "title": "ExerciseCodeResponse"
+      },
+      "def-2": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Discipline"
+      },
+      "def-3": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "disciplineId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "disciplineId",
+          "id",
+          "name",
+          "sortOrder"
+        ],
+        "title": "DisciplineMovement"
+      },
+      "def-4": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "muscleId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "muscleRoleId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "weightPercentage": {
+            "minimum": 0,
+            "maximum": 100,
+            "type": "number"
+          }
+        },
+        "required": [
+          "exerciseId",
+          "muscleId",
+          "muscleRoleId",
+          "weightPercentage"
+        ],
+        "title": "ExerciseMuscle"
+      },
+      "def-5": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "defaultTransferCoefficient": {
+            "minimum": 0,
+            "maximum": 1,
+            "type": "number"
+          },
+          "disciplineId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "roleId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "sourceExerciseId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "targetDisciplineMovementId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "defaultTransferCoefficient",
+          "disciplineId",
+          "id",
+          "roleId",
+          "sourceExerciseId",
+          "targetDisciplineMovementId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ExerciseRelationship"
+      },
+      "def-6": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ExerciseRole"
+      },
+      "def-7": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "LoadingType"
+      },
+      "def-8": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "MuscleRole"
+      },
+      "def-9": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "chain": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "anterior"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "posterior"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "commonName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentMuscleId": {
+            "anyOf": [
+              {
+                "minimum": -2147483648,
+                "maximum": 2147483647,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chain",
+          "code",
+          "commonName",
+          "description",
+          "id",
+          "name",
+          "parentMuscleId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Muscle"
+      },
+      "def-10": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "Pattern"
+      },
+      "def-11": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "disciplineMovements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-3"
+            }
+          },
+          "disciplines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-2"
+            }
+          },
+          "exerciseMuscles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-4"
+            }
+          },
+          "exerciseRelationships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-5"
+            }
+          },
+          "exerciseRoles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-6"
+            }
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-0"
+            }
+          },
+          "loadingTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-7"
+            }
+          },
+          "muscleRoles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-8"
+            }
+          },
+          "muscles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-9"
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-10"
+            }
+          }
+        },
+        "required": [
+          "disciplineMovements",
+          "disciplines",
+          "exerciseMuscles",
+          "exerciseRelationships",
+          "exerciseRoles",
+          "exercises",
+          "loadingTypes",
+          "muscleRoles",
+          "muscles",
+          "patterns"
+        ],
+        "title": "ReferencesResponse"
+      },
+      "def-12": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "lastName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "firstName",
+          "id",
+          "lastName"
+        ],
+        "title": "Coach"
+      },
+      "def-13": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Organization"
+      },
+      "def-14": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "organizationId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email",
+          "firstName",
+          "id",
+          "lastName",
+          "organizationId"
+        ],
+        "title": "Athlete"
+      },
+      "def-15": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "athletes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-14"
+            }
+          },
+          "coach": {
+            "$ref": "#/components/schemas/def-12"
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/def-13"
+            }
+          }
+        },
+        "required": [
+          "athletes",
+          "coach",
+          "organizations"
+        ],
+        "title": "RosterResponse"
+      },
+      "def-16": {
+        "type": "object",
+        "properties": {
+          "defaultOrganizationId": {
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "defaultOrganizationId"
+        ],
+        "additionalProperties": false,
+        "title": "SettingsResponse"
+      },
+      "def-17": {
+        "additionalProperties": false,
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "boolean"
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "uptime": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "database",
+          "live",
+          "ready",
+          "uptime"
+        ],
+        "title": "HealthResponse"
+      }
+    }
+  },
+  "paths": {
+    "/v1/exercises/code": {
+      "get": {
+        "tags": [
+          "exercises"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "in": "query",
+            "name": "title",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "exercise": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/def-0"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "exercise"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "v1ExercisesCodeGet"
+      }
+    },
+    "/v1/references/": {
+      "get": {
+        "tags": [
+          "references"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "properties": {
+                    "disciplineMovements": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-3"
+                      }
+                    },
+                    "disciplines": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-2"
+                      }
+                    },
+                    "exerciseMuscles": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-4"
+                      }
+                    },
+                    "exerciseRelationships": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-5"
+                      }
+                    },
+                    "exerciseRoles": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-6"
+                      }
+                    },
+                    "exercises": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-0"
+                      }
+                    },
+                    "loadingTypes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-7"
+                      }
+                    },
+                    "muscleRoles": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-8"
+                      }
+                    },
+                    "muscles": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-9"
+                      }
+                    },
+                    "patterns": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-10"
+                      }
+                    }
+                  },
+                  "required": [
+                    "disciplineMovements",
+                    "disciplines",
+                    "exerciseMuscles",
+                    "exerciseRelationships",
+                    "exerciseRoles",
+                    "exercises",
+                    "loadingTypes",
+                    "muscleRoles",
+                    "muscles",
+                    "patterns"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "v1ReferencesGet"
+      }
+    },
+    "/v1/coach/roster": {
+      "get": {
+        "tags": [
+          "roster"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "organizationId",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "properties": {
+                    "athletes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-14"
+                      }
+                    },
+                    "coach": {
+                      "$ref": "#/components/schemas/def-12"
+                    },
+                    "organizations": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/def-13"
+                      }
+                    }
+                  },
+                  "required": [
+                    "athletes",
+                    "coach",
+                    "organizations"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "v1CoachRosterGet"
+      }
+    },
+    "/v1/coach/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "defaultOrganizationId": {
+                      "minimum": -2147483648,
+                      "maximum": 2147483647,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "defaultOrganizationId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "operationId": "v1CoachSettingsGet"
+      }
+    },
+    "/v1/health/": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "properties": {
+                    "database": {
+                      "type": "boolean"
+                    },
+                    "live": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "uptime": {
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "database",
+                    "live",
+                    "ready",
+                    "uptime"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "v1HealthGet"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Exercise catalog endpoints",
+      "name": "exercises"
+    },
+    {
+      "description": "Reference data endpoints",
+      "name": "references"
+    },
+    {
+      "description": "Roster endpoints",
+      "name": "roster"
+    },
+    {
+      "description": "Coach settings endpoints",
+      "name": "settings"
+    },
+    {
+      "description": "Application health endpoints",
+      "name": "health"
+    }
+  ]
+}

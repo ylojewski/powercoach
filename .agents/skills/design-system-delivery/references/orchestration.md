@@ -147,6 +147,18 @@ before the active ticket or linked ticket set.
 - Technical question to `ds-dev-advice`: exactly one complete
   `Technical Question For ds-dev`.
 
+### Dependencies
+
+Follow the [shared dependency protocol](../../shared/dependencies.md). When a downstream result identifies a gap owned by another scope, preserve the interrupted envelope, active tickets or linked batch, PM assets and pending corrections. Route the bounded need and original intent to `ds-po` in authoring mode. Keep implementation, test, story and Manager source outside PO input.
+
+Only `ds-po` can return a standalone `Dependency Intent` JSON object with requester `design-system`. Validate the object alone on stdin with `node .agents/skills/shared/scripts/dependencies.ts check` from the repository root. Reject mixed artifacts. Check the decoded intent for the complete active visual assets block. Keep tickets in the requester checkpoint, including every member of an interrupted linked batch.
+
+Register the proposal and ask the PM for a decision on its exact content. Preserve the reply with its source and proposal revision in the ledger. Return feedback to the same author for reformulation and a fresh decision. On refusal, reassess with that author. On approval, route the request to the provider's Delivery. Pause the affected UI work through all nested dependencies. Relay PM questions and decisions verbatim.
+
+After provider `QA Go`, collect UI consumer evidence against the original acceptance criterion from an allowed artifact such as technical advice. Have root Delivery record `resume` with that evidence or `rework` for a remaining gap. Resume the saved checkpoint only after verification. Preserve batch identities and every open finding.
+
+As provider, accept the PM-approved proposal as a bounded `PM Intent` with active assets. Keep the requester's ticket separate from UI tickets. Follow normal UI authoring and approval, including the PM's explicit animation engine choice when applicable. Return the final verdict and public capability evidence to the requesting Delivery. The provider's rendered QA remains independent of the consumer's verification.
+
 ### Test Envelopes
 
 - Initial test to `ds-tdd`: complete `Specification Ready` plus active
@@ -299,7 +311,7 @@ single-ticket responses.
 ## Allowed Results
 
 - `ds-po`: `Product Questions`,
-  `Technical Question For ds-dev`, `Specification Ready`, or `Blocked`.
+  `Technical Question For ds-dev`, `Specification Ready`, standalone `Dependency Intent`, or `Blocked`.
 - `ds-dev-advice`: `Technical Specification Advice` or `Blocked`.
 - `ds-tdd`: `Test Ready` or `Blocked`.
 - `ds-dev`: `Implementation Ready` or `Blocked`.
@@ -321,7 +333,7 @@ batch ticket. Tickets are scope context and must be copied verbatim across
 downstream prompts and results until a later accepted spec correction creates a
 new ticket.
 
-When an active `PM Visual Assets` block exists, every role result, including
+When an active `PM Visual Assets` block exists, every local role result, including
 `Product Questions`, `Technical Question For ds-dev`,
 `Technical Specification Advice`, and `Blocked`, must include the complete
 block verbatim. If a role omits or changes the block, treat the result as
@@ -391,6 +403,7 @@ starting `ds-qa` instead of sending an incomplete QA envelope.
 | `PM Intent`                                                                                                     | `ds-po`                                                       | author result                                               |
 | `Product Questions`                                                                                             | PM/user, then same author with questions and verbatim answers | author result                                               |
 | `Technical Question For ds-dev`                                                                                 | `ds-dev-advice`, then matching advice to author               | author result                                               |
+| `Dependency Intent`                                                                                             | PM decision, then provider Delivery on approval               | verified dependency or PO reassessment                       |
 | `Specification Ready` plus `Spec Revision Ticket`                                                               | `ds-tdd`                                                      | `Test Ready` plus same ticket                               |
 | linked `Specification Ready` set plus tickets                                                                   | `ds-tdd`                                                      | `Test Ready` set plus same tickets                          |
 | `Test Ready` plus ticket                                                                                        | `ds-dev`                                                      | `Implementation Ready` plus same ticket                     |
@@ -405,8 +418,8 @@ starting `ds-qa` instead of sending an incomplete QA envelope.
 | recoverable `Blocked`                                                                                           | internal recovery                                             | same role result                                            |
 | unrecoverable `Blocked`                                                                                         | stop                                                          | Delivery `Blocked`                                          |
 
-Return Delivery `Awaiting PM` for `Product Questions`, `Spec Questions`, or an
-unclear PM Intent boundary. On the next user turn, resume the same state instead
+Return Delivery `Awaiting PM` for `Product Questions`, `Spec Questions`, a pending
+dependency decision or an unclear PM Intent boundary. On the next user turn, resume the same state instead
 of restarting delivery.
 
 ## Review Correction

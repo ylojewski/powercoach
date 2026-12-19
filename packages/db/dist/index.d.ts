@@ -1,5 +1,7 @@
 import { Client } from "pg";
 import { z } from "zod";
+import { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import "drizzle-orm";
 export interface CreateClientOptions {
   databaseUrl: string;
 }
@@ -991,6 +993,10 @@ export declare const exerciseRoles: import("drizzle-orm/pg-core").PgTableWithCol
   };
   dialect: "pg";
 }>;
+export declare enum ExercisePublicationStatus {
+  Draft = "draft",
+  Published = "published"
+}
 export declare const exercises: import("drizzle-orm/pg-core").PgTableWithColumns<{
   name: "exercises";
   schema: undefined;
@@ -1210,14 +1216,14 @@ export declare const exercises: import("drizzle-orm/pg-core").PgTableWithColumns
       tableName: "exercises";
       dataType: "string";
       columnType: "PgText";
-      data: string;
+      data: "draft" | "published";
       driverParam: string;
       notNull: true;
       hasDefault: true;
       isPrimaryKey: false;
       isAutoincrement: false;
       hasRuntimeDefault: false;
-      enumValues: [string, ...string[]];
+      enumValues: ["draft" | "published", ...("draft" | "published")[]];
       baseColumn: never;
       identity: undefined;
       generated: undefined;
@@ -1577,6 +1583,10 @@ export declare const muscleRoles: import("drizzle-orm/pg-core").PgTableWithColum
   };
   dialect: "pg";
 }>;
+export declare enum MuscleChain {
+  Anterior = "anterior",
+  Posterior = "posterior"
+}
 export declare const muscles: import("drizzle-orm/pg-core").PgTableWithColumns<{
   name: "muscles";
   schema: undefined;
@@ -1624,14 +1634,14 @@ export declare const muscles: import("drizzle-orm/pg-core").PgTableWithColumns<{
       tableName: "muscles";
       dataType: "string";
       columnType: "PgText";
-      data: string;
+      data: "anterior" | "posterior";
       driverParam: string;
       notNull: false;
       hasDefault: false;
       isPrimaryKey: false;
       isAutoincrement: false;
       hasRuntimeDefault: false;
-      enumValues: [string, ...string[]];
+      enumValues: ["anterior" | "posterior", ...("anterior" | "posterior")[]];
       baseColumn: never;
       identity: undefined;
       generated: undefined;
@@ -1921,3 +1931,11 @@ export declare const timestamps: {
     enumValues: undefined;
   }>>>;
 };
+export declare function enumValues<Value extends string>(source: Record<string, `${Value}`>): readonly [`${Value}`, ...`${Value}`[]];
+interface Bounds {
+  minimum: number;
+  maximum: number;
+}
+export declare function getColumnBounds(table: PgTable): Record<string, Bounds>;
+export declare function rangeCheck(name: string, column: PgColumn, bounds: Bounds): import("drizzle-orm/pg-core").CheckBuilder;
+export {};
