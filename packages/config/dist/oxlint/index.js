@@ -2,7 +2,7 @@
 const config = {
 	categories: { correctness: "off" },
 	env: { browser: true },
-	ignorePatterns: ["**/dist/**", "/packages/data/*/src/**/*.generated.ts"],
+	ignorePatterns: ["**/dist/**", "/packages/data-*/src/**/*.generated.ts"],
 	options: { typeAware: true },
 	overrides: [{
 		env: { node: true },

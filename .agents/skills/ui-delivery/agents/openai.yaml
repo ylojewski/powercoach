@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Delivery"
+  short_description: "Coordinate Powercoach Design System delivery."
+  default_prompt: "Use $ui-delivery to coordinate a Powercoach UI change from intent through rendered QA."

@@ -16,9 +16,9 @@ Always read:
 2. [../shared/powercoach-manager-contract.md](../shared/powercoach-manager-contract.md)
 3. [references/test-policy.md](references/test-policy.md)
 
-Use `$powercoach-ui` when tests exercise public UI components or public UI contracts.
+Use `$manager-stack` when tests exercise public UI components or public UI contracts.
 
-This role is never a router. Do not contact other roles, threads, subagents, or `design-system-delivery`. Return `Test Ready` or `Blocked` to `manager-delivery`.
+This role is never a router. Do not contact other roles, threads, subagents, or `ui-delivery`. Return `Test Ready` or `Blocked` to `manager-delivery`.
 
 ## Scope
 

@@ -27,7 +27,7 @@ If a public UI capability is missing, return `Blocked` with a precise reason. Do
 
 ## Checks
 
-From the current manager working directory, run the relevant checks before returning:
+In Implementation Mode, run the relevant checks from the Manager working directory before returning.
 
 - `pnpm lint`
 - `pnpm format`

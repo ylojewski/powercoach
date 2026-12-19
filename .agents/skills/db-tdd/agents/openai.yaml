@@ -1,0 +1,4 @@
+interface:
+  display_name: "DB TDD"
+  short_description: "Drive DB and TypeBox changes with executable contracts."
+  default_prompt: "Use $db-tdd to test a database revision before implementation."

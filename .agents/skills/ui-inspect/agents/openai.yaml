@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Inspect"
+  short_description: "Prepare a new Storybook tab in Brave with CDP."
+  default_prompt: "Use $ui-inspect to prepare a controlled Storybook tab in Brave for inspection."

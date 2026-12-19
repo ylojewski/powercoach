@@ -1,20 +1,10 @@
-# Chrome Target Preparation
+# Brave target preparation
 
-Use the blocker shape from [powercoach-ui-contract.md](powercoach-ui-contract.md).
+Use this procedure only through `manager-inspect` or `ui-inspect` after [environment preparation](environment.md). Prepare a new controlled tab in the user's **Brave** browser on the Mac. The name of the Chrome extension plugin identifies the bridge, not a requirement to install Google Chrome.
 
-Prepare one new controlled tab in the user's real Chrome:
+1. Locate and read the current `$chrome:control-chrome` instructions and follow their supported setup and tool availability rules. Resolve the active plugin root from the installed plugin. Never pin a cache path or treat files on disk as proof of a working session.
+2. Use the installed plugin's supported selection rules to connect to Brave. A generic extension connection is usable only when permitted by the active plugin and the instance is identifiable as Brave. Read the complete browser documentation. If the required selector is unavailable or the browser is ambiguous, stop before navigation. Never assume that the first extension instance is Brave.
+3. Create a fresh tab, navigate to the exact origin from the calling skill, then acquire its `cdp` capability. Read its documentation, enable `Page` and `Runtime`, and wait for `document.readyState === "complete"`. Verify the origin and exclude redirects and error documents. Use session-local bindings for the browser, tab and CDP client.
+4. Hand the prepared target to the caller. Close a failed setup's tab in cleanup. On success the caller closes only its own tab at the end of the pass, including on failure.
 
-1. Read and follow `$chrome:control-chrome` completely.
-2. Use its current plugin root and runtime bootstrap; never hardcode a cached plugin path.
-3. Select the extension browser and emit its complete documentation exactly as that skill requires.
-4. Create a new controlled tab. Never reuse an existing controlled or user-owned tab.
-5. Navigate before requesting CDP.
-6. Acquire the tab's `cdp` capability.
-7. Enable `Page` and `Runtime`.
-8. Wait for `document.readyState === "complete"` and verify the exact expected
-   origin. A redirect, error document, or origin mismatch blocks preparation.
-9. Leave the browser, tab, and CDP bindings available to the caller.
-
-Do not close the tab during setup. The calling workflow owns inspection and closes the tab when its pass ends.
-
-If setup fails, return the shared `Blocked` artifact. Do not substitute the in-app browser, standalone or headless Playwright, another browser, another server, DOM-only inspection, or source inspection.
+For an unavailable capability or service return the [shared blocker](powercoach-ui-contract.md) with the failing step, target and recovery condition. Delivery owns recovery. Preserve the required browser, ports and visual evidence. Never substitute the in-app browser, standalone automation, headless mode, source inspection or a DOM-only check.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Stack"
+  short_description: "Look up local Base UI documentation and conventions."
+  default_prompt: "Use $ui-stack to look up the relevant Base UI contract for this component."

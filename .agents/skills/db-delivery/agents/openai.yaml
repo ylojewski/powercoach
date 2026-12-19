@@ -1,4 +1,4 @@
 interface:
-  display_name: "Powercoach DB Delivery"
+  display_name: "DB Delivery"
   short_description: "Coordinate a DB revision from intent to independent QA."
   default_prompt: "Use $db-delivery to coordinate a database revision and its consumer impact."

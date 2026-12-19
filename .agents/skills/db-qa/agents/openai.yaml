@@ -1,0 +1,4 @@
+interface:
+  display_name: "DB QA"
+  short_description: "Verify persisted states, migrations and TypeBox models."
+  default_prompt: "Use $db-qa to verify the approved database revision after Review Go."

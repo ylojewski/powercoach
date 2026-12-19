@@ -18,8 +18,8 @@ This repository is managed with [Turborepo](https://turbo.build/). The root pack
 ### Shared packages
 
 - [`@powercoach/config`](./packages/config) – Centralized Oxlint, Oxfmt, package manifest formatting, tsconfig, Vite, Vitest, Drizzle, commitlint, and tsdown configuration.
-- [`@powercoach/data-typebox`](./packages/data/typebox) – TypeBox select, insert and update schemas generated from the Drizzle tables in `@powercoach/db`.
-- [`@powercoach/data-react`](./packages/data/react) – RTK Query client generated from the API OpenAPI contract and exposed through `@powercoach/data-react/rtk`.
+- [`@powercoach/data-typebox`](./packages/data-typebox) – TypeBox select, insert and update schemas generated from the Drizzle tables in `@powercoach/db`.
+- [`@powercoach/data-react`](./packages/data-react) – RTK Query client generated from the API OpenAPI contract and exposed through `@powercoach/data-react/rtk`.
 - [`@powercoach/db`](./packages/db) – Drizzle ORM schema, migrations, seeds, and typed Postgres client utilities.
 - [`@powercoach/util-env`](./packages/util-env) – Zod-powered environment loader with dotenv support and caching helpers.
 - [`@powercoach/util-test`](./packages/util-test) – Vitest utilities for spying on console output, stubbing environment variables, and validating Zod schemas.

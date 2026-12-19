@@ -30,7 +30,7 @@ If the database check raises an error during the request, the API returns HTTP 5
 
 The document exported by `@powercoach/api/openapi.json` publishes a single health operation, `GET /v1/health/`, with operation ID `v1HealthGet`. The `health` tag identifies the same feature as the HTTP response header `x-feature-name`. The only declared response is 200, with the four-field JSON schema specific to the health report.
 
-Consumers import `apiSlice` from `@powercoach/data/react`. Its query endpoint is `apiSlice.endpoints.v1HealthGet`. The package exports the argument type `V1HealthGetApiArg` (`void`) and the success type `V1HealthGetApiResponse`, with three boolean fields and a numeric `uptime`. The React hooks are `useV1HealthGetQuery()`, `useLazyV1HealthGetQuery()` and `usePendingV1HealthGetQuery(undefined)`.
+Consumers import `apiSlice` from `@powercoach/data-react/rtk`. Its query endpoint is `apiSlice.endpoints.v1HealthGet`. The package exports the argument type `V1HealthGetApiArg` (`void`) and the success type `V1HealthGetApiResponse`, with three boolean fields and a numeric `uptime`. The React hooks are `useV1HealthGetQuery()`, `useLazyV1HealthGetQuery()` and `usePendingV1HealthGetQuery(undefined)`.
 
 When the client fetches the report in a browser, it sends `GET /api/v1/health/` at the browser's origin with no query string or body. A 200 response fulfills the query even when `database` is `false`. For an HTTP 500, `.unwrap()` rejects with an error whose `status` is 500 and whose `data` contains the response body.
 
@@ -114,7 +114,7 @@ Covers: UC-005
 Context: An application has a Redux store configured with the public API slice. It requests a fresh report.
 
 ```js
-import { apiSlice } from '@powercoach/data/react'
+import { apiSlice } from '@powercoach/data-react/rtk'
 
 const request = apiSlice.endpoints.v1HealthGet.initiate(undefined, {
   subscribe: false,

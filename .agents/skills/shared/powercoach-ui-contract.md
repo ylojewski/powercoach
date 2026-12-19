@@ -2,7 +2,7 @@
 
 This is the shared authority contract for design-system delivery in `packages/ui`.
 
-Use the [shared delivery rules](delivery.md). For dependencies in either direction use the [dependency protocol](dependencies.md) with scope `design-system`. Consult the [domain glossary](../../../docs/domain-glossary.md) for shared product terms.
+Use the [shared delivery rules](delivery.md). For dependencies in either direction use the [dependency protocol](dependencies.md) with scope `ui`. Consult the [domain glossary](../../../docs/domain-glossary.md) for shared product terms.
 
 ## Authority
 
@@ -11,7 +11,7 @@ override layers:
 
 1. The approved spec owns product purpose, public behavior, copy, states, examples, use cases, and motion.
 2. This contract owns cross-component Powercoach UI rules.
-3. `$design-system-base-ui` owns documented Base UI semantics, accessibility, keyboard behavior, state attributes, CSS variables, render overrides, and lifecycle behavior when the approved spec declares Base UI alignment.
+3. `$ui-stack` owns documented Base UI semantics, accessibility, keyboard behavior, state attributes, CSS variables, render overrides, and lifecycle behavior when the approved spec declares Base UI alignment.
 4. The public `.test.tsx` file is the executable translation of the approved spec. It never overrides the spec or this contract.
 
 A conflict exists only when two sources make incompatible claims inside their
@@ -46,15 +46,16 @@ unavailable, return the shared `Blocked` artifact instead of switching runtime.
   backticks anywhere in returned artifacts, including paths, IDs, field values,
   code identifiers, prose, finding text, questions, or blocker text. Markdown is
   allowed inside spec files and source files, not inside delivery artifacts.
-- When a capability belongs outside Powercoach UI, report the gap through the current role's artifact or `Blocked`. Only `ds-po` drafts a standalone `Dependency Intent` using the shared JSON format. Preserve the active visual assets block verbatim inside its decoded intent. Only `ds-delivery` can route it after PM approval.
+- When a capability belongs outside Powercoach UI, report the gap through the current role's artifact or `Blocked`. Only `ui-po` drafts a standalone `Dependency Intent` using the shared JSON format. Preserve the active visual assets block verbatim inside its decoded intent. Only `ui-delivery` can route it after PM approval.
 - Incoming approved requests enter normal UI authoring with separate PM approval of the UI spec. Retain the animation engine rule, Base UI authority, linked ticket boundaries and independent rendered QA.
-- `ds-delivery` is the only role allowed to route work between delivery roles.
+- Use only public evidence allowed for your role when consuming another area or UI family. Scope specs, tests, Review and QA to the target's observable composition and explicitly imported contracts. Never derive scenarios from dependency internals or repeat a supplier's checks.
+- `ui-delivery` is the only role allowed to route work between delivery roles.
   Every other role is isolated: do not open, create, resume, message, interrupt,
   or otherwise interact with subagents, sibling agents, Codex threads, the
   parent/root thread, or another delivery role. Do not invoke another
   design-system skill as a worker. If another role needs to act, return the
   role's normal artifact or the shared `Blocked` artifact and let
-  `ds-delivery` route it.
+  `ui-delivery` route it.
 - Public specs start with frontmatter containing only `revision` and `date`.
   `revision` is a positive integer and `date` uses `YYYY-MM-DD`.
 - Every approved spec creation or public-contract change produces one
@@ -64,13 +65,13 @@ unavailable, return the shared `Blocked` artifact instead of switching runtime.
   `Addresses`. In linked batches, the unique ticket identity is the spec path
   plus the local `SR-*`.
 - A `Linked SR Batch` may group several `Spec Revision Ticket` blocks only when
-  the PM/user or `ds-delivery` explicitly authorizes those tickets to be worked
+  the PM/user or `ui-delivery` explicitly authorizes those tickets to be worked
   atomically because they are technically dependent. The batch never merges,
   renumbers, or rewrites tickets. Equal raw `SR-*` IDs are allowed across
   different spec paths. Each downstream role still returns one normal artifact
   per ticket identity, carrying that artifact's matching ticket verbatim.
 - When a PM intent or directed PM update contains local image or video paths
-  used to visualize a bug, reference, or regression, `ds-delivery` owns an
+  used to visualize a bug, reference, or regression, `ui-delivery` owns an
   active `PM Visual Assets` block. The block is a delivery artifact, not public
   documentation:
 
@@ -133,7 +134,7 @@ the `Spec Revision Ticket` when a ticket exists.
   of smuggling an internal contract.
 - Every documented `EX-*` example has a consumer-facing Storybook story with the controls and visible probes needed to inspect it.
 - Do not add user-observable behavior absent from the approved spec or a global rule in this contract.
-- The mandatory category rules in [visual-language.md](../design-system-component/references/visual-language.md) are global rules. Apply and QA them only for the categories that file explicitly names.
+- The mandatory category rules in [visual-language.md](../ui-dev/references/visual-language.md) are global rules. Apply and QA them only for the categories that file explicitly names.
 - Public examples and tests must use an import path that the package actually exposes.
 
 ## Shared Blocker

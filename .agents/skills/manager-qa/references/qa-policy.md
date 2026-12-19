@@ -4,22 +4,21 @@
 
 Require complete `Implementation Ready`, complete `Review Go`, and active `Spec Revision Ticket`.
 
-Use `$inspect-manager` to open a new Chrome tab for `http://localhost:3000`. Yann owns the running app. Occupied ports are normal. If the target cannot be prepared through `$inspect-manager`, return `Blocked`.
+Open `http://localhost:3000` through `$manager-inspect`. Close the prepared Brave tab in `finally`, including on a failed or blocked pass.
 
 ## Method
 
-Verify the approved spec point by point:
+Use only the approved Manager spec, active ticket, required QA inputs and public references. Verify every applicable Manager outcome, including integration with API and UI. On correction, repeat affected checks and complete any pending ones. Exclude separate supplier checks.
 
-- entry points and routes;
-- examples `EX-*`;
-- use cases `UC-*`;
-- loading, empty, error, success, disabled, and unavailable states named by the spec;
-- drawer/background-route behavior;
-- data and API-visible behavior;
-- public UI behavior when the manager consumes `@powercoach/ui`;
-- visual assets supplied by the PM/user.
+- Entry points and routes
+- Examples `EX-*` and use cases `UC-*`
+- Loading, empty, error, success, disabled and unavailable states named by the spec
+- Drawer and background-route behavior
+- How Manager presents data and responds to public API outcomes
+- How Manager composes public `@powercoach/ui` components
+- Visual assets supplied by the PM/user
 
-Inspect visually and interact as a user. Use DOM probes only to read factual page state or event evidence that is visible to the user. Do not invent programmatic substitutes when Chrome inspection is unavailable.
+Inspect visually and interact as a user. Use DOM probes only to support visible observations with factual state or event evidence.
 
 ## Verdicts
 

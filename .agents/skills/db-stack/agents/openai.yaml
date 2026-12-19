@@ -1,4 +1,4 @@
 interface:
-  display_name: "Powercoach DB Stack"
+  display_name: "DB Stack"
   short_description: "Locate Drizzle, PostgreSQL and TypeBox evidence."
   default_prompt: "Use $db-stack to trace a database constraint into the generated TypeBox models."

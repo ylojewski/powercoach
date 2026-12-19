@@ -24,7 +24,7 @@ Use the manager stack already present in the current manager working directory:
 
 ## Contracts
 
-Test user behavior, not implementation details.
+Test user behavior from the Manager spec, ticket and routed findings. Use supplier contracts only to exercise Manager integration. Exclude tests of provider behavior in isolation or scenarios inferred from implementation details.
 
 Cover:
 

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Powercoach DB TDD"
-  short_description: "Drive DB and TypeBox changes with executable contracts."
-  default_prompt: "Use $db-test to test a database revision before implementation."

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-import { isDbSpec, specRoot } from '../../../db-specifications/scripts/spec/validate.ts'
+import { isDbSpec, specRoot } from '../../../db-po/scripts/spec/validate.ts'
 import {
   capture,
   isGenericSuite,

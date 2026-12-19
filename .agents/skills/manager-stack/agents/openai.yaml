@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Manager Stack'
+  short_description: 'Reference Manager architecture and public UI and RTK contracts.'
+  default_prompt: 'Use $manager-stack to check public UI contracts for manager work.'

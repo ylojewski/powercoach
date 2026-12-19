@@ -45,32 +45,71 @@ const deliver = event('deliver', {
   review: 'Review Go',
   tickets
 })
-const resume = event('resume', {
+const legacyResume = event('resume', {
   evidence: 'Observed the expected cases via the compiled consumer'
 })
 const working = [root, approve, dispatch]
 const ready = [...working, spec, deliver]
+const rework = event('rework', {
+  evidence: 'An integration failed while using the public contract'
+})
 
-test('the requester waits through a nested delivery and verifies each capability before resuming', () => {
+test('supplier verdicts resume the interrupted step immediately, including nested work', () => {
   const db = { tickets: ['packages/db/docs/specifications/example.md#SR-001'] }
   const pending = [
     ...working,
     child,
     { ...approve, id: child.id, pm: 'reply-3: confirmed' },
     { ...dispatch, delivery: 'db-delivery/two', id: child.id },
-    { ...spec, id: child.id, ...db, pm: 'reply-4: ok' },
-    { ...deliver, id: child.id, ...db }
+    { ...spec, id: child.id, ...db, pm: 'reply-4: ok' }
   ]
   assert.throws(() => replay([...pending, spec]), /DEP-002/)
-  const state = replay([...pending, { ...resume, id: child.id }, spec, deliver])
-  assert.equal(state[0]?.state, 'verifying')
+  const receipt = { ...deliver, id: child.id, ...db }
+  const state = replay([...pending, receipt, spec, deliver])
+  assert.equal(state[0]?.state, 'resumed')
+  assert.deepEqual(state[0]?.waitingFor, [])
   assert.equal(state[1]?.state, 'resumed')
   assert.equal(state[1]?.checkpoint, child.checkpoint)
   assert.equal(state[0]?.request.intent, request.intent)
-  assert.equal(
-    replay([...pending, { ...resume, id: child.id }, spec, deliver, resume])[0]?.state,
-    'resumed'
+  assert.equal(state[1]?.consumerEvidence, undefined)
+  assert.throws(
+    () => replay([...pending, receipt, spec, deliver], { ...rework, id: child.id }),
+    /Reopen the requester/
   )
+  const chain = replay([...pending, receipt, spec, deliver, rework], { ...rework, id: child.id })
+  assert.deepEqual(chain[0]?.waitingFor, [child.id])
+
+  const returned = [...pending, receipt, spec, { ...rework, id: child.id }]
+  assert.deepEqual(replay(returned)[0]?.waitingFor, [child.id])
+  assert.throws(() => replay([...returned, deliver]), /DEP-002/)
+  assert.equal(replay([...returned, receipt, deliver])[0]?.state, 'resumed')
+})
+
+test('prior journals retain their approvals, historical pauses and consumer observations', () => {
+  const paused = [...ready, event('block', { reason: 'Missing fixture' })]
+  assert.throws(() => replay([...paused, legacyResume]))
+  const history = [...paused, event('unblock', { evidence: 'Restored' }), legacyResume]
+  const [restored] = replay(history)
+  assert.equal(restored?.state, 'resumed')
+  assert.equal(restored?.consumerEvidence, legacyResume.evidence)
+  assert.equal(restored?.approval, spec.pm)
+  assert.throws(() => replay([...history, legacyResume]))
+  assert.equal(replay([...ready, rework, deliver, legacyResume])[0]?.state, 'resumed')
+})
+
+test('a concrete integration failure reopens the existing supplier with the same scope', () => {
+  const [returned] = replay([...ready, rework])
+  assert.equal(returned?.state, 'working')
+  assert.equal(returned?.delivery, dispatch.delivery)
+  assert.equal(returned?.consumerEvidence, rework.evidence)
+  assert.equal(returned?.evidence, undefined)
+  assert.throws(() => replay([...ready, { ...rework, evidence: ' ' }]))
+  assert.throws(() => replay([...ready, rework, rework]))
+  assert.throws(() => replay([...ready, { ...rework, revision: 2 }]))
+  assert.throws(() => replay([...ready, rework, { ...deliver, qa: 'QA Ko' }]))
+  const [fixed] = replay([...ready, rework, { ...deliver, evidence: 'Corrected public contract' }])
+  assert.equal(fixed?.state, 'resumed')
+  assert.equal(fixed?.consumerEvidence, undefined)
 })
 
 test('only a new proposal after feedback can receive a new approval', () => {
@@ -94,7 +133,7 @@ test('only a new proposal after feedback can receive a new approval', () => {
 test('a refusal returns to the PO and a withdrawal never counts as delivery', () => {
   const rejected = [root, event('reject', { pm: 'reply-1: Do not change this API' })]
   assert.throws(() => replay([...rejected, dispatch]))
-  assert.throws(() => replay([...rejected, resume]))
+  assert.throws(() => replay([...rejected, rework]))
   assert.throws(
     () => replay([...rejected, event('withdraw', { pm: 'reply-1: stop' })]),
     /Separate PM/
@@ -127,7 +166,7 @@ test('rejects repeated, out-of-order, unrelated and circular requests', () => {
   assert.throws(() => replay([child]))
   assert.throws(() => replay([root, child]))
   assert.throws(() =>
-    replay([...working, { ...child, request: { ...child.request, requester: 'design-system' } }])
+    replay([...working, { ...child, request: { ...child.request, requester: 'ui' } }])
   )
   assert.throws(
     () => replay([...working, { ...child, request: { ...child.request, provider: 'manager' } }]),
@@ -135,10 +174,10 @@ test('rejects repeated, out-of-order, unrelated and circular requests', () => {
   )
   assert.throws(() => replay([...working, child, event('withdraw', { pm: 'reply-5: stop' })]))
   assert.throws(() => replay([...working, dispatch]))
-  assert.throws(() => replay([...ready, resume, resume]))
+  assert.throws(() => replay([...ready, deliver]))
 })
 
-test('intent approval, specification, review, QA and consumer evidence are distinct gates', () => {
+test('intent approval, specification, review, QA and supplier evidence remain required', () => {
   assert.throws(() => replay([root, dispatch]))
   assert.throws(() => replay([root, approve, event('withdraw', { pm: approve.pm })]), /Separate PM/)
   assert.throws(() => replay([root, event('approve', { pm: '  ' })]))
@@ -149,7 +188,7 @@ test('intent approval, specification, review, QA and consumer evidence are disti
     replay([...working, { ...spec, tickets: ['packages/db/docs/specifications/x.md#SR-001'] }])
   )
   assert.throws(() => replay([...working, deliver]))
-  assert.throws(() => replay([...working, spec, resume]))
+  assert.throws(() => replay([...working, spec, legacyResume]))
   for (const invalid of [
     { review: 'Review Ko' },
     { qa: 'QA Ko' },
@@ -159,11 +198,7 @@ test('intent approval, specification, review, QA and consumer evidence are disti
     assert.throws(() => replay([...working, spec, { ...deliver, ...invalid }]))
   }
   assert.throws(() => replay([...ready, event('resume', { evidence: '' })]))
-  const rework = event('rework', { evidence: 'The consumer still cannot read the value' })
-  assert.throws(() => replay([...ready, rework, resume]))
-  const [verified] = replay([...ready, rework, deliver, resume])
-  assert.equal(verified?.state, 'resumed')
-  assert.equal(verified?.consumerEvidence, resume.evidence)
+  assert.throws(() => replay([...working, spec, rework]))
 })
 
 test('a nested request needs its own PM approval and supplier delivery', () => {
@@ -179,7 +214,7 @@ test('amendments invalidate older tickets and cannot replay an earlier approval'
   assert.throws(() => replay([...updated, spec]), /Separate PM/)
   assert.throws(() => replay([...updated, { ...spec, pm: 'reply-4: go' }]), /Superseded/)
   assert.throws(() => replay([...updated, deliver]), /Wrong supplier tickets/)
-  assert.equal(replay([...updated, { ...deliver, tickets: update.tickets }])[0]?.state, 'verifying')
+  assert.equal(replay([...updated, { ...deliver, tickets: update.tickets }])[0]?.state, 'resumed')
   const second = 'apps/api/docs/specifications/v1/other.md#SR-001'
   const linked = [...working, { ...spec, tickets: [...tickets, second] }]
   assert.throws(() => replay([...linked, update]), /Missing active supplier spec/)
@@ -195,7 +230,7 @@ test('Manager can wait on independent API and Design System requests in the same
     request: {
       ...request,
       intent: 'Present this state.\n\nPM Visual Assets\n- /tmp/asset with spaces.png',
-      provider: 'design-system'
+      provider: 'ui'
     }
   }
   const uiTickets = ['packages/ui/docs/design-system/components/Example.md#SR-001']
@@ -203,20 +238,28 @@ test('Manager can wait on independent API and Design System requests in the same
     ...working,
     ui,
     { ...approve, id: ui.id, pm: 'turn-5: go' },
-    { ...dispatch, delivery: 'ds-delivery/one', id: ui.id },
+    { ...dispatch, delivery: 'ui-delivery/one', id: ui.id },
     { ...spec, id: ui.id, pm: 'turn-7: go', tickets: uiTickets },
-    { ...deliver, evidence: 'UI verdicts and public example', id: ui.id, tickets: uiTickets },
-    { ...resume, evidence: 'Consumer can use the public example', id: ui.id }
+    { ...deliver, evidence: 'UI verdicts and public example', id: ui.id, tickets: uiTickets }
   ])
   assert.equal(state[1]?.state, 'resumed')
   assert.equal(state[1]?.request.intent, ui.request.intent)
   assert.equal(state[0]?.state, 'working')
 })
 
+test('old and new UI names resolve to one capability without altering the source intent', () => {
+  const prior = { ...root, request: { ...request, provider: 'design-system' } }
+  const normalized = { ...request, provider: 'ui' }
+  assert.deepEqual(replay([prior])[0]?.request, normalized)
+  assert.equal(prior.request.provider, 'design-system')
+  assert.throws(() => replay([prior], { ...root, id: child.id, request: normalized }), /Duplicate/)
+  assert.throws(() => checkIntent({ ...normalized, requester: 'design-system' }))
+})
+
 test('all four areas can request or provide, with strict separation of roles', () => {
   for (const [requester, provider] of [
-    ['design-system', 'manager'],
-    ['manager', 'design-system'],
+    ['ui', 'manager'],
+    ['manager', 'ui'],
     ['db', 'api']
   ]) {
     assert.doesNotThrow(() => checkIntent({ ...request, provider, requester }))
@@ -252,4 +295,9 @@ test('CLI validates before persisting, replays a run and recovers after a failed
   const status = run(['status', 'example'])
   assert.equal(status.status, 0)
   assert.deepEqual(JSON.parse(status.stdout), replay([root, approve]))
+  for (const step of [dispatch, spec, deliver]) {
+    assert.equal(run(['record', 'example'], step).status, 0)
+  }
+  assert.notEqual(run(['record', 'example'], legacyResume).status, 0)
+  assert.deepEqual(JSON.parse(run(['status', 'example']).stdout), replay(ready))
 })

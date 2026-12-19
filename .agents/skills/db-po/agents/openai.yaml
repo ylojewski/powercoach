@@ -1,0 +1,4 @@
+interface:
+  display_name: "DB PO"
+  short_description: "Specify persisted states, preservation and TypeBox models."
+  default_prompt: "Use $db-po to define a persistence contract and its migration cases."

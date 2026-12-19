@@ -1,4 +1,0 @@
-interface:
-  display_name: "Powercoach API TDD"
-  short_description: "Own API and RTK client tests before implementation."
-  default_prompt: "Use $api-test to cover this approved change across the app, integrations and data client before Dev."

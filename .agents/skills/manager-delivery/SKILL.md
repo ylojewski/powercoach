@@ -14,7 +14,9 @@ Read:
 3. [references/orchestration.md](references/orchestration.md)
 4. [Shared delivery](../shared/delivery.md) and, for dependencies, [shared dependency protocol](../shared/dependencies.md)
 
-Maintain one dedicated subagent per role and reuse it for corrections. Start implementation, review, and QA without authoring or technical-advice conversation.
+As root Delivery, follow [environment preparation](../shared/environment.md) once for the required services and browser plugin. Nested deliveries reuse that environment.
+
+Maintain one dedicated subagent per role and reuse it for corrections. Start workers without inherited conversation and supply only their authorized inputs.
 
 Route artifact fields and finding blocks verbatim. A role prompt contains only its `$skill-name`, one exact top-level `Mode:` line, and the required artifact blocks. Never infer mode from text inside an artifact.
 
@@ -28,11 +30,11 @@ node .agents/skills/manager-delivery/scripts/validate-artifact.mjs --role <role>
 
 Validate standalone `Dependency Intent` results separately as described below. Keep validation input in memory.
 
-Do not create Codex threads. Use subagents for manager roles. Do not inspect Chrome directly; `manager-qa` owns rendered QA through `$inspect-manager`.
+Do not create Codex threads. Only `manager-qa` performs rendered QA in Brave through `$manager-inspect`.
 
 ## Dependencies
 
-Use scope `manager` and the [dependency envelopes](references/orchestration.md#dependencies). Only `manager-po` can propose an outgoing dependency. Ask the PM to approve, reformulate or refuse the exact proposal. Route it automatically after approval. Keep the affected Manager delivery suspended through supplier QA and verification of the delivered capability.
+Use scope `manager` and the [dependency envelopes](references/orchestration.md#dependencies). Only `manager-po` can propose an outgoing dependency. Ask the PM to approve, reformulate or refuse the exact proposal. Route it automatically after approval. Resume the affected step as soon as its dependencies are delivered.
 
 For incoming requests, run the usual Manager pipeline with separate PM approval of the Manager spec. Preserve the parent checkpoint across nested requests.
 

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Powercoach API Development"
-  short_description: "Advise on API changes or make the existing tests pass."
-  default_prompt: "Use $api-feature to assess this Powercoach API contract."

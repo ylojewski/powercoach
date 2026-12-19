@@ -4,12 +4,12 @@ From the repository root use Node 26. Keep the complete request and unmodified r
 
 | Role and mode | Skill | Inputs | Allowed result |
 |---|---|---|---|
-| db-po · authoring | [db-specifications](../../db-specifications/SKILL.md) | PM Intent, plus the active question and answer pairs | Product Questions, Technical Question, Specification Ready after explicit spec approval |
-| db-dev-advice · technical-advice | [db-feature](../../db-feature/SKILL.md) | Technical Question | Technical Specification Advice |
-| db-tdd · test | [db-test](../../db-test/SKILL.md) | Specification Ready, or latest Test Ready with Review Ko, QA Ko or Test Feedback and any Feedback Ruling | Test Ready |
-| db-dev · implementation | [db-feature](../../db-feature/SKILL.md) | Test Ready | Implementation Ready or Test Feedback |
+| db-po · authoring | [db-po](../../db-po/SKILL.md) | PM Intent, plus the active question and answer pairs | Product Questions, Technical Question, Specification Ready after explicit spec approval |
+| db-dev-advice · technical-advice | [db-dev](../../db-dev/SKILL.md) | Technical Question | Technical Specification Advice |
+| db-tdd · test | [db-tdd](../../db-tdd/SKILL.md) | Specification Ready, or latest Test Ready with Review Ko, QA Ko or Test Feedback and any Feedback Ruling | Test Ready |
+| db-dev · implementation | [db-dev](../../db-dev/SKILL.md) | Test Ready | Implementation Ready or Test Feedback |
 | db-review · source-review | [db-review](../../db-review/SKILL.md) | Test Ready and Implementation Ready, or Test Ready and disputed Test Feedback | Review Go or Review Ko, or Feedback Ruling for arbitration |
-| db-qa · qa | [db-specifications](../../db-specifications/SKILL.md) | Implementation Ready and Review Go | QA Go, QA Ko or Spec Questions |
+| db-qa · qa | [db-qa](../../db-qa/SKILL.md) | Implementation Ready and Review Go | QA Go, QA Ko or Spec Questions |
 
 Any worker can return `Blocked` with `reason` and `resume`. Keep the pending stage. Supply applicable Review Ko and QA Ko reports to implementation and review, QA Ko to QA on correction, and pair Spec Questions with PM Decision when resuming QA. Retain earlier exchanges as supporting history for the authorized roles, including the latest outcome of each TF. Keep QA independent from source and test assertions. Qualify linked tickets and correction IDs by spec path.
 
@@ -37,7 +37,7 @@ PM Intent holds the verbatim text. Product Questions, PM Answers, Technical Ques
 }
 ~~~
 
-The example illustrates shape only. Use the same approved ticket object in `proposal` and `ticket`. Copy the PM answer text into `approval`. Start at `from: 0` and `to: 1` for a new file. Track the spec-local SR ID with the new revision. Record the approved behavior and resulting line references in `scope`. Validate the file with `node .agents/skills/db-specifications/scripts/spec/validate.ts <spec-path>`. Check its actual date, revision, line references and PM decision. Code cannot determine whether text expresses consent.
+The example illustrates shape only. Use the same approved ticket object in `proposal` and `ticket`. Copy the PM answer text into `approval`. Start at `from: 0` and `to: 1` for a new file. Track the spec-local SR ID with the new revision. Record the approved behavior and resulting line references in `scope`. Validate the file with `node .agents/skills/db-po/scripts/spec/validate.ts <spec-path>`. Check its actual date, revision, line references and PM decision. Code cannot determine whether text expresses consent.
 
 ## Ticketed results
 

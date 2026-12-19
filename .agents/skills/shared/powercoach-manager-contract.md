@@ -10,7 +10,7 @@ Read these sources in order. They own separate domains:
 
 1. The approved manager spec owns product behavior, copy, routes, states, workflows, examples, and use cases.
 2. This contract owns cross-feature manager architecture, scope, tooling, and delivery rules.
-3. `$powercoach-ui` owns the public consumer contract of `@powercoach/ui`.
+3. `$manager-stack` owns the public consumer contract of `@powercoach/ui`.
 4. The API owns HTTP and its generated client. Manager consumes `@powercoach/data-react/rtk`.
 5. The public manager tests are the executable translation of the approved spec. They never override the spec or this contract.
 
@@ -63,7 +63,7 @@ Do not use Codex bundled or cached runtimes for `node` or `pnpm`. If that toolch
 
 ## API consumption
 
-Use the exported hooks, types and `apiSlice` from `@powercoach/data-react/rtk`. Preserve the existing slice in the core reducer and its middleware in `src/app/store`. Avoid a second client, copied wire types, private generated paths or access to DB and TypeBox models. API owns generation in `packages/data/react`. When an export looks stale, compare the built client and public OpenAPI operation. A missing build is a tooling issue. A missing operation, field or supported behavior belongs to API.
+Use the exported hooks, types and `apiSlice` from `@powercoach/data-react/rtk`. Preserve the existing slice in the core reducer and its middleware in `src/app/store`. Avoid a second client, copied wire types, private generated paths or access to DB and TypeBox models. API owns generation in `packages/data-react`. If an export looks stale during integration, use the built client and public OpenAPI operation to distinguish a missing build from a missing API capability.
 
 ## UI Consumption
 
@@ -75,7 +75,9 @@ The manager is always a strict consumer of `@powercoach/ui`.
 
 ## Missing and incoming capabilities
 
-Report a verified gap through the current role's artifact or `Blocked` with the missing capability and consumer scenario. Only `manager-po` drafts a `Dependency Intent`. Only Delivery routes it after the PM approves that exact proposal. When Manager supplies a capability, the approved request enters normal Manager authoring, spec approval, TDD, Review and rendered QA.
+For API and UI dependencies, use only public evidence allowed for your role. Keep specs, tests, Review and QA focused on Manager choices and observable integration. Never infer scenarios from how a supplier implements its contract or repeat its checks.
+
+Report a gap through the current role's artifact or `Blocked` with the missing capability and consumer scenario. Only `manager-po` drafts a `Dependency Intent`. Only Delivery routes it after the PM approves that exact proposal. When Manager supplies a capability, the approved request enters normal Manager authoring, spec approval, TDD, implementation, Review and rendered QA.
 
 ## Global Delivery Rules
 

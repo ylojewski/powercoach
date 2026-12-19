@@ -1,4 +1,4 @@
 interface:
-  display_name: "Powercoach API Review"
+  display_name: "API Review"
   short_description: "Audit TDD ownership and API implementation changes."
   default_prompt: "Use $api-review to review this implemented API revision."

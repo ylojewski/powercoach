@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Inspect Animation"
+  short_description: "Measure animation timing, visuals and layout in Brave."
+  default_prompt: "Use $ui-inspect-animation to measure the requested motion on a prepared inspection target."

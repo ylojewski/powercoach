@@ -1,0 +1,4 @@
+interface:
+  display_name: "DB Dev"
+  short_description: "Advise on or implement an approved database change."
+  default_prompt: "Use $db-dev to assess a PostgreSQL schema change and its TypeBox impact."

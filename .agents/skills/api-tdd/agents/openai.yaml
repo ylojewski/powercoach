@@ -1,0 +1,4 @@
+interface:
+  display_name: "API TDD"
+  short_description: "Own API and RTK client tests before implementation."
+  default_prompt: "Use $api-tdd to cover this approved change across the app, integrations and data client before Dev."

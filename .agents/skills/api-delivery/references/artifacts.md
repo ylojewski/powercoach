@@ -6,7 +6,7 @@ Use these exact plain-text headers, fields and stable IDs. The angle-bracketed t
 
 A requesting `api-po` can interrupt authoring with one [standalone dependency proposal](../../shared/dependencies.md). Keep this JSON and its decisions in the shared record. Do not mix it into an API artifact or specification.
 
-At an interruption use the `Delivery Result` format below with `Request: DEP-001` (the active dependency ID), `Blocker: none` and no appended blocks. Use `Status: Awaiting PM` while the PM reviews the proposal and `Status: Awaiting Dependency` while waiting for the supplier or verifying its delivery. Set `Spec: unknown` if no API spec is active. The local validator checks the status and ID shape. Match the ID, state, approval and evidence against the shared record separately.
+At an interruption use the `Delivery Result` format below with `Request: DEP-001` (the active dependency ID), `Blocker: none` and no appended blocks. Use `Status: Awaiting PM` while the PM reviews the proposal and `Status: Awaiting Dependency` while waiting for the supplier. Set `Spec: unknown` if no API spec is active. The local validator checks the status and ID shape. Match the ID, state, approval and evidence against the shared record separately.
 
 ## PM input and routing
 
@@ -114,13 +114,13 @@ Test Ready
 - Untestable findings: <none or complete copied findings>
 ~~~
 
-List at least one executable suite. Include affected internal, assembly, HTTP, client and test support files under `apps/api` and `packages/data/react`. Keep other owners' test evidence in Impact. Use repo-relative paths, including removed tests, and distinguish replacements, removals and retained suites in Impact. Business tickets cite unchanged generic coverage in Impact. Each authorized generic edit must appear under Test for its owning transverse ticket. Follow the [TDD snapshot procedure](orchestration.md#test-integrity-and-feedback) before accepting the result. Fixtures, test utilities, setup, mocks, snapshots and runner configuration may accompany suites. Use `Green: <command, result and reason>` in Evidence only for previously satisfied behavior, justified unchanged tests or a maintenance pass. Missing prerequisites are blockers. Delivery verifies the substance against the pre-implementation run.
+List at least one executable suite. Include affected internal, assembly, HTTP, client and test support files under `apps/api` and `packages/data-react`. Cite relevant public supplier evidence in Impact. Use repo-relative paths, including removed tests, and distinguish replacements, removals and retained suites in Impact. Business tickets cite unchanged generic coverage in Impact. Each authorized generic edit must appear under Test for its owning transverse ticket. Follow the [TDD snapshot procedure](orchestration.md#test-integrity-and-feedback) before accepting the result. Fixtures, test utilities, setup, mocks, snapshots and runner configuration may accompany suites. Use `Green: <command, result and reason>` in Evidence only for previously satisfied behavior, justified unchanged tests or a maintenance pass. Missing prerequisites are blockers. Delivery verifies the substance against the pre-implementation run.
 
 ~~~text
 Implementation Ready
 - Spec: <spec path>
 - Test: <complete Test field copied from Test Ready>
-- Target: <implementation path under apps/api or packages/data/react>
+- Target: <implementation path under apps/api or packages/data-react>
 - Addresses: <none or CR/QA/accepted SQ IDs>
 ~~~
 

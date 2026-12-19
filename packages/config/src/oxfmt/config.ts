@@ -14,7 +14,7 @@ export const config: Oxfmtrc = {
     '/apps/api/deploy/**',
     '/apps/manager/vercel.template.json',
     '/docs/**',
-    '/packages/data/*/src/**/*.generated.ts',
+    '/packages/data-*/src/**/*.generated.ts',
     '/packages/ui/@'
   ],
   overrides: [

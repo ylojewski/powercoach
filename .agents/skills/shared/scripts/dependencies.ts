@@ -7,8 +7,8 @@ export const dependencyId = /^DEP-(?!000)\d{3}$/
 const specRoots = {
   api: 'apps/api/docs/specifications/',
   db: 'packages/db/docs/specifications/',
-  'design-system': 'packages/ui/docs/design-system/',
-  manager: 'apps/manager/docs/specs/'
+  manager: 'apps/manager/docs/specs/',
+  ui: 'packages/ui/docs/design-system/'
 }
 type Area = keyof typeof specRoots
 type Fields = Record<string, unknown>
@@ -36,6 +36,8 @@ function decision(value: unknown, decisions: Set<string>) {
 }
 
 function area(value: unknown): Area {
+  // Use one identity for new requests and journals predating the UI skill rename.
+  if (value === 'design-system') return 'ui'
   assert(typeof value === 'string' && Object.hasOwn(specRoots, value), 'Unknown area')
   return value as Area
 }
@@ -57,15 +59,7 @@ export function checkIntent(value: unknown) {
   }
 }
 
-type State =
-  | 'proposed'
-  | 'feedback'
-  | 'rejected'
-  | 'approved'
-  | 'working'
-  | 'verifying'
-  | 'resumed'
-  | 'withdrawn'
+type State = 'proposed' | 'feedback' | 'rejected' | 'approved' | 'working' | 'resumed' | 'withdrawn'
 interface Need {
   id: string
   parent: string | null
@@ -83,7 +77,7 @@ interface Need {
 }
 
 function open(need: Need) {
-  return need.state !== 'resumed' && need.state !== 'withdrawn'
+  return need.state !== 'withdrawn' && (need.state !== 'resumed' || !!need.blocked)
 }
 
 function propose(ledger: Map<string, Need>, id: string, entry: Fields) {
@@ -159,14 +153,27 @@ function checkTickets(need: Need, tickets: unknown): asserts tickets is string[]
   )
 }
 
-function apply(ledger: Map<string, Need>, decisions: Set<string>, entry: unknown) {
+function apply(
+  ledger: Map<string, Need>,
+  decisions: Set<string>,
+  entry: unknown,
+  historical: boolean
+) {
   object(entry)
   const id = text(entry.id, 'id')
   assert(dependencyId.test(id), 'Expected DEP-NNN')
   if (entry.event === 'propose') return propose(ledger, id, entry)
 
   const need = ledger.get(id)
-  assert(need && open(need), 'Unknown or closed dependency ' + id)
+  assert(need && need.state !== 'withdrawn', 'Unknown or closed dependency ' + id)
+  // Older journals could pause between supplier delivery and a separate consumer receipt.
+  if (need.state === 'resumed' && !need.blocked) {
+    const legacy =
+      historical &&
+      !need.consumerEvidence &&
+      ['resume', 'block', 'withdraw'].includes(String(entry.event))
+    assert(entry.event === 'rework' || legacy, 'Already delivered ' + id)
+  }
   assert.equal(entry.revision, need.revision, 'Stale dependency revision')
   const children = waiting(ledger, id)
   assert(!children.length, 'Awaiting dependency ' + children.join(', '))
@@ -248,14 +255,23 @@ function apply(ledger: Map<string, Need>, decisions: Set<string>, entry: unknown
       assert.equal(entry.qa, 'QA Go')
       need.evidence = text(entry.evidence, 'supplier evidence')
       delete need.consumerEvidence
-      need.state = 'verifying'
+      need.state = 'resumed'
       break
     case 'rework':
+      fields('evidence')
+      assert.equal(need.state, 'resumed')
+      if (need.parent) {
+        const parent = ledger.get(need.parent)
+        assert(parent?.state === 'working' && !parent.blocked, 'Reopen the requester first')
+      }
+      need.consumerEvidence = text(entry.evidence, 'integration failure')
+      delete need.evidence
+      need.state = 'working'
+      break
     case 'resume':
       fields('evidence')
-      assert.equal(need.state, 'verifying')
+      assert(historical && need.state === 'resumed', 'Delivery already resumes the requester')
       need.consumerEvidence = text(entry.evidence, 'consumer evidence')
-      need.state = entry.event === 'resume' ? 'resumed' : 'working'
       break
     default:
       throw new Error('Unknown dependency event')
@@ -263,10 +279,11 @@ function apply(ledger: Map<string, Need>, decisions: Set<string>, entry: unknown
 }
 
 // Rebuild the validated state from the original decisions on every restart.
-export function replay(events: unknown[]) {
+export function replay(events: unknown[], pending?: unknown) {
   const ledger = new Map<string, Need>()
   const decisions = new Set<string>()
-  for (const entry of events) apply(ledger, decisions, entry)
+  for (const entry of events) apply(ledger, decisions, entry, true)
+  if (pending !== undefined) apply(ledger, decisions, pending, false)
   return [...ledger.values()].map((need) => ({ ...need, waitingFor: waiting(ledger, need.id) }))
 }
 
@@ -290,7 +307,7 @@ function run() {
     return replay(events)
   }
   const next = input()
-  const state = replay([...events, next])
+  const state = replay(events, next)
   mkdirSync(folder, { mode: 0o700, recursive: true })
   // A concurrent writer must reload the journal before retrying.
   writeFileSync(join(folder, file(events.length)), JSON.stringify(next) + '\n', {

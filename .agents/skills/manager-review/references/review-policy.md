@@ -2,7 +2,7 @@
 
 ## Focus
 
-Prioritize:
+Review Manager integration against public contracts. Flag tests or code that depend on supplier internals.
 
 - approved spec violations;
 - tests that do not cover the spec or overreach beyond it;

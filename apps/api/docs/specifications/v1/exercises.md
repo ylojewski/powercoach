@@ -40,7 +40,7 @@ An `exercise` object contains exactly the following 17 fields. Every field is pr
 
 The document exported by `@powercoach/api/openapi.json` publishes `GET /v1/exercises/code` with operation ID `v1ExercisesCodeGet`. The `exercises` tag identifies the same feature as the HTTP response header `x-feature-name`. The query parameter `title` is required and has type `string` and `minLength: 1`. The only declared response is 200. Its top-level object with `code` and `exercise` is specific to the lookup. A non-null `exercise` uses the shared v1 `Exercise` schema.
 
-The public import `@powercoach/data/react` exposes `apiSlice.endpoints.v1ExercisesCodeGet`. The argument type `V1ExercisesCodeGetApiArg` is `{ title: string }`. The success type `V1ExercisesCodeGetApiResponse` is `{ code: string; exercise: Exercise | null }`, with date-time values represented as strings. React consumers can call `useV1ExercisesCodeGetQuery({ title })`, call `useLazyV1ExercisesCodeGetQuery()` and pass `{ title }` to its trigger, or call `usePendingV1ExercisesCodeGetQuery({ title })`.
+The public import `@powercoach/data-react/rtk` exposes `apiSlice.endpoints.v1ExercisesCodeGet`. The argument type `V1ExercisesCodeGetApiArg` is `{ title: string }`. The success type `V1ExercisesCodeGetApiResponse` is `{ code: string; exercise: Exercise | null }`, with date-time values represented as strings. React consumers can call `useV1ExercisesCodeGetQuery({ title })`, call `useLazyV1ExercisesCodeGetQuery()` and pass `{ title }` to its trigger, or call `usePendingV1ExercisesCodeGetQuery({ title })`.
 
 When fetching in a browser, the client sends `GET /api/v1/exercises/code` at the browser's origin with the original title encoded in the query string. A dispatched query's `.unwrap()` resolves to the 200 payload, including when `exercise` is `null`. For an HTTP 400 it rejects with `status: 400` and the response body in `data`.
 
@@ -174,7 +174,7 @@ Covers: UC-006
 Context: A browser application has a Redux store configured with the public API slice and access to the exercise in EX-001.
 
 ```js
-import { apiSlice } from '@powercoach/data/react'
+import { apiSlice } from '@powercoach/data-react/rtk'
 
 const lookup = (title) =>
   store

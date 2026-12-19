@@ -9,13 +9,13 @@ import { capture, isGenericSuite, isOwnedPath, validTests, verify } from './inte
 const scope = {
   api: {
     business: 'apps/api/test/integrations/v1/coach.test.ts',
-    generic: 'packages/data/react/src/lib/rtk/generated/endpoints.generated.test.ts',
-    manifest: 'packages/data/react/package.json'
+    generic: 'packages/data-react/src/lib/rtk/generated/endpoints.generated.test.ts',
+    manifest: 'packages/data-react/package.json'
   },
   db: {
     business: 'packages/db/src/utils/rangeCheck.test.ts',
-    generic: 'packages/data/typebox/src/lib/models.generated.test.ts',
-    manifest: 'packages/data/typebox/package.json'
+    generic: 'packages/data-typebox/src/lib/models.generated.test.ts',
+    manifest: 'packages/data-typebox/package.json'
   }
 }
 
@@ -33,7 +33,7 @@ for (const area of ['api', 'db'] as const) {
     assert.ok(isGenericSuite(area, own.generic))
     assert.ok(!isGenericSuite(area, other.generic))
     assert.ok(!isOwnedPath(area, own.business + '/../test.ts'))
-    assert.ok(!isOwnedPath(area, 'packages/data/src'))
+    assert.ok(!isOwnedPath(area, dirname(own.manifest) + '-extra/src'))
   })
 
   test(area + ' preserves the other scope on every writer pass', (t) => {

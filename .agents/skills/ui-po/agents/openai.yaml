@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI PO"
+  short_description: "Specify public UI components and animations."
+  default_prompt: "Use $ui-po to define the public behavior of this Powercoach UI component."

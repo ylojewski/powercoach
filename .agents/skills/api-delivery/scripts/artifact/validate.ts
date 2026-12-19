@@ -43,13 +43,14 @@ const inputs = {
   'qa-spec-change': ['api-qa', 'Spec Questions', 'PM Decision', 'Implementation Ready', 'Review Go']
 } as const
 export type Stage = keyof typeof inputs
-const modes: Partial<Record<Role, [string, string]>> = {
-  'api-po': ['api-specifications', 'authoring'],
-  'api-dev-advice': ['api-feature', 'technical-advice'],
-  'api-tdd': ['api-test', 'test'],
-  'api-dev': ['api-feature', 'implementation'],
+type Binding = [skill: string, mode: string, previousSkill?: string]
+const modes: Partial<Record<Role, Binding>> = {
+  'api-po': ['api-po', 'authoring', 'api-specifications'],
+  'api-dev-advice': ['api-dev', 'technical-advice', 'api-feature'],
+  'api-tdd': ['api-tdd', 'test', 'api-test'],
+  'api-dev': ['api-dev', 'implementation', 'api-feature'],
   'api-review': ['api-review', 'source-review'],
-  'api-qa': ['api-specifications', 'qa']
+  'api-qa': ['api-qa', 'qa', 'api-specifications']
 }
 const ticket = 'Spec Revision Ticket'
 const assets = 'PM Visual Assets'
@@ -96,12 +97,17 @@ function feedbackHistory(blocks: Block[], tests: Block, pending = false) {
 }
 
 export function validateEnvelope(text: string, options: Options) {
+  return readEnvelope(text, options, false)
+}
+
+function readEnvelope(text: string, options: Options, receipt: boolean) {
   const expected = stageFor(options)
   check(expected.length > 0, 'An envelope requires a stage')
   const [skill, mode, ...body] = text.trim().replaceAll('\r\n', '\n').split('\n')
-  const binding = modes[options.role]
+  const [name, expectedMode, previous] = modes[options.role]!
   check(
-    binding && skill === '$' + binding[0] && mode === 'Mode: ' + binding[1],
+    (skill === '$' + name || (receipt && previous && skill === '$' + previous)) &&
+      mode === 'Mode: ' + expectedMode,
     'Wrong skill or top-level Mode'
   )
   const blocks = parse(body.join('\n'))
@@ -411,7 +417,8 @@ export function validateExchange(
   const normalized = text.replaceAll('\r\n', '\n')
   const boundary = normalized.lastIndexOf(delimiter)
   check(boundary >= 0, 'Expected BEGIN ROLE RESULT after the request')
-  const request = validateEnvelope(normalized.slice(0, boundary), options)
+  // Saved exchanges retain their original skill line and snapshot identity.
+  const request = readEnvelope(normalized.slice(0, boundary), options, true)
   // After accepted SQs the response may legitimately advance an active revision.
   const revising = options.stage === 'spec-change' || options.stage === 'approve-change'
   const responseText = normalized.slice(boundary + delimiter.length)

@@ -18,15 +18,15 @@ Always read:
 2. [../shared/powercoach-manager-contract.md](../shared/powercoach-manager-contract.md)
 3. [references/dev-policy.md](references/dev-policy.md)
 
-Use `$powercoach-ui` before consuming or assessing `@powercoach/ui` components, tokens, animations, or public examples.
+Use `$manager-stack` before consuming or assessing `@powercoach/ui` components, tokens, animations, or public examples.
 
-This role is never a router. Do not contact other roles, threads, subagents, or `design-system-delivery`. During orchestrated delivery, return the mode artifact to `manager-delivery`. In PM Advice Mode, answer the PM/user directly.
+This role is never a router. Do not contact other roles, threads, subagents, or `ui-delivery`. During orchestrated delivery, return the mode artifact to `manager-delivery`. In PM Advice Mode, answer the PM/user directly.
 
 ## Technical Advice Mode
 
 Require exactly one complete `Technical Question For manager-dev` block. Do not edit files.
 
-Answer architecture, routing, data flow, feasibility, state ownership, API integration, and UI consumption constraints. Do not decide product behavior. Report unresolved product decisions.
+Answer the Manager question about architecture, routing, data flow, feasibility, state ownership or integration. For an incoming request, focus on what Manager can expose to the user. Take supplied API and UI contracts as given. Report unresolved product choices to the PO without deciding them.
 
 Return:
 
@@ -43,7 +43,7 @@ Technical Manager Advice
 
 Use the same rules, evidence, and boundaries as Technical Advice Mode, but do not require or validate a `Technical Question For manager-dev` block. Accept the PM/user request as written, including free-form prose, partial artifacts, pasted discussion, or informal notes.
 
-Do not edit files. Read the request, relevant manager specs, `$powercoach-ui` when UI consumption matters, and only the manager source needed to assess feasibility. Work from the current manager product contract: the product is `manager`, and the working directory is `apps/manager`.
+Do not edit files. Read the request, relevant manager specs, `$manager-stack` when UI consumption matters, and only the manager source needed to assess feasibility. Work from the current manager product contract: the product is `manager`, and the working directory is `apps/manager`.
 
 Answer architecture, routing, data flow, feasibility, state ownership, API integration, and UI consumption constraints. Do not decide product behavior. Report unresolved product decisions in the response. Do not contact another role or thread, and do not launch Design System work.
 

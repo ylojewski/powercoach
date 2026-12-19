@@ -1,0 +1,4 @@
+interface:
+  display_name: "API QA"
+  short_description: "Verify HTTP, OpenAPI and compiled RTK client contracts."
+  default_prompt: "Use $api-qa to verify the approved API revision after Review Go."

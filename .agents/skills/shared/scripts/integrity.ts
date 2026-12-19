@@ -7,8 +7,8 @@ const support =
   /(?:^|\/)(?:tests?|__tests__|fixtures?|__fixtures__|mocks?|__mocks__|__snapshots__)\/|\.snap$|\/(?:vitest(?:\.[\w-]+)*\.[cm]?[jt]s|tsconfig\.test\.json)$/
 
 const roots = {
-  api: ['apps/api', 'packages/data/react'],
-  db: ['packages/db', 'packages/data/typebox']
+  api: ['apps/api', 'packages/data-react'],
+  db: ['packages/db', 'packages/data-typebox']
 } as const
 type Area = keyof typeof roots
 type Writer = `${Area}-${'dev' | 'tdd'}`
@@ -37,10 +37,10 @@ function protectedSuite(path: string) {
   return (
     suite.test(path) &&
     (path.startsWith('apps/api/scripts/openapi/') ||
-      path.startsWith('packages/data/react/scripts/rtk/') ||
-      path.startsWith('packages/data/react/src/lib/rtk/') ||
-      path.startsWith('packages/data/typebox/scripts/') ||
-      path.startsWith('packages/data/typebox/src/lib/') ||
+      path.startsWith('packages/data-react/scripts/rtk/') ||
+      path.startsWith('packages/data-react/src/lib/rtk/') ||
+      path.startsWith('packages/data-typebox/scripts/') ||
+      path.startsWith('packages/data-typebox/src/lib/') ||
       /(?:\/generate|\.generated)\.(?:test|spec)\./.test(path))
   )
 }

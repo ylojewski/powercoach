@@ -1,6 +1,5 @@
 packages:
   - apps/*
   - packages/*
-  - packages/data/*
 overrides:
   '@microsoft/api-extractor>typescript': 5.9.3

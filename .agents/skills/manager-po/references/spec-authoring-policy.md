@@ -7,11 +7,11 @@ Read in this order:
 1. PM Intent and active PM answers verbatim.
 2. `docs/glossary.md` and approved definitions in `docs/domain-glossary.md`.
 3. Existing manager specs under the current manager working directory's `docs/specs`.
-4. `$powercoach-ui` when UI behavior or components are involved.
+4. `$manager-stack` when UI behavior or components are involved.
 
 Do not read manager implementation, tests, or QA artifacts. Tests are downstream executable contracts. Source and rendered evidence confirm implementation facts, but `manager-po` does not gather them directly.
 
-If current manager routes, module boundaries, data/API shape, existing user-visible behavior, or folder ownership are needed to write the spec, emit `Technical Question For manager-dev` and stop. `manager-delivery` owns routing that question to `manager-dev-advice`.
+For unresolved questions about current Manager routes, module boundaries, public data, existing behavior or folder ownership, emit `Technical Question For manager-dev` and stop. Use the public evidence already supplied for delivered capabilities.
 
 ## Spec Files
 
@@ -32,19 +32,19 @@ date: YYYY-MM-DD
 ---
 ```
 
-Use PascalCase feature names. A spec should read like product documentation for the manager, not like implementation notes.
+Write new and revised specs in French, including headings, example descriptions and use cases. Preserve PascalCase feature names, identifiers, required technical markers and approved UI copy. Describe the Manager experience and the public inputs and outcomes it uses.
 
 Recommended sections:
 
-- Overview
-- Entry Points
-- Product Behavior
-- States
-- Data And API
-- Accessibility
-- Examples
-- Use Cases
-- Out Of Scope
+- Vue d’ensemble
+- Points d’entrée
+- Comportement
+- États
+- Données et API
+- Accessibilité
+- Exemples
+- Cas d’utilisation
+- Hors périmètre
 
 Use `EX-###` for examples and `UC-###` for use cases. Keep examples consumer/user oriented. Do not add SSR, hydration, pre-hydration, or server/client mismatch scenarios.
 
@@ -97,6 +97,6 @@ Spec Revision Ticket
 ...
 ```
 
-For a confirmed external dependency, follow [question routing](question-routing.md#dependencies) and return a standalone [Dependency Intent](../../shared/dependencies.md). Keep the active ticket in Delivery state. Wait for the verified capability or the PM's decision before finishing the affected spec.
+For a confirmed external dependency, follow [question routing](question-routing.md#dependencies) and return a standalone [Dependency Intent](../../shared/dependencies.md). Keep the active ticket in Delivery state. Resume the affected spec on delivery or PM reassessment.
 
 Do not include backticks in local delivery artifacts.

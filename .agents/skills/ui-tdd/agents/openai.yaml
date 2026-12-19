@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI TDD"
+  short_description: "Cover public UI behavior before implementation."
+  default_prompt: "Use $ui-tdd to translate an approved UI revision into executable tests."

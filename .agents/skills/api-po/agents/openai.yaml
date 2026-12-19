@@ -1,0 +1,4 @@
+interface:
+  display_name: "API PO"
+  short_description: "Author public API, OpenAPI and RTK client specifications."
+  default_prompt: "Use $api-po to define an HTTP feature and its public examples."

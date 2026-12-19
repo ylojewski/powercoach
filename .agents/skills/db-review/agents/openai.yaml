@@ -1,4 +1,4 @@
 interface:
-  display_name: "Powercoach DB Review"
+  display_name: "DB Review"
   short_description: "Review migrations, model generation and test integrity."
   default_prompt: "Use $db-review to review a proposed database change against its contract."

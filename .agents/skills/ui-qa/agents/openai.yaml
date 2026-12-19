@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI QA"
+  short_description: "Verify approved UI behavior in Brave."
+  default_prompt: "Use $ui-qa to verify the supplied UI revision independently in rendered QA."

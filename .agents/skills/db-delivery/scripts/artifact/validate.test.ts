@@ -87,7 +87,7 @@ test('implementation, independent source review and QA carry the same revision a
   assert.throws(() => validateResult(verification, { ...qa, evidence: '' }))
   assert.throws(() =>
     validateResult(
-      { ...verification, inputs: [implementation, { ...review, target: 'packages/data/typebox' }] },
+      { ...verification, inputs: [implementation, { ...review, target: 'packages/data-typebox' }] },
       qa
     )
   )
@@ -96,10 +96,10 @@ test('implementation, independent source review and QA carry the same revision a
     validateResult(dev, { ...implementation, tests: ['packages/db/test/replacement.test.ts'] })
   )
   assert.throws(() =>
-    validateResult(tdd, { ...testReady, tests: ['packages/data/react/test/use.test.ts'] })
+    validateResult(tdd, { ...testReady, tests: ['packages/data-react/test/use.test.ts'] })
   )
   assert.throws(() =>
-    validateResult(tdd, { ...testReady, tests: ['packages/db/../data/typebox/test/use.test.ts'] })
+    validateResult(tdd, { ...testReady, tests: ['packages/db/../data-typebox/test/use.test.ts'] })
   )
   assert.throws(() =>
     validateResult(tdd, { ...testReady, tests: ['packages/db/test/fixtures/env.ts'] })
@@ -164,8 +164,8 @@ test('private snapshots enforce generic grants, reporting and Dev integrity even
   const root = mkdtempSync(join(tmpdir(), 'db-artifacts-'))
   t.after(() => rmSync(root, { force: true, recursive: true }))
   const cli = fileURLToPath(new URL('./validate.ts', import.meta.url))
-  const generic = 'packages/data/typebox/scripts/generate.test.ts'
-  mkdirSync(join(root, 'packages/data/typebox/scripts'), { recursive: true })
+  const generic = 'packages/data-typebox/scripts/generate.test.ts'
+  mkdirSync(join(root, 'packages/data-typebox/scripts'), { recursive: true })
   const save = (name: string, value: unknown) =>
     writeFileSync(join(root, name), JSON.stringify(value))
   function run(...args: string[]) {

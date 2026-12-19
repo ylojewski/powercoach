@@ -93,7 +93,7 @@
         "tsconfig.*.json",
         "vitest.config.*",
         "$TURBO_ROOT$/packages/config/dist/vitest/index.js",
-        "$TURBO_ROOT$/packages/data/react/dist/**",
+        "$TURBO_ROOT$/packages/data-react/dist/**",
         "!coverage/**"
       ],
       "outputs": ["coverage/**"]
@@ -104,7 +104,7 @@
         "pnpm-lock.yaml",
         "tsconfig.json",
         "tsconfig.*.json",
-        "$TURBO_ROOT$/packages/data/react/dist/**"
+        "$TURBO_ROOT$/packages/data-react/dist/**"
       ],
       "outputs": []
     },

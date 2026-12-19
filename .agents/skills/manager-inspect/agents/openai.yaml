@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manager Inspect"
+  short_description: "Prepare a new Manager tab in Brave with CDP."
+  default_prompt: "Use $manager-inspect to prepare a controlled Manager tab in Brave for inspection."

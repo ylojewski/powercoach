@@ -1,4 +1,0 @@
-interface:
-  display_name: "Powercoach DB Specifications"
-  short_description: "Specify DB invariants or verify them independently."
-  default_prompt: "Use $db-specifications to define a persistence contract and its migration cases."

@@ -55,7 +55,7 @@ importers:
         version: 9.7.0
       '@powercoach/data-typebox':
         specifier: workspace:*
-        version: link:../../packages/data/typebox
+        version: link:../../packages/data-typebox
       '@powercoach/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -134,7 +134,7 @@ importers:
     dependencies:
       '@powercoach/data-react':
         specifier: workspace:*
-        version: link:../../packages/data/react
+        version: link:../../packages/data-react
       '@powercoach/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -255,14 +255,14 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@edge-runtime/vm@3.2.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(jsdom@27.1.0)(msw@2.12.4(@types/node@26.6.6)(typescript@5.9.3))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.8.1))
 
-  packages/data/react:
+  packages/data-react:
     devDependencies:
       '@powercoach/api':
         specifier: workspace:*
-        version: link:../../../apps/api
+        version: link:../../apps/api
       '@powercoach/config':
         specifier: workspace:*
-        version: link:../../config
+        version: link:../config
       '@reduxjs/toolkit':
         specifier: ^2.11.2
         version: 2.11.2(react-redux@9.2.0(@types/react@19.2.7)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -309,7 +309,7 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@edge-runtime/vm@3.2.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(jsdom@27.1.0)(msw@2.12.4(@types/node@26.6.6)(typescript@5.9.3))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.8.1))
 
-  packages/data/typebox:
+  packages/data-typebox:
     dependencies:
       '@sinclair/typebox':
         specifier: ^0.34.41
@@ -317,10 +317,10 @@ importers:
     devDependencies:
       '@powercoach/config':
         specifier: workspace:*
-        version: link:../../config
+        version: link:../config
       '@powercoach/db':
         specifier: workspace:*
-        version: link:../../db
+        version: link:../db
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6

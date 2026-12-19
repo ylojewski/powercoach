@@ -20,9 +20,11 @@ Group related technical questions for the same feature in one artifact. Do not c
 
 ## Dependencies
 
-When an approved user need requires a capability owned by another scope, identify the public gap first. Use the [shared protocol](../../shared/dependencies.md) with requester `manager`.
+For incoming requests, translate the approved need and acceptance into Manager behavior. Keep the requester's context only where it explains the user outcome. Leave decisions owned by other areas with them.
 
-- For `design-system`, use `$powercoach-ui` to check the required public component, prop, interaction, token, motion or documented example. Preserve any PM-specified animation engine. Never select one for the PM.
-- For `api`, use `Technical Question For manager-dev` to check the existing public operation, fields, errors and generated client. Ask for the missing observable API behavior. Leave storage requirements and further dependencies to API.
+For outgoing needs, reuse existing requests and delivered capabilities. Identify any remaining public gap under the [shared protocol](../../shared/dependencies.md) with requester `manager`.
 
-Draft one PM-ready proposal per distinct need. Describe the affected Manager workflow, what the consumer needs and how to verify it. Keep supplier implementation choices open. Return the standalone object to Delivery. Incorporate feedback and return a revised proposal until the PM approves or refuses. If refused, reassess the affected requirement with the PM before changing scope.
+- For `ui`, use `$manager-stack` to check the required public component, prop, interaction, token, motion or documented example. Preserve any PM-specified animation engine. Never select one for the PM.
+- For `api`, send `Technical Question For manager-dev` only if an unresolved technical question about the public operation or generated client affects the proposal. Ask for the missing observable API behavior. Leave storage requirements and further dependencies to API.
+
+Draft one PM-ready proposal per distinct need. Describe the missing capability and observable outcome. Include workflow context when it helps. Keep supplier implementation choices open. Return the standalone object to Delivery. Incorporate feedback and return a revised proposal until the PM approves or refuses. If refused, reassess the affected requirement with the PM before changing scope.

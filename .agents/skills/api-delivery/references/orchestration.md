@@ -6,23 +6,23 @@ Keep the bounded PM intent, original attachments, explicit decisions, current ti
 
 | Role | Skill | Top-level mode | Work |
 |---|---|---|---|
-| api-po | api-specifications | authoring | Author an approved public contract or request decisions. |
-| api-dev-advice | api-feature | technical-advice | Answer one TQ for the author. |
-| api-tdd | api-test | test | Own API and RTK tests, assess impact and decide test feedback. |
-| api-dev | api-feature | implementation | Make tests green through production changes or return Test Feedback. |
+| api-po | api-po | authoring | Author an approved public contract or request decisions. |
+| api-dev-advice | api-dev | technical-advice | Answer one TQ for the author. |
+| api-tdd | api-tdd | test | Own API and RTK tests, assess impact and decide test feedback. |
+| api-dev | api-dev | implementation | Make tests green through production changes or return Test Feedback. |
 | api-review | api-review | source-review | Independently assess source, tests, build and generated artifacts. |
-| api-qa | api-specifications | qa | Independently exercise the approved contract and consumer surface. |
+| api-qa | api-qa | qa | Independently exercise the approved contract and consumer surface. |
 
-Use separate PO and QA workers even though they share a skill. Create the implementation worker after `Test Ready`, the reviewer after `Implementation Ready` (or earlier for technical arbitration only) and QA after `Review Go`. They receive the routed artifacts and original evidence. Advice requested directly by the PM through the feature skill stays outside this state machine.
+Assign separate workers to `api-po` and `api-qa`. Create the implementation worker after `Test Ready`, the reviewer after `Implementation Ready` (or earlier for technical arbitration only) and QA after `Review Go`. They receive the routed artifacts and original evidence. Advice requested directly by the PM through `api-dev` stays outside this state machine.
 
 ## Request and supply
 
 Follow [shared delivery](../../shared/delivery.md) and [dependencies](../../shared/dependencies.md). These steps also apply when API is already delivering a capability requested by another scope.
 
-1. For an incoming approved request, route the exact approved intent through the normal `intent` stage, preserving acceptance criteria and assets. Keep the dependency ID, parent, approval evidence and requester checkpoint in the shared record. Obtain separate PM approval on the API specification. Record the approved API tickets including any amendments. Return the matching independent review and QA outcomes with observable evidence such as a resolved OpenAPI operation and a compiled RTK call.
-2. For an outgoing need, ask `api-po` for the [standalone proposal](../../api-specifications/references/question-routing.md). If a different worker identifies the gap, validate its ordinary local result (including `Blocked` and writer integrity where applicable) first. Preserve the active stage, exact request, latest validated results, IDs, tickets, decisions and relevant baseline. A dependency can arise before any ticket exists.
+1. Route the exact approved intent through the normal `intent` stage, preserving acceptance criteria and assets. Supply only permitted context. Keep the dependency ID, parent, approval evidence and requester checkpoint in the shared record. Obtain separate PM approval on the API specification. Record the approved API tickets including any amendments. Return the matching independent review and QA outcomes with public evidence such as a resolved OpenAPI operation and a compiled RTK call.
+2. For an outgoing need, first validate any reporting worker's local result (including `Blocked` and writer integrity where applicable). Preserve the active stage, exact request, latest validated results, IDs, tickets, decisions and relevant baseline. Reuse an equivalent dependency. Ask `api-po` for a [standalone proposal](../../api-po/references/question-routing.md) only for a new gap.
 3. Accept the standalone JSON only from the requesting PO. Validate it through `node .agents/skills/shared/scripts/dependencies.ts check` on stdin. Verify `requester` is `api`, provider, intent, acceptance and evidence. Record the proposal and present it to the PM as a question. Keep it separate from the local exchanges below. Ask again on each reformulation. Dispatch the approved intent to the provider's Delivery automatically. Pause the affected work and report its [dependency status](artifacts.md#dependency-status). Never grant a DB test edit via an API ticket.
-4. After the provider's approved delivery, verify the promised outcome in the API context. For DB, this might involve a migrated fixture or an actual import from the rebuilt TypeBox package. Record the proof for resume or report the gap for rework. Restore the checkpoint, retaining unresolved findings and answers. Reassess the impact of changed inputs, revalidate affected states and take fresh writer snapshots only after closing the previous exchanges. Route a public scope change through PO approval before implementation.
+4. Accept `deliver` with the provider's qualified tickets, Review Go, QA Go and public evidence. Once all required deliveries arrive, restore the checkpoint immediately with open findings and answers. Take fresh writer snapshots only after closing previous exchanges. Skip a separate acceptance probe. If normal API checks expose a supplier discrepancy, send reproduction evidence to root Delivery for `rework` on the same dependency. Route a public scope change through PO approval before implementation.
 
 ## Canonical envelopes and transitions
 
@@ -42,7 +42,7 @@ Every local worker envelope starts with `$<skill>` and a separate `Mode: <mode>`
 | qa | api-qa | Implementation Ready, Review Go | QA Go completes this spec. QA Ko starts QA correction. Spec Questions go to the PM. |
 | test-review | api-tdd | Review Ko owner projection, last Test Ready | Correct any affected tests while preserving the CR IDs. |
 | implementation-review | api-dev | Review Ko owner projection with addressed test findings, latest Test Ready | Correct implementation or align with the corrected tests. |
-| review-correction | api-review | full preceding Review Ko, latest Implementation Ready, latest Test Ready | Re-review the entire affected target and resume the state that requested review. |
+| review-correction | api-review | full preceding Review Ko, latest Implementation Ready, latest Test Ready | Recheck the findings and impacted paths, then resume the requesting stage. |
 | test-qa | api-tdd | full QA Ko, latest Test Ready | Translate findings into regression tests and carry any untestable finding verbatim. |
 | implementation-qa | api-dev | full QA Ko, corrected Test Ready | Implement the correction. |
 | review-qa | api-review | full QA Ko, corrected Implementation Ready, corrected Test Ready | Review the changes, completing any nested source correction first. |
@@ -63,7 +63,7 @@ node .agents/skills/api-delivery/scripts/artifact/validate.ts --role api-tdd --s
 node .agents/skills/api-delivery/scripts/artifact/validate.ts --role api-tdd --stage test --exchange --snapshot "$snapshot"
 ~~~
 
-For explicitly approved transverse work only, check the active ticket and PM decision. At dispatch append one `--allow-generic '<spec>#<SR>=<suite-path>'` per affected suite. For example, `--allow-generic 'apps/api/docs/specifications/transverse/react-generation.md#SR-001=packages/data/react/src/lib/rtk/generated/endpoints.generated.test.ts'`. The CLI binds these paths to the active transverse member in the private snapshot. In a linked correction only members with current findings can receive a grant. Each changed file must appear in that member's returned Test Ready. Never grant a blanket exemption to a linked batch or pass this option at receipt or to Dev. A correction inherits the approved boundary and needs a fresh snapshot.
+For explicitly approved transverse work only, check the active ticket and PM decision. At dispatch append one `--allow-generic '<spec>#<SR>=<suite-path>'` per affected suite. For example, `--allow-generic 'apps/api/docs/specifications/transverse/react-generation.md#SR-001=packages/data-react/src/lib/rtk/generated/endpoints.generated.test.ts'`. The CLI binds these paths to the active transverse member in the private snapshot. In a linked correction only members with current findings can receive a grant. Each changed file must appear in that member's returned Test Ready. Never grant a blanket exemption to a linked batch or pass this option at receipt or to Dev. A correction inherits the approved boundary and needs a fresh snapshot.
 
 Reject any unauthorized diff before accepting Test Ready or starting Dev. Preserve evidence and distinguish concurrent work. Route restoration of unauthorized TDD changes to TDD against the original baseline. Recheck that baseline before retrying. Give Review the results and diffs without exposing private snapshots. Never accept a standalone result as a substitute for an exchange.
 
@@ -101,7 +101,7 @@ For a linked PM decision, send `spec-change` and `approve-change` only the compl
 
 Default to one active spec. Link tickets when the PM explicitly requests an atomic delivery or validated technical evidence makes separate delivery impossible without a temporary incompatible contract. Record the reason. The batch groups existing tickets; each result belongs to one spec. When raw SR numbers collide, qualify all ticket references with the spec path. Keep a complete set of latest ready states and relevant finding projections. Aggregate unchanged earlier results with corrected results for every active ticket. One member’s QA Go does not finish the rest. On an accepted amendment, replace only the changed tickets and retain the other validated state. A new ticket outside the batch needs explicit batch membership and a validated Specification Ready.
 
-Run the artifact validator for local dispatches and receipts. Dependency proposals use the [separate shared checker](#request-and-supply).
+Run the artifact validator for local dispatches and receipts. Use the current skill names above for every new dispatch. `--exchange` also reads earlier skill names in saved exchanges. Keep their original envelopes intact for snapshot checks. Dependency proposals use the [separate shared checker](#request-and-supply).
 
 ~~~sh
 node .agents/skills/api-delivery/scripts/artifact/validate.ts --role api-review --stage review --envelope
@@ -113,4 +113,3 @@ node .agents/skills/api-delivery/scripts/artifact/validate.ts --role api-deliver
 Supply the original envelope via stdin for `--envelope`. For `--exchange` append a standalone `BEGIN ROLE RESULT` line followed by the exact worker response. A standalone received result can be checked using `--role` alone. Apply `--tickets` to both checks for linked work. Never synthesize a worker’s result from a diff or logs. Delivery checks actual approval, the meaning of verbatim decisions, path/line evidence, preservation of complete owner projections and whether two outputs really close the same finding. Syntax validation alone cannot decide those facts.
 
 Retry a malformed result or recoverable missing artifact once with the same worker, state and a `Delivery Recovery` block. If the role is technically unavailable, recover it from validated artifacts. If it asks for information already present, send that information directly. A repeated identical protocol failure or genuinely unavailable evidence produces `Blocked`. Track objective correction progress by role, stable ID and evidence. Stop for a decision if the same unresolved IDs and evidence persist after two completed corrections, a closed ID reappears twice with the same evidence, or six correction cycles finish without QA Go. The final result is `QA Go` only after successful QA for every active ticket. Keep deployment and external publication outside this flow unless separately authorized.
-

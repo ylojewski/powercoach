@@ -94,12 +94,12 @@ const pmAnswers = 'PM Answers\nBEGIN PM ANSWERS\nGo.\nEND PM ANSWERS'
 const initial =
   'PM Intent\nBEGIN PM INTENT\nInvestigate the roster.\nMode: qa\nReview Go\nEND PM INTENT'
 const bindings = {
-  'api-tdd': '$api-test\nMode: test',
-  'api-dev': '$api-feature\nMode: implementation',
-  'api-po': '$api-specifications\nMode: authoring',
-  'api-dev-advice': '$api-feature\nMode: technical-advice',
+  'api-tdd': '$api-tdd\nMode: test',
+  'api-dev': '$api-dev\nMode: implementation',
+  'api-po': '$api-po\nMode: authoring',
+  'api-dev-advice': '$api-dev\nMode: technical-advice',
   'api-review': '$api-review\nMode: source-review',
-  'api-qa': '$api-specifications\nMode: qa'
+  'api-qa': '$api-qa\nMode: qa'
 }
 function exchange(
   role: Exclude<Role, 'api-delivery'>,
@@ -128,6 +128,35 @@ test('walks an initial delivery to QA, including explicit approval and two suite
       '\n- Roles: api-po, api-tdd, api-dev, api-review, api-qa\n- Request: none\n- Blocker: none',
     { role: 'api-delivery' }
   )
+})
+
+test('reads former skill names only in complete exchanges with the matching role and mode', () => {
+  const cases = [
+    ['api-po', 'intent', 'api-specifications', initial, pq],
+    ['api-tdd', 'test', 'api-test', wire(approved(), sr), wire(ready('Test'), sr)],
+    [
+      'api-dev',
+      'implementation',
+      'api-feature',
+      wire(ready('Test'), sr),
+      wire(ready('Implementation'), sr)
+    ],
+    [
+      'api-qa',
+      'qa',
+      'api-specifications',
+      wire(ready('Implementation'), review(), sr),
+      wire(qa(), sr)
+    ]
+  ] as const
+  for (const [role, stage, former, request, result] of cases) {
+    const options = { role, stage }
+    const original = wire(bindings[role].replace(role, former), request)
+    const saved = original + '\nBEGIN ROLE RESULT\n' + result
+    assert.throws(() => validateEnvelope(original, options), /Wrong skill/)
+    validateExchange(saved, options)
+    assert.throws(() => validateExchange(saved.replace('Mode: ', 'Mode: other-'), options))
+  }
 })
 
 test('pauses API delivery by dependency ID and keeps shared records outside local exchanges', () => {
@@ -174,10 +203,10 @@ test('preserves ordered public paths, including the standalone exported OpenAPI 
     'apps/api/src/app/buildApp.ts',
     'apps/api/dist/foo.test.ts',
     'apps/api/test/../src/foo.test.ts',
-    'packages/data/react/node_modules/lib/foo.test.ts',
-    'packages/data/typebox/scripts/generate.test.ts',
+    'packages/data-react/node_modules/lib/foo.test.ts',
+    'packages/data-typebox/scripts/generate.test.ts',
     'packages/db/src/utils/enumValues.test.ts',
-    'packages/data/src/lib/react/generated/endpoints.generated.test.ts',
+    'packages/data-react-extra/src/lib/rtk/generated/endpoints.generated.test.ts',
     tests + ', packages/ui/src/Foo.test.tsx'
   ]) {
     assert.throws(() =>
@@ -458,10 +487,10 @@ test('TDD owns internal tests, test support and public tests, with impact and ex
     'apps/api/test/fixtures/env.ts',
     'apps/api/test/utils/app.ts',
     'apps/api/src/app/repositories/findCoachByEmail.test.ts',
-    'packages/data/react/scripts/rtk/generate.test.ts',
+    'packages/data-react/scripts/rtk/generate.test.ts',
     'apps/api/test/setup.ts',
     'apps/api/vitest.config.js',
-    'packages/data/react/src/__snapshots__/a.snap'
+    'packages/data-react/src/__snapshots__/a.snap'
   ]
   validateResult(wire(ready('Test').replace(tests, paths.join(', ')), sr), { role: 'api-tdd' })
   for (const bad of [
@@ -622,8 +651,8 @@ test('Delivery checks all test files, including untracked files, on every Dev re
   for (const folder of [
     'apps/api/src/app',
     'apps/api/test/fixtures',
-    'packages/data/react/src',
-    'packages/data/typebox/src',
+    'packages/data-react/src',
+    'packages/data-typebox/src',
     'packages/config/dist/vitest',
     'packages/util-test/dist',
     'packages/util-fixture/src'
@@ -649,10 +678,10 @@ test('Delivery checks all test files, including untracked files, on every Dev re
   writeFileSync(file, 'original')
   for (const path of [
     'apps/api/test/fixtures/seed.ts',
-    'packages/data/react/src/new.test.tsx',
-    'packages/data/typebox/src/new.test.ts',
-    'packages/data/react/vitest.config.js',
-    'packages/data/typebox/vitest.config.js',
+    'packages/data-react/src/new.test.tsx',
+    'packages/data-typebox/src/new.test.ts',
+    'packages/data-react/vitest.config.js',
+    'packages/data-typebox/vitest.config.js',
     'apps/api/src/app/thing.spec.ts',
     'packages/config/dist/vitest/index.js',
     'packages/util-test/dist/index.js',
@@ -783,7 +812,7 @@ test('all implementation passes and all returns enforce the same snapshot policy
   const root = mkdtempSync(join(tmpdir(), 'nested-snapshot-'))
   context.after(() => rmSync(root, { recursive: true, force: true }))
   mkdirSync(join(root, 'apps/api'), { recursive: true })
-  const manifests = ['packages/data/react/package.json', 'packages/data/typebox/package.json']
+  const manifests = ['packages/data-react/package.json', 'packages/data-typebox/package.json']
   for (const path of manifests) {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     writeFileSync(join(root, path), JSON.stringify({ scripts: { test: 'vitest' } }))
@@ -818,13 +847,13 @@ test('all implementation passes and all returns enforce the same snapshot policy
 
 const genericSuites = [
   'apps/api/scripts/openapi/generate.test.ts',
-  'packages/data/react/scripts/rtk/generate.test.ts',
-  'packages/data/react/src/lib/rtk/api/apiSlice.test.ts',
-  'packages/data/react/src/lib/rtk/hooks/usePendingQuery.test.tsx',
-  'packages/data/react/src/lib/rtk/generated/endpoints.generated.test.ts',
-  'packages/data/react/src/lib/rtk/generated/usePendingQuery.generated.test.ts',
-  'packages/data/typebox/scripts/generate.test.ts',
-  'packages/data/typebox/src/lib/models.generated.test.ts'
+  'packages/data-react/scripts/rtk/generate.test.ts',
+  'packages/data-react/src/lib/rtk/api/apiSlice.test.ts',
+  'packages/data-react/src/lib/rtk/hooks/usePendingQuery.test.tsx',
+  'packages/data-react/src/lib/rtk/generated/endpoints.generated.test.ts',
+  'packages/data-react/src/lib/rtk/generated/usePendingQuery.generated.test.ts',
+  'packages/data-typebox/scripts/generate.test.ts',
+  'packages/data-typebox/src/lib/models.generated.test.ts'
 ] as const
 
 function tddFixture(context: import('node:test').TestContext) {
@@ -875,13 +904,13 @@ test('TDD may change business suites but cannot edit, move, remove or add generi
   assert.match(finish().stderr, /Test integrity violation/)
   renameSync(file + '.old', file)
   for (const added of [
-    'packages/data/react/scripts/rtk/extra.test.ts',
-    'packages/data/react/src/lib/rtk/extra.test.tsx',
-    'packages/data/react/src/lib/rtk/extra suite.test.ts',
-    'packages/data/typebox/scripts/extra.test.ts',
-    'packages/data/typebox/src/lib/extra.test.ts',
+    'packages/data-react/scripts/rtk/extra.test.ts',
+    'packages/data-react/src/lib/rtk/extra.test.tsx',
+    'packages/data-react/src/lib/rtk/extra suite.test.ts',
+    'packages/data-typebox/scripts/extra.test.ts',
+    'packages/data-typebox/src/lib/extra.test.ts',
     'apps/api/scripts/openapi/extra.test.ts',
-    'packages/data/react/src/lib/rtk/generated/extra.generated.test.ts'
+    'packages/data-react/src/lib/rtk/generated/extra.generated.test.ts'
   ]) {
     write(added, 'new inventory')
     assert.ok(finish().stderr.includes(added))
@@ -951,7 +980,7 @@ test('API grants, implementation targets and review findings cannot claim DB wor
   const { pass } = tddFixture(t)
   const request = pass('test', [approved().replace(spec, transverse), revision(transverse)])
   for (const path of [
-    'packages/data/typebox/scripts/generate.test.ts',
+    'packages/data-typebox/scripts/generate.test.ts',
     'packages/db/src/generate.test.ts'
   ]) {
     assert.notEqual(request.start('--allow-generic', transverse + '#SR-001=' + path).status, 0)
