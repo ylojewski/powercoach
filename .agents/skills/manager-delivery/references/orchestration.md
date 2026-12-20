@@ -79,7 +79,7 @@ For an existing `Design System Intent Required` checkpoint, validate the origina
 2. After approval, hand off the approved intent to the provider's Delivery. Pause the affected Manager loop. Forward any nested PM questions from the originating scope and preserve each response verbatim.
 3. On `deliver`, rely on the supplier's qualified tickets, `Review Go`, `QA Go` and public evidence. Resume the saved step as soon as its dependencies are delivered. Skip separate advice or tests for acceptance. If normal Manager work later reveals a mismatch, send the evidence to root Delivery for `rework` on the same request. Changes to public Manager behavior need their own spec decision.
 
-As provider, wrap the approved request and acceptance in the bounded `PM Intent` with active assets. Keep Manager tickets separate. Return all qualified tickets, their `Review Go` and `QA Go` references and public evidence of the promised capability for `deliver`.
+As provider, wrap the approved request and acceptance in the bounded `PM Intent` with active assets. Keep Manager tickets separate. After QA Go, complete the [supplier build and changeset](../../shared/dependencies.md#after-each-supplier-qa-go). Return all qualified tickets, their `Review Go` and `QA Go` references, public evidence and the approved note path for `deliver`.
 
 ### Test
 

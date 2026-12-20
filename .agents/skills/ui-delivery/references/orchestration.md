@@ -152,7 +152,7 @@ Register the proposal and ask the PM for a decision on its exact content. Preser
 
 On `deliver`, rely on the supplier's qualified tickets, `Review Go`, `QA Go` and public evidence. Resume the saved step as soon as its dependencies are delivered, preserving batch identities and open findings. Skip separate advice or tests for acceptance. If normal UI work later reveals a mismatch, send the evidence to root Delivery for `rework` on the same request.
 
-As provider, wrap the approved request and acceptance in the bounded `PM Intent` with active assets. Keep UI tickets separate. Follow normal UI authoring and approval, including the PM's explicit animation engine choice when applicable. Return all qualified tickets, their `Review Go` and `QA Go` references and public evidence of the promised capability for `deliver`.
+As provider, wrap the approved request and acceptance in the bounded `PM Intent` with active assets. Keep UI tickets separate. Follow normal UI authoring and approval, including the PM's explicit animation engine choice when applicable. After QA Go, complete the [supplier build and changeset](../../shared/dependencies.md#after-each-supplier-qa-go). Return all qualified tickets, their `Review Go` and `QA Go` references, public evidence and the approved note path for `deliver`.
 
 ### Test Envelopes
 

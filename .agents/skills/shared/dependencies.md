@@ -31,11 +31,29 @@ Preserve the approved message in full. At **each** handoff, apply [role boundari
 
 The supplier runs its own PO, specification decision, TDD, Dev, Review and independent QA under its contract. Obtain a **separate PM approval** for the provider specification. Keep each active revision ticket qualified by spec path. Register the whole ticket set again on an approved amendment. A supplier needing another area repeats the same protocol with the original dependency ID as parent. Relay nested questions and exact responses through Delivery. Report an affected requester as `Awaiting Dependency` while its supplier runs. Never leave a PM question hidden behind that status.
 
-After the local validators, independent Review and QA pass for **all** active tickets, complete any required [DB development sync](../db-delivery/references/local-development.md). Return the public contract and verdicts. The root Delivery records `deliver` with their references in `evidence`. This immediately releases the dependency. Restore the exact paused step once all its required deliveries have arrived. Reuse valid findings and decisions.
+After the local validators, independent Review and QA pass for **all** active tickets, the supplier completes [the post-QA steps](#after-each-supplier-qa-go). The root Delivery records `deliver` with the qualified tickets, public contract, verdicts and supplier evidence. This immediately releases the dependency. Restore the exact paused step once all required deliveries have arrived.
 
 Integration belongs to ordinary requester work. Skip a separate consumer verification pass. If that work reveals a concrete supplier defect, record `rework` with reproduction evidence. Reuse the same supplier, ticket and approval for a correction within scope. When several completed deliveries are affected, return the defect to the direct supplier first and let that supplier route a deeper issue if needed. A scope change still needs PO and PM review.
 
-On `rework`, the supplier reopens its own QA with the saved approved inputs and the reported reproduction. Its QA checks the disputed guarantee and issues the local verdict. A confirmed failure follows the normal `QA Ko` correction loop. If the delivered contract holds, return the targeted observation for the requester to resolve its integration. Record `deliver` again with the applicable verdicts and current evidence.
+On `rework`, reopen supplier QA with the approved inputs and the reported reproduction. A confirmed failure follows the normal `QA Ko` correction loop. If the contract holds, return the targeted observation for the requester to resolve its integration. Repeat the post-QA steps before recording `deliver` again.
+
+## After each supplier QA Go
+
+The **supplier Delivery** owns these steps for each DEP, including nested work and corrections. Keep the requester paused. The root relays PM questions and records the result once. An ordinary root intent has no automatic changeset.
+
+1. **Build immediately.** After every final `QA Go` for this DEP, run `pnpm --filter <package> run build` from the workspace root once per package below, in order. Wait for any overlapping compilation to finish first. A prior build, a cache hit or a running watcher cannot replace this fresh build. Capture a distinct log reference for this pass with the commands and successful exits. Check that the public outputs match the reviewed candidate. On error or unexpected drift, return `Blocked` with the failing step. Reuse valid verdicts on recovery. Route changed behavior back through Review and QA.
+
+   | Supplier | Build order |
+   | --- | --- |
+   | UI | `@powercoach/ui` |
+   | Manager | `@powercoach/manager` |
+   | API | `@powercoach/api` then `@powercoach/data-react` |
+   | DB | `@powercoach/db` then `@powercoach/data-typebox`, then [sync development](../db-delivery/references/local-development.md) |
+
+2. **Ask Yann before writing.** Identify only the supplier packages changed by this DEP, including a generated package if its delivered content changed. Exclude unrelated work and unchanged rebuilds. Propose `patch`, `minor` or `major` for **each** affected package, with a short reason. Batch the questions if useful. Keep each answer separately attributable. Wait for explicit approval or a corrected choice for every level. Silence, the approved spec and QA verdicts cannot authorize a level. Stay `Awaiting PM` while a choice is unresolved.
+3. **Write one note.** With all decisions in hand, have the root record `approve-versions` with the build reference, the package decisions and an unused path `.changeset/<lowercase-hyphenated-name>.md`. Wait for `versions-approved`, then have the supplier create the note there. Use the standard Changesets front matter with a double-quoted package name and level per line between `---` delimiters, followed by a short French summary of this supplier's changes. Keep PM replies, run details and requester context private. Confirm the note with `pnpm changeset status --verbose`. Report any indirect bumps calculated by Changesets separately. Keep them out of the supplier's note. Resolve a failed check before handoff. Leave versioning, commits and publication to separate instructions.
+
+On recovery from `versions-approved`, resume with the recorded path and choices. On `rework`, rebuild and record `approve-versions` again for the same note. Consider the cumulative changes of this DEP. Keep existing approvals for unchanged choices, and confirm any added, changed or removed level before editing. For a reverted package, record `type: null` with Yann's explicit removal decision and omit that entry from the note. Leave the file untouched when nothing changed. Never backfill completed historical deliveries or recreate a note already consumed by versioning just to replay a run.
 
 ## Journal and recovery
 
@@ -57,13 +75,30 @@ Use a unique reference for every decision in the run, followed by a colon, space
 | `revise` | `request` | Replace the proposal after feedback or reassessment. Keep its identity, increment its revision and ask again. |
 | `dispatch` | `delivery` | Record the unique reference for the provider loop. Run its local approval process. |
 | `spec` | `pm`, `tickets` | Record separate spec approval and the ordered array of qualified tickets, e.g. `["apps/api/docs/specifications/v1/example.md#SR-001"]`. |
-| `deliver` | `tickets`, `review`, `qa`, `evidence` | Match the approved tickets, `Review Go` and `QA Go`. Supply the public contract and release the requester. |
+| `approve-versions` | `build`, `changeset`, `versions` | Record a fresh post-QA build log reference, note path and per-package PM decisions before writing. The requester remains paused. |
+| `deliver` | `tickets`, `review`, `qa`, `evidence`, `changeset` | Match the tickets, `Review Go`, `QA Go` and approved note. Supply the public contract and release the requester. |
 | `rework` | `evidence` | Reopen a delivered request for a demonstrated defect. |
 | `block`, `unblock` | `reason` for block, `evidence` for unblock | Preserve the stage and explain the blocker or its resolution. |
 | `withdraw` | `pm` | Close an explicitly withdrawn need. Reassess the requester scope. |
 
 ~~~json
 {"event":"approve","id":"DEP-001","revision":1,"pm":"turn-17: go"}
+~~~
+
+Use a distinct PM decision reference for each package. The journal checks the note on `deliver`. Historical deliveries need no file or new decision. Here is a sample event after both levels are approved.
+
+~~~json
+{
+  "event": "approve-versions",
+  "id": "DEP-001",
+  "revision": 1,
+  "build": "DEP-001/pass-1/api-and-rtk.log",
+  "changeset": ".changeset/public-query.md",
+  "versions": {
+    "@powercoach/api": { "type": "minor", "pm": "turn-30/api: minor" },
+    "@powercoach/data-react": { "type": "patch", "pm": "turn-30/react: patch" }
+  }
+}
 ~~~
 
 - Historical `resume` events remain readable. A recorded `deliver` already releases the requester, including in an interrupted journal. Never append a separate `resume`.

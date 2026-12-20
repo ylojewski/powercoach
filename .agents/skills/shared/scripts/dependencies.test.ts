@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -45,6 +45,13 @@ const deliver = event('deliver', {
   review: 'Review Go',
   tickets
 })
+const apiVersion = { pm: 'reply-3/api: minor', type: 'minor' }
+const versionsApproved = event('approve-versions', {
+  build: 'API and React post-QA build log 1',
+  changeset: '.changeset/example-contract.md',
+  versions: { '@powercoach/api': apiVersion }
+})
+const handoff = { ...deliver, changeset: versionsApproved.changeset }
 const legacyResume = event('resume', {
   evidence: 'Observed the expected cases via the compiled consumer'
 })
@@ -276,6 +283,89 @@ test('all four areas can request or provide, with strict separation of roles', (
   }
 })
 
+test('new deliveries require a fresh build and approved levels for the provider packages', () => {
+  const pending = [...working, spec]
+  assert.throws(() => replay(pending, deliver))
+  assert.throws(() => replay(pending, handoff))
+  assert.throws(() => replay(working, versionsApproved))
+  for (const invalid of [
+    { build: ' ' },
+    { changeset: '.changeset/../README.md' },
+    { changeset: '.changeset/README.md' },
+    { versions: {} },
+    { versions: { '@powercoach/ui': apiVersion } },
+    { versions: { '@powercoach/api': { pm: 'reply-3: none', type: 'none' } } },
+    { versions: { '@powercoach/api': { pm: spec.pm, type: 'patch' } } },
+    { versions: { '@powercoach/api': apiVersion, '@powercoach/data-react': apiVersion } }
+  ]) {
+    assert.throws(() => replay(pending, { ...versionsApproved, ...invalid }))
+  }
+  const versions = {
+    ...versionsApproved.versions,
+    '@powercoach/data-react': { pm: 'reply-3/react: minor', type: 'minor' }
+  }
+  const accepted = { ...versionsApproved, versions }
+  assert.equal(replay(pending, accepted)[0]?.state, 'versions-approved')
+  assert.throws(() =>
+    replay([...pending, accepted], { ...handoff, changeset: '.changeset/other.md' })
+  )
+  const [delivered] = replay([...pending, accepted], handoff)
+  const reopened = [...pending, accepted, handoff, rework]
+  const update = { ...versionsApproved, build: 'API and React post-QA build log 2' }
+  assert.throws(() => replay(reopened, update), /previously approved/)
+  const revised = {
+    ...update.versions,
+    '@powercoach/data-react': { pm: 'reply-4: retrait validé', type: null }
+  }
+  assert.deepEqual(replay(reopened, { ...update, versions: revised })[0]?.versions, update.versions)
+  assert.deepEqual(delivered?.versions, versions)
+  assert.equal(delivered?.changeset, handoff.changeset)
+  assert.equal(delivered?.state, 'resumed')
+})
+
+test('a nested provider cannot release the parent or share its note', () => {
+  const dbTickets = ['packages/db/docs/specifications/example.md#SR-001']
+  const pending = [
+    ...working,
+    spec,
+    child,
+    { ...approve, id: child.id, pm: 'turn-4: go' },
+    { ...dispatch, delivery: 'db-delivery/child', id: child.id },
+    { ...spec, id: child.id, pm: 'turn-5: go', tickets: dbTickets },
+    {
+      ...versionsApproved,
+      build: 'DB and TypeBox log',
+      id: child.id,
+      versions: { '@powercoach/data-typebox': { pm: 'turn-6: patch', type: 'patch' } }
+    }
+  ]
+  assert.throws(() => replay(pending, versionsApproved), /Awaiting dependency/)
+  const delivered = [...pending, { ...handoff, id: child.id, tickets: dbTickets }]
+  assert.throws(() => replay(delivered, versionsApproved), /already assigned/)
+  const changeset = '.changeset/second-contract.md'
+  const state = replay([...delivered, { ...versionsApproved, changeset }], {
+    ...handoff,
+    changeset
+  })
+  assert.deepEqual(
+    state.map((need) => need.state),
+    ['resumed', 'resumed']
+  )
+})
+
+test('a correction rebuilds and keeps unchanged version decisions for the same dependency', () => {
+  const reopened = [...working, spec, versionsApproved, handoff, rework]
+  assert.throws(() => replay(reopened, versionsApproved))
+  const rebuilt = { ...versionsApproved, build: 'API and React post-QA build log 2' }
+  assert.equal(replay([...reopened, rebuilt], handoff)[0]?.state, 'resumed')
+  assert.throws(() => replay([...reopened, rebuilt, handoff, rework], versionsApproved))
+  assert.throws(() => replay(reopened, { ...rebuilt, changeset: '.changeset/unrelated.md' }))
+  const changed = { '@powercoach/api': { ...apiVersion, type: 'major' } }
+  assert.throws(() => replay(reopened, { ...rebuilt, versions: changed }))
+  changed['@powercoach/api'].pm = 'reply-4: major'
+  assert.deepEqual(replay(reopened, { ...rebuilt, versions: changed })[0]?.versions, changed)
+})
+
 test('CLI validates before persisting, replays a run and recovers after a failed command', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'delivery-'))
   t.after(() => rmSync(cwd, { force: true, recursive: true }))
@@ -295,9 +385,24 @@ test('CLI validates before persisting, replays a run and recovers after a failed
   const status = run(['status', 'example'])
   assert.equal(status.status, 0)
   assert.deepEqual(JSON.parse(status.stdout), replay([root, approve]))
-  for (const step of [dispatch, spec, deliver]) {
+  for (const step of [dispatch, spec]) {
     assert.equal(run(['record', 'example'], step).status, 0)
   }
+  const note = join(cwd, handoff.changeset)
+  mkdirSync(join(cwd, '.changeset'))
+  writeFileSync(note, 'Unrelated note')
+  assert.notEqual(run(['record', 'example'], versionsApproved).status, 0)
+  rmSync(note)
+  assert.equal(run(['record', 'example'], versionsApproved).status, 0)
+  assert.notEqual(run(['record', 'example'], handoff).status, 0)
+  writeFileSync(note, '---\n"@powercoach/api": major\n---\n\nContrat public.\n')
+  assert.notEqual(run(['record', 'example'], handoff).status, 0)
+  writeFileSync(note, '---\n"@powercoach/api": minor\n---\n\nContrat public.\n')
+  assert.equal(run(['record', 'example'], handoff).status, 0)
+  rmSync(note)
   assert.notEqual(run(['record', 'example'], legacyResume).status, 0)
-  assert.deepEqual(JSON.parse(run(['status', 'example']).stdout), replay(ready))
+  assert.deepEqual(
+    JSON.parse(run(['status', 'example']).stdout),
+    replay([...working, spec, versionsApproved, handoff])
+  )
 })

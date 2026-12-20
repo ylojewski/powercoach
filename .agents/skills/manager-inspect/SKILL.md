@@ -5,7 +5,9 @@ description: Open a new controlled tab for the running Powercoach manager at htt
 
 # Inspect Manager
 
-Prepare the manager target only; do not inspect or issue a verdict.
+For the root Delivery's startup check, follow only the [Brave connection check](../shared/chrome-target-preparation.md#connection-check) and return before opening a tab.
+
+For rendered work, prepare the manager target only. Do not inspect or issue a verdict.
 
 Follow [Brave target preparation](../shared/chrome-target-preparation.md) for `http://localhost:3000`. Use a new controlled tab for this pass.
 

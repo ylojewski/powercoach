@@ -14,7 +14,7 @@ Read:
 3. [references/orchestration.md](references/orchestration.md)
 4. [Shared delivery](../shared/delivery.md) and, for dependencies, [shared dependency protocol](../shared/dependencies.md)
 
-As root Delivery, follow [environment preparation](../shared/environment.md) once for the required services and browser plugin. Nested deliveries reuse that environment.
+Before any root intent, [check pnpm dev and Brave](../shared/environment.md) once for the tree or return `Blocked` immediately. Nested deliveries reuse this checkpoint. As a supplier, complete the [post-QA steps](../shared/dependencies.md#after-each-supplier-qa-go) before handoff.
 
 Maintain one dedicated subagent per role and reuse it for corrections. Start workers without inherited conversation and supply only their authorized inputs.
 
@@ -56,7 +56,7 @@ Delivery Result
 - Status: Awaiting PM | Awaiting Dependency | QA Go | Blocked
 - Spec: <path or unknown>
 - Roles: <dedicated roles used>
-- Request: <none, Product Questions, Spec Questions, dependency ID, or PM Intent boundary>
+- Request: <none, Product Questions, Spec Questions, dependency ID, version levels, or PM Intent boundary>
 - Blocker: <none or shared Blocked artifact>
 ```
 

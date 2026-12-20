@@ -5,7 +5,9 @@ description: Open a new controlled tab for the running Powercoach Storybook at h
 
 # Inspect Storybook
 
-Prepare the Storybook target only; do not inspect or issue a verdict.
+For the root Delivery's startup check, follow only the [Brave connection check](../shared/chrome-target-preparation.md#connection-check) and return before opening a tab.
+
+For rendered work, prepare the Storybook target only. Do not inspect or issue a verdict.
 
 Follow [Brave target preparation](../shared/chrome-target-preparation.md) for `http://localhost:6006`. Use a new controlled tab for this pass.
 

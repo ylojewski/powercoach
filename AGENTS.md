@@ -30,7 +30,7 @@ Read the area contract for each assignment. Delivery coordinates independent rol
 
 ## Development and inspection
 
-For delivery needing local services, the root Delivery owns [environment preparation](.agents/skills/shared/environment.md) once for the whole chain. Reuse running services, start missing ones and leave them running. DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA.
+Before every root intent, the host Delivery [checks the root `pnpm dev` process and Brave access](.agents/skills/shared/environment.md) once for the entire chain. Start the root command if needed and leave it running. If readiness fails, return `Blocked` immediately before dispatching product work. DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA. For each DEP, the supplier [builds locally after QA Go and obtains Yann’s version decisions](.agents/skills/shared/dependencies.md#after-each-supplier-qa-go) before writing its changeset and handing off.
 
 For rendered inspection, use the Mac's **Brave** browser by default, including work requested from an iPad.
 

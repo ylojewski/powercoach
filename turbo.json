@@ -82,7 +82,7 @@
     },
     "@powercoach/manager#dev": {
       "cache": false,
-      "dependsOn": ["@powercoach/data-react#dev", "@powercoach/db#dev"],
+      "dependsOn": ["@powercoach/data-react#dev", "@powercoach/db#dev", "@powercoach/ui#build"],
       "persistent": true
     },
     "@powercoach/manager#test": {
@@ -94,6 +94,7 @@
         "vitest.config.*",
         "$TURBO_ROOT$/packages/config/dist/vitest/index.js",
         "$TURBO_ROOT$/packages/data-react/dist/**",
+        "$TURBO_ROOT$/packages/ui/dist/**",
         "!coverage/**"
       ],
       "outputs": ["coverage/**"]
@@ -104,7 +105,8 @@
         "pnpm-lock.yaml",
         "tsconfig.json",
         "tsconfig.*.json",
-        "$TURBO_ROOT$/packages/data-react/dist/**"
+        "$TURBO_ROOT$/packages/data-react/dist/**",
+        "$TURBO_ROOT$/packages/ui/dist/**"
       ],
       "outputs": []
     },

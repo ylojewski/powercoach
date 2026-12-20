@@ -4,6 +4,7 @@
   "scripts": {
     "build": "turbo build --concurrency=1",
     "changeset": "tsx --tsconfig tsconfig.json scripts/changeset/config.ts && changeset",
+    "changeset:version": "tsx --tsconfig tsconfig.json scripts/changeset/config.ts && changeset version",
     "clean": "rimraf --glob \"**/.turbo\" \"**/coverage\" \"apps/**/!(api)/dist\" \"apps/api/dist/!(openapi.json)\" \"apps/api/dist/.*\" \"**/node_modules\"",
     "commitlint": "commitlint",
     "data:sync": "turbo run build --filter=@powercoach/data-react",

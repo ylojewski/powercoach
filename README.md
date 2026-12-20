@@ -38,7 +38,7 @@ This repository is managed with [Turborepo](https://turbo.build/). The root pack
    pnpm dev
    ```
 
-Turbo restarts the API after its dependencies and OpenAPI document are up to date. The RTK Query client rebuilds when that document or the client sources change. Running `pnpm dev` inside `apps/api` still uses `tsx watch` for standalone development.
+Turbo restarts the API after its dependencies and OpenAPI document are up to date. The RTK Query client rebuilds when that document or the client sources change. Turbo builds `@powercoach/ui` before starting the manager and rebuilds its public outputs when UI inputs change. Storybook runs separately against the UI sources. Running `pnpm dev` inside `apps/api` still uses `tsx watch` for standalone development.
 
 Other helpful commands:
 
@@ -52,7 +52,7 @@ Turbo caches the results of tasks to speed up subsequent runs. The cache directo
 
 ## Versioning with Changesets
 
-Run these commands from the workspace root.
+Run these commands from the workspace root. During agent deliveries, each [completed dependency](.agents/skills/shared/dependencies.md#after-each-supplier-qa-go) already has one pending note covering the packages approved by Yann. Reuse that note.
 
 1. Run `pnpm changeset` in a feature branch. Select the affected apps or packages, choose a version bump, and describe the change. Commit the generated Markdown note in `.changeset/` with the PR.
 2. Run `pnpm changeset status` to preview the pending versions.
