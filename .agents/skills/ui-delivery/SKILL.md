@@ -14,7 +14,9 @@ Read:
 3. [references/orchestration.md](references/orchestration.md)
 4. [Shared delivery](../shared/delivery.md) and, for dependencies, [shared dependency protocol](../shared/dependencies.md)
 
-Before any root intent, [check pnpm dev and Brave](../shared/environment.md) once for the tree or return `Blocked` immediately. Nested deliveries reuse this checkpoint. As a supplier, complete the [post-QA steps](../shared/dependencies.md#after-each-supplier-qa-go) before handoff.
+As host, complete the [startup sequence](../shared/environment.md) once per root intent before product dispatch. Confirm `pnpm dev` readiness first, then Brave CDP. Return `Blocked` immediately on failure. For nested deliveries, corrections and resumes, reuse the host checkpoint without repeating either check.
+
+As a supplier, complete the [post-QA steps](../shared/dependencies.md#after-each-supplier-qa-go) before handoff.
 
 Maintain one dedicated subagent per role and reuse it for corrections. Keep `ui-po` and `ui-qa` independent. Start workers without inherited conversation and supply only their authorized inputs.
 

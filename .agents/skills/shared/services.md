@@ -1,6 +1,6 @@
 # Local development services on macOS
 
-The root Delivery prepares services once per [delivery chain](environment.md), before the PO starts. Run from the checkout root with the Node version in `.nvmrc`. Leave the session running for all workers and nested deliveries.
+Only the host Delivery runs this [first step](environment.md) once per root intent, before any Brave check. Run from the checkout root with the Node version in `.nvmrc`. Leave the session running for all workers and nested deliveries. Use the shell for HTTP readiness probes, including the API on port 8080. Never navigate a browser to that port.
 
 ## Identify existing services
 
@@ -29,11 +29,11 @@ Trace parent PIDs with `ps -p "$pid" -o pid,ppid,command=` and check working dir
 
 ## Verify readiness
 
-For each URL in the table, run `curl --noproxy '*' -sS --max-time 5 -o /dev/null -w '%{http_code} %{content_type}\n' "$url"`. Require HTTP 200 without redirects and HTML for the UIs. Check the API body directly and through the Manager proxy.
+For Manager and Storybook, run `curl --noproxy '*' -sS --max-time 5 -o /dev/null -w '%{http_code} %{content_type}\n' "$url"` on each URL in the table. Require HTTP 200 without redirects and HTML. Check the API status and body directly and through the Manager proxy.
 
 ```sh
-curl --noproxy '*' -fsS --max-time 5 http://localhost:8080/v1/health/
-curl --noproxy '*' -fsS --max-time 5 http://localhost:3000/api/v1/health/
+curl --noproxy '*' -sS --max-time 5 -w '\n%{http_code} %{content_type}\n' http://localhost:8080/v1/health/
+curl --noproxy '*' -sS --max-time 5 -w '\n%{http_code} %{content_type}\n' http://localhost:3000/api/v1/health/
 ```
 
 Require HTTP 200 and JSON with `live`, `ready` and `database` all `true` for both health endpoints. Retry during startup with a bounded wait, checking the original terminal for errors. On failure return `Blocked` with the affected URL, status and sanitized error. Never relaunch over a failed health check. Record the root PID, terminal reference and readiness in the delivery checkpoint.

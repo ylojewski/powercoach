@@ -15,7 +15,7 @@ viewport-dependent.
 
 Read [../shared/powercoach-ui-contract.md](../shared/powercoach-ui-contract.md) for the shared blocker shape.
 
-Use `$manager-inspect` for port 3000 or `$ui-inspect` for port 6006. Use only the new Brave tab and initialized CDP bindings prepared by that skill.
+Use only the Brave tab and CDP bindings prepared by `$manager-inspect` for Manager or `$ui-inspect` for Storybook. Follow the [navigation rules](../shared/chrome-target-preparation.md#navigation) during resets and triggers. Never open a separate tab or repeat the startup check.
 
 ## Workflow
 

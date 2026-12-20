@@ -1,17 +1,28 @@
 # Brave target preparation
 
-Use this procedure only through `manager-inspect` or `ui-inspect` on the Mac. The extension plugin's name identifies the bridge. The required browser is **Brave**.
+Only `manager-inspect` and `ui-inspect` prepare targets on the Mac. The navigation rules apply to **all agents** throughout startup, inspection and cleanup.
 
-## Connection check
+## Navigation
 
-1. Locate and read the current `$chrome:control-chrome` instructions and follow their supported setup and tool availability rules. Resolve the active plugin root from the installed plugin. Never pin a cache path or treat files on disk as proof of a working session.
-2. Connect to Brave using only selection methods supported for an explicit browser request by the active plugin. Read the complete browser documentation. If Brave cannot be selected and identified unambiguously, immediately return `Blocked`. Never assume that the first extension instance is Brave or substitute a generic selector when the explicit selector is unavailable.
-3. During [root environment preparation](environment.md), report the successful connection to the root and **stop here**. Do not open a tab, inspect the product or issue a QA verdict. Browser bindings remain local to the session.
+Use only a fresh controlled tab created for the current pass. Never list, read, select, reuse, modify or close personal tabs, even on an allowed origin.
+
+Before any navigation, including links, forms and new windows, resolve the destination against the current page. Require protocol `http:` and an exact parsed origin of **`http://localhost:3000`** or **`http://localhost:6006`**. Paths, queries and fragments are allowed. Never use prefix matching. Reject unknown destinations, other ports, host aliases, tunnels and all other origins before acting.
+
+Check the resulting URL before interacting or collecting evidence. If an unexpected redirect or popup leaves the allowed origins, stop immediately, close only tabs created by this pass and return `Blocked`. Never follow an external destination to investigate it.
+
+## Prepare one target
+
+1. Follow the active `$chrome:control-chrome` setup and tool rules. Resolve the installed plugin root dynamically. In the worker's own session select the exact Brave family with `const browser = await agent.browsers.get("brave")` and immediately read the complete `browser.documentation()`. Reuse an existing verified Brave binding in that session. Never substitute a generic extension, default browser or another family.
+2. Create one new tab and navigate to the calling skill's exact origin. Acquire the tab's `cdp` capability and read its documentation. Send `Page.enable` and `Runtime.enable`. Wait for `document.readyState === "complete"`, verify the expected origin and exclude redirects and error documents. Clean up the tab on every setup failure.
+
+## Startup CDP check
+
+Only the isolated `manager-inspect` worker dispatched by the host in [step 2](environment.md) runs this check. Prepare one temporary Manager target at `http://localhost:3000` as above. Send `Runtime.evaluate` with `expression: "6 * 7"` and `returnByValue: true`. Require a numeric result of `42` with no exception. An advertised capability or successful browser selection alone is insufficient.
+
+Close the temporary tab in `finally` on success or failure. Report the verified origin, returned value and successful closure to the host, then stop. A failed command, unexpected result or failed cleanup blocks startup. Do not collect QA evidence or issue a verdict.
 
 ## Rendered inspection
 
-For actual inspection, use the connection in the inspecting worker's session. Create a fresh tab, navigate to the exact origin from the calling skill, then acquire its `cdp` capability. Read its documentation, enable `Page` and `Runtime`, and wait for `document.readyState === "complete"`. Verify the origin and exclude redirects and error documents.
+Prepare only the requested target in the inspecting worker's session. Skip the startup probe. Hand the prepared tab and CDP binding to the caller, who closes its own tabs in `finally` at the end of the pass.
 
-Hand the prepared target to the caller. Close a failed setup's tab in cleanup. On success the caller closes only its own tab at the end of the pass, including on failure.
-
-For an unavailable capability or service return the [shared blocker](powercoach-ui-contract.md) with the failing step, target and recovery condition. Delivery owns recovery. Preserve the required browser, ports and visual evidence. Never substitute the in-app browser, standalone automation, headless mode, source inspection or a DOM-only check.
+For any failure return the [shared blocker](powercoach-ui-contract.md#shared-blocker) with the failing step, target, reason and recovery condition. The host Delivery owns recovery. Never substitute the in-app browser, standalone automation, headless mode, source inspection or a DOM-only check.

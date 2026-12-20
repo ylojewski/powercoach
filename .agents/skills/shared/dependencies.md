@@ -27,6 +27,8 @@ Example of a **proposal**, with no assumed approval or product commitment.
 
 ## Supply and resume
 
+Every supplier inherits the host's [environment checkpoint](environment.md), including on nested dispatch, rework and resume. Relay readiness between Deliveries separately from the approved request. Never repeat startup checks or pass browser bindings. Report observed outages to the host.
+
 Preserve the approved message in full. At **each** handoff, apply [role boundaries](delivery.md#role-boundaries). The receiving PO and adviser extract the obligations the provider owns. Keep the requester's use case in its original scope unless it changes a public guarantee. Clarify a consequential ambiguity through Delivery. Preserve explicit PM decisions.
 
 The supplier runs its own PO, specification decision, TDD, Dev, Review and independent QA under its contract. Obtain a **separate PM approval** for the provider specification. Keep each active revision ticket qualified by spec path. Register the whole ticket set again on an approved amendment. A supplier needing another area repeats the same protocol with the original dependency ID as parent. Relay nested questions and exact responses through Delivery. Report an affected requester as `Awaiting Dependency` while its supplier runs. Never leave a PM question hidden behind that status.

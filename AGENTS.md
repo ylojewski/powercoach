@@ -30,9 +30,15 @@ Read the area contract for each assignment. Delivery coordinates independent rol
 
 ## Development and inspection
 
-Before every root intent, the host Delivery [checks the root `pnpm dev` process and Brave access](.agents/skills/shared/environment.md) once for the entire chain. Start the root command if needed and leave it running. If readiness fails, return `Blocked` immediately before dispatching product work. DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA. For each DEP, the supplier [builds locally after QA Go and obtains Yann’s version decisions](.agents/skills/shared/dependencies.md#after-each-supplier-qa-go) before writing its changeset and handing off.
+For each new root intent, only the host Delivery runs the [environment checks](.agents/skills/shared/environment.md) **once for the whole chain, in this order**. Stop immediately with `Blocked` on failure.
 
-For rendered inspection, use the Mac's **Brave** browser by default, including work requested from an iPad.
+1. Reuse or start the root `pnpm dev`, wait for every service to be ready and leave it running.
+2. Only then dispatch one isolated `manager-inspect` worker to prove Brave control via CDP in a temporary Manager tab and close it.
+3. Save both results in the existing checkpoint before dispatching any product work. Nested deliveries, other agents, corrections and resumes inherit readiness. Only the host may repeat an affected check after an observed failure.
+
+DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA. For each DEP, the supplier [builds locally after QA Go and obtains Yann’s version decisions](.agents/skills/shared/dependencies.md#after-each-supplier-qa-go) before writing its changeset and handing off.
+
+**All agents are strictly forbidden to navigate outside `http://localhost:3000` and `http://localhost:6006` or to access or manipulate personal tabs.** Use only fresh controlled tabs in **Brave** on the Mac, including for requests from an iPad. Follow the [navigation rules](.agents/skills/shared/chrome-target-preparation.md#navigation) throughout each pass.
 
 - `manager-inspect` prepares a new controlled tab at `http://localhost:3000`.
 - `ui-inspect` prepares a new controlled tab at `http://localhost:6006`.

@@ -27,7 +27,9 @@ The build flows from DB through TypeBox, API/OpenAPI and React/RTK to consumers.
 
 ## One delivery, independent roles
 
-Before every new intent, the root Delivery [checks the root development process and Brave once](environment.md) for the chain. On failure return `Blocked` immediately, before dispatching the PO. Start new roles and supplier deliveries without inheriting conversation history (`fork_turns="none"` where available). Pass the exact required artifacts and decisions for their task. Keep the broader history in Delivery for recovery.
+The host Delivery completes the [ordered environment checks](environment.md) once per root intent. Only the isolated Brave check may run between service readiness and the completed checkpoint. On failure return `Blocked` immediately. Wait for the checkpoint before starting any product role, including warm workers.
+
+Start new roles and supplier deliveries without inheriting conversation history (`fork_turns="none"` where available). Pass the exact required artifacts and decisions for their task. Keep the broader history in Delivery for recovery.
 
 1. **Delivery** receives the bounded instruction, honors named routing, saves original evidence and dispatches isolated workers. Workers return artifacts to Delivery. They cannot dispatch each other. Preserve the active area, ticket, validated artifacts, linked membership, questions and checkpoints. Reuse workers for corrections when available. Restore lost roles from their allowed artifacts only.
 2. **PO** checks the shared terminology, owns the public spec and asks the PM about observable choices. For uncertainty about the implementation, send a technical question to the area's adviser through Delivery. Confirm a gap before proposing a dependency. A direct advice request neither starts delivery nor changes a spec. Approval of an intent, approval of a glossary entry and approval of a specification are distinct decisions.
