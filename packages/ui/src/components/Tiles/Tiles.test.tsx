@@ -738,7 +738,7 @@ describe('Tiles', () => {
     return rectangle
   }
 
-  function notifyResize(element: Element, box: ElementBox) {
+  function notifyResize(element: Element, box: ElementBox, borderWidth = 1) {
     const contentRect = setElementBox(element, box)
     const contentBoxSize = [
       {
@@ -748,8 +748,8 @@ describe('Tiles', () => {
     ] as ResizeObserverSize[]
     const borderBoxSize = [
       {
-        blockSize: box.height + 2,
-        inlineSize: box.width + 2
+        blockSize: box.height + 2 * borderWidth,
+        inlineSize: box.width + 2 * borderWidth
       }
     ] as ResizeObserverSize[]
     const entry = {
@@ -1259,6 +1259,92 @@ describe('Tiles', () => {
       expect(hasSuppressedGeometryTransition(tile)).toBe(true)
     }
   })
+
+  it('UC-006 / EX-001 - starts a measurable wide dashboard at lg and animates the next breakpoint change', () => {
+    render(
+      <Tiles.Root
+        data-testid="wide-dashboard"
+        layout={DASHBOARD_LAYOUT}
+        ref={(element) => {
+          if (element) setElementBox(element, { height: 576, width: 640 })
+        }}
+        style={{ height: '36rem' }}
+      >
+        <Tiles.Tile area="main">Main</Tiles.Tile>
+        <Tiles.Tile area="aside">Aside</Tiles.Tile>
+        <Tiles.Tile area="secondary">Secondary</Tiles.Tile>
+        <Tiles.Tile area="footer">Footer</Tiles.Tile>
+      </Tiles.Root>
+    )
+
+    const root = screen.getByTestId('wide-dashboard')
+    const main = screen.getByText('Main')
+    const aside = screen.getByText('Aside')
+    const secondary = screen.getByText('Secondary')
+    const footer = screen.getByText('Footer')
+    const tiles = [main, aside, secondary, footer]
+
+    expect(root).toHaveAttribute('data-layout', 'lg')
+    expect(main).toHaveStyle({ height: '75%', left: '0%', top: '0%', width: '75%' })
+    expect(aside).toHaveStyle({ height: '75%', left: '75%', top: '0%', width: '25%' })
+    expect(secondary).toHaveStyle({ height: '25%', left: '0%', top: '75%', width: '75%' })
+    expect(footer).toHaveStyle({ height: '25%', left: '75%', top: '75%', width: '25%' })
+    expectImmediateLayout(root, tiles)
+
+    notifyResize(root, { height: 576, width: 400 })
+    expect(root).toHaveAttribute('data-layout', 'sm')
+    expect(main).toHaveStyle({ height: '50%', width: '50%' })
+    for (const tile of tiles) {
+      fireEvent.transitionRun(tile, { propertyName: 'width' })
+      expect(tile).toHaveAttribute('data-moving')
+    }
+    expect(root).toHaveAttribute('data-animating')
+  })
+
+  it.each([false, true])(
+    'UC-006 / CR-002 - settles at the inclusive xl threshold with fractional borders and frozen=%s',
+    (frozen) => {
+      // Simulate browser zoom where each default border occupies 0.8 CSS pixels.
+      const contentBox = { height: 320, width: 576 }
+      const borderBox = new DOMRect(0, 0, 577.6, 321.6)
+
+      render(
+        <>
+          <style>{'.fractional-root { box-sizing: border-box; border: 0.8px solid; }'}</style>
+          <Tiles.Root
+            className="fractional-root"
+            data-testid="fractional-root"
+            frozen={frozen}
+            layout={{ base: [['main'], ['aside']], xl: [['main', 'aside']] }}
+            ref={(element) => {
+              if (!element) return
+              setElementBox(element, contentBox)
+              element.getBoundingClientRect = () => borderBox
+            }}
+            style={{ height: borderBox.height, width: borderBox.width }}
+          >
+            <Tiles.Tile area="main">Main</Tiles.Tile>
+            <Tiles.Tile area="aside">Aside</Tiles.Tile>
+          </Tiles.Root>
+        </>
+      )
+
+      const root = screen.getByTestId('fractional-root')
+      const main = screen.getByText('Main')
+      const aside = screen.getByText('Aside')
+
+      expect(getComputedStyle(root).borderLeftWidth).toBe('0.8px')
+      expect(getComputedStyle(root).borderRightWidth).toBe('0.8px')
+      for (const phase of ['mount', 'resize']) {
+        if (phase === 'resize') notifyResize(root, contentBox, 0.8)
+
+        expect(root).toHaveAttribute('data-layout', 'xl')
+        expect(main).toHaveStyle({ height: '100%', left: '0%', top: '0%', width: '50%' })
+        expect(aside).toHaveStyle({ height: '100%', left: '50%', top: '0%', width: '50%' })
+        expectImmediateLayout(root, [main, aside])
+      }
+    }
+  )
 
   it('UC-004 / UC-006 / CR-002 - lets className override both motion variables and nested Roots inherit them', () => {
     render(

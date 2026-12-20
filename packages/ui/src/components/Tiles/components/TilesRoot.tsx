@@ -58,6 +58,7 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
 }: TilesRootProps<Area>): ReactElement {
   const parentRootContext = useContext(tilesRootContext)
   const rootRef = useRef<HTMLDivElement>(null)
+  const initialSizeRef = useRef<HTMLDivElement>(null)
   const effectiveTheme = useTilesTheme(rootRef, theme)
   const directAreas = useMemo(
     () =>
@@ -190,11 +191,11 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
     targetVersions: new Map(),
     transitionsSuppressed: true
   }))
+  const [canRenderTiles, setCanRenderTiles] = useState(false)
   const [separatorColor, setSeparatorColor] = useState('var(--border)')
   const compiledLayoutsRef = useRef(compiledLayouts)
   const frozenRef = useRef(frozen)
-  const hasMeasured = useRef(false)
-  const latestMeasuredBox = useRef<{ height: number; width: number } | null>(null)
+  const latestMeasuredWidth = useRef<number | null>(null)
   const previousFrozen = useRef(frozen)
   const previousLayout = useRef(layout)
 
@@ -207,7 +208,14 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
     setSeparatorColor(getComputedStyle(root).getPropertyValue('--border').trim())
   }, [effectiveTheme])
 
-  const commitLayoutForBox = useCallback((box: { height: number; width: number }) => {
+  const commitLayoutForWidth = useCallback((width: number) => {
+    const initial = latestMeasuredWidth.current === null
+    latestMeasuredWidth.current = width
+
+    if (!initial && frozenRef.current === true) {
+      return
+    }
+
     const root = rootRef.current as HTMLElement
     const currentCompiledLayouts = compiledLayoutsRef.current
     const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -215,7 +223,7 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
     let nextLayoutKey: TilesLayoutKey = 'base'
 
     for (const [breakpoint, minimumWidthInRem] of TILES_CONTAINER_BREAKPOINTS) {
-      if (currentCompiledLayouts.has(breakpoint) && box.width >= minimumWidthInRem * remSize) {
+      if (currentCompiledLayouts.has(breakpoint) && width >= minimumWidthInRem * remSize) {
         nextLayoutKey = breakpoint
       }
     }
@@ -227,10 +235,10 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
     const configuredDuration = getComputedStyle(root)
       .getPropertyValue('--tiles-layout-duration')
       .trim()
-    const immediate =
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      /^0(?:\.0+)?(?:ms|s)$/.test(configuredDuration)
-    const shouldAnimate = hasMeasured.current && !immediate
+    const shouldAnimate =
+      !initial &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
+      !/^0(?:\.0+)?(?:ms|s)$/.test(configuredDuration)
 
     setLayoutState((currentState) => {
       if (currentState.layoutKey === nextLayoutKey && currentState.geometries === nextGeometries) {
@@ -281,8 +289,6 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
         transitionsSuppressed: !shouldAnimate
       }
     })
-
-    hasMeasured.current = true
   }, [])
 
   useLayoutEffect(() => {
@@ -292,37 +298,48 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
     previousFrozen.current = frozen
     previousLayout.current = layout
 
-    if (latestMeasuredBox.current === null) {
+    if (latestMeasuredWidth.current === null) {
       return
     }
 
     if (resumed || (configurationChanged && frozen !== true)) {
-      commitLayoutForBox(latestMeasuredBox.current)
+      commitLayoutForWidth(latestMeasuredWidth.current)
     }
   })
 
   useLayoutEffect(() => {
     const root = rootRef.current as HTMLElement
+    // A normal-flow child fills the content box, including fractional reductions from scrollbar
+    // gutters. Read its used width before mounting descendants that measure their own allocation.
+    const initialSize = initialSizeRef.current
+    const measuredWidth =
+      initialSize && Number(getComputedStyle(initialSize).width.replace(/px$/, ''))
+    const style = getComputedStyle(root)
+    const padding =
+      (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0)
+    const borders =
+      (Number.parseFloat(style.borderLeftWidth) || 0) +
+      (Number.parseFloat(style.borderRightWidth) || 0)
+    const paddingBoxWidth = style.width.endsWith('px')
+      ? Number.parseFloat(style.width) - borders
+      : root.clientWidth
+    const width = measuredWidth || paddingBoxWidth - padding
+
+    if (width > 0) {
+      commitLayoutForWidth(width)
+    }
+    setCanRenderTiles(true)
+
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0] as ResizeObserverEntry
       const contentBoxSize = entry.contentBoxSize[0] as ResizeObserverSize
-      const nextMeasuredBox = {
-        height: contentBoxSize.blockSize,
-        width: contentBoxSize.inlineSize
-      }
-      latestMeasuredBox.current = nextMeasuredBox
-
-      if (frozenRef.current === true && hasMeasured.current) {
-        return
-      }
-
-      commitLayoutForBox(nextMeasuredBox)
+      commitLayoutForWidth(contentBoxSize.inlineSize)
     })
 
     observer.observe(root)
 
     return () => observer.disconnect()
-  }, [commitLayoutForBox])
+  }, [commitLayoutForWidth])
 
   useLayoutEffect(() => {
     if (!layoutState.transitionsSuppressed) {
@@ -388,7 +405,11 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
         className: effectiveTheme
       },
       {
-        children,
+        children: canRenderTiles ? (
+          children
+        ) : (
+          <div aria-hidden className="h-0 w-full shrink-0" ref={initialSizeRef} />
+        ),
         className: mergeProps<'div'>(
           { className: 'tiles-layout-defaults border-border' },
           {

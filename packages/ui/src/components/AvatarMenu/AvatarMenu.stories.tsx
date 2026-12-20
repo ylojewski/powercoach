@@ -5,6 +5,7 @@ import {
   Dumbbell,
   Home,
   MessageSquareText,
+  NotebookPen,
   Settings,
   Star
 } from 'lucide-react'
@@ -16,7 +17,7 @@ import {
   type ReactElement
 } from 'react'
 
-import { Avatar, AvatarMenu, Button } from '../..'
+import { Avatar, AvatarMenu, Button, type AvatarMenuRootProps } from '../..'
 
 const meta = {
   argTypes: {
@@ -230,6 +231,60 @@ function HorizontalAvatarMenu({ direction }: HorizontalAvatarMenuStoryArgs): Rea
                     <AvatarMenu.Link href={`${athlete.id}/home`} icon={<Home />}>
                       Home for {athlete.fullName}
                     </AvatarMenu.Link>
+                  </AvatarMenu.Group>
+                </AvatarMenu.Content>
+              </AvatarMenu.Item>
+            ))}
+          </AvatarMenu.List>
+        </AvatarMenuShell>
+      </AvatarMenu.Root>
+    </div>
+  )
+}
+
+function AvatarClickMenu({ orientation }: Pick<AvatarMenuRootProps, 'orientation'>): ReactElement {
+  const [clicks, setClicks] = useState({ amina: 0, yann: 0 })
+  const [linkClicks, setLinkClicks] = useState(0)
+  const people = [
+    { id: 'amina', initials: 'AM', name: 'Amina Diallo' },
+    { id: 'yann', initials: 'YA', name: 'Yann Lojewski' }
+  ] as const
+  const sections = [
+    { Icon: Home, id: 'home', label: 'Accueil' },
+    { Icon: CalendarDays, id: 'calendar', label: 'Calendrier' },
+    { Icon: NotebookPen, id: 'notes', label: 'Notes' }
+  ] as const
+
+  return (
+    <div className="grid gap-4">
+      <output>
+        Clics sur Amina {clicks.amina} · Clics sur Yann {clicks.yann} · Liens activés {linkClicks}
+      </output>
+      <AvatarMenu.Root orientation={orientation}>
+        <AvatarMenuShell>
+          <AvatarMenu.List className="gap-2">
+            {people.map(({ id, initials, name }) => (
+              <AvatarMenu.Item key={id} value={id}>
+                <AvatarMenu.Trigger
+                  active={id === 'amina'}
+                  aria-label={`Ouvrir le menu de ${name}`}
+                  onClick={() => setClicks((prev) => ({ ...prev, [id]: prev[id] + 1 }))}
+                >
+                  <Avatar.Fallback>{initials}</Avatar.Fallback>
+                </AvatarMenu.Trigger>
+                <AvatarMenu.Content>
+                  <AvatarMenu.Group>
+                    <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                    {sections.map(({ Icon, id: section, label }) => (
+                      <AvatarMenu.Link
+                        href={`#${id}-${section}`}
+                        icon={<Icon />}
+                        key={section}
+                        onClick={() => setLinkClicks((count) => count + 1)}
+                      >
+                        {label}
+                      </AvatarMenu.Link>
+                    ))}
                   </AvatarMenu.Group>
                 </AvatarMenu.Content>
               </AvatarMenu.Item>
@@ -469,3 +524,12 @@ export const Ex008HorizontalOrientationAndAxisMovement = {
   name: 'EX-008 - Horizontal orientation and axis movement',
   render: (args) => <HorizontalAvatarMenu direction={args.direction} />
 } satisfies StoryObj<HorizontalAvatarMenuStoryArgs>
+
+export const Ex009AvatarClickDuringOpening = {
+  args: { orientation: 'vertical' },
+  argTypes: {
+    orientation: { control: 'inline-radio', options: ['vertical', 'horizontal'] }
+  },
+  name: 'EX-009 - Survoler un avatar actif et cliquer pendant l’ouverture du menu',
+  render: ({ orientation }) => <AvatarClickMenu orientation={orientation} />
+} satisfies Story

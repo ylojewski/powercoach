@@ -58,6 +58,7 @@ export function AvatarMenuPopup({
           // prettier-ignore
           `
             group/popup h-(--popup-height) max-h-(--available-height) w-(--popup-width) max-w-(--available-width) overflow-visible
+            data-open:not-data-starting-style:pointer-events-auto
             transition-[scale,opacity,width,height,translate]
             [transition-duration:var(--popup-surface-enter-duration),var(--popup-surface-enter-duration),var(--popup-surface-layout-duration),var(--popup-surface-layout-duration),150ms]
             [transition-timing-function:var(--popup-surface-enter-easing),var(--popup-surface-enter-easing),var(--popup-surface-layout-easing),var(--popup-surface-layout-easing),cubic-bezier(0.22,1,0.36,1)]

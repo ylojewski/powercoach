@@ -36,7 +36,16 @@ export function AvatarMenuPositioner({
         resolveAvatarMenuClassName(
           className,
           state,
-          `group h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,right,bottom,left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none motion-reduce:transition-none`
+          // Base UI enables pointer events inline on hover. Only the visible Popup
+          // should receive them, never the box overlapping the translated Trigger.
+          // Initial coordinates may arrive after Popup loses data-starting-style.
+          // Content has a direction only when moving between open avatars.
+          `
+            group pointer-events-none! h-(--positioner-height) w-(--positioner-width) max-w-(--available-width)
+            transition-[top,right,bottom,left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+            data-open:not-has-[[data-open][data-activation-direction]]:transition-none
+            data-instant:transition-none motion-reduce:transition-none
+          `
         )
       }
       collisionPadding={{

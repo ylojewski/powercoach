@@ -1,6 +1,6 @@
 ---
-revision: 4
-date: 2026-08-09
+revision: 5
+date: 2026-12-19
 ---
 
 # Tiles
@@ -71,22 +71,28 @@ exports `TilesRoot`, `TilesTile`, and `TilesScrollableTile`.
 
 ## Examples
 
-### EX-001 - Responsive three-quarter matrix
+### EX-001 - Tableau de bord adaptatif dès la première image
 
-Context: A consumer needs a viewport-responsive dashboard whose large layout
-dedicates three quarters of both axes to its main area and exposes the active
-layout and Tile movement for inspection.
+Context: Un tableau de bord réserve les trois quarts de chaque axe à sa zone
+principale sur grand écran. Les libellés rendent visibles la matrice active
+et les déplacements des tuiles.
 
-Expected behavior: Below `24rem`, the four areas stack in one column. At
-`24rem`, the supplied `sm` matrix becomes active. At `32rem`, the supplied
-`lg` matrix becomes active and `main` occupies three quarters of the width and
-height. Resizing the Storybook viewport changes the real Tile positions and
-dimensions over `200ms`. Reversing the viewport resize before Tiles settle
-retargets the motion from its current geometry. The visible labels reflect
-`data-layout`, `data-animating`, and `data-moving`. Under reduced motion, the
-same layout changes settle immediately without motion labels. Root fills the
-available width without a resize handle, fixed width, or scrolling style; its
-height remains consumer-owned.
+Expected behavior: Dès la première image visible, la largeur intérieure de
+`Tiles.Root` détermine la disposition. En dessous de `24rem`, les quatre zones
+forment une colonne (`base`). À partir de `24rem`, elles forment deux rangées
+de deux zones (`sm`). À partir de `32rem`, `main` occupe les trois quarts de la
+largeur et de la hauteur (`lg`). Un enregistrement image par image à cette
+dernière largeur montre directement `lg` et ses quatre rectangles, sans
+passage par `base` ou `sm` ni indicateur de mouvement.
+
+Les libellés reflètent `data-layout`, `data-animating` et `data-moving`.
+Franchir ensuite un seuil en redimensionnant la fenêtre de Storybook déplace
+et redimensionne les tuiles en `200ms`. Inverser le redimensionnement en cours
+de transition réoriente le mouvement depuis la géométrie atteinte. Avec la
+réduction des animations, le changement est immédiat et aucun indicateur de
+mouvement n’apparaît. Root remplit la largeur disponible sans poignée de
+redimensionnement, largeur fixe ni style de défilement. Le consommateur fixe
+sa hauteur.
 
 Covers: UC-001, UC-002, UC-003, UC-005, UC-006, UC-007, UC-009, UC-014
 
@@ -1148,9 +1154,12 @@ The default duration is `200ms` and the default easing is
 content reflow against the real intermediate width and height instead of being
 visually stretched.
 
-Initial geometry, including the first measurable client layout, is committed
-without transition. A Tile whose target rectangle does not change does not
-enter motion state.
+Dès la première image visible, `data-layout` et les rectangles des tuiles
+correspondent à la matrice sélectionnée pour la largeur de la boîte de contenu
+de Root. La première géométrie mesurable s’applique sans transition, sans
+image intermédiaire et sans passage visible par `base` si un autre seuil
+s’applique. Une tuile dont le rectangle cible ne change pas n’entre pas en
+transition.
 
 When a matrix change interrupts an active transition, CSS continues from the
 current computed presentation geometry toward the newest target. A moving
@@ -1239,13 +1248,16 @@ When layout motion runs
 Then the same mounted Tile simultaneously transitions left, top, width, and
 height with CSS while its content reflows and no transform scale is applied
 
-### UC-006 - Handle initial, interrupted, and reduced motion
+### UC-006 - Afficher la matrice initiale puis animer les changements de disposition
 
-Given Tiles reaches its first measurable layout, receives a new target during
-motion, has zero effective duration, or is displayed under reduced motion
-When geometry is committed
-Then initial and immediate cases do not animate, while an interrupted normal
-transition continues from its current computed geometry to the newest target
+Given un Root mesurable avec plusieurs matrices et une largeur intérieure donnée
+When on observe le premier affichage image par image puis on franchit un seuil
+Then dès la première image visible, `data-layout` et les rectangles correspondent
+à la matrice applicable, sans étape intermédiaire, `data-animating` ni `data-moving`.
+Le franchissement ultérieur du seuil anime les rectangles qui changent. Une
+transition interrompue repart de la géométrie atteinte vers la dernière cible.
+Une durée effective nulle ou la réduction des animations rend le changement
+immédiat.
 
 ### UC-007 - Expose layout and motion state
 

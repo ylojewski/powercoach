@@ -232,7 +232,7 @@ class StoryErrorBoundary extends Component<{ children: ReactNode }, { message: s
 }
 
 export const Ex001ResponsiveThreeQuarterMatrix = {
-  name: 'EX-001 - Responsive Three-quarter Matrix',
+  name: 'EX-001 - Tableau de bord adaptatif dès la première image',
   parameters: {
     layout: 'fullscreen'
   },

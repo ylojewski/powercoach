@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react'
-import { expectTypeOf } from 'vitest'
+import { expectTypeOf, type Mock } from 'vitest'
 
 import {
   type AvatarMenuContentProps,
@@ -361,6 +361,127 @@ describe('AvatarMenu', () => {
       }
       expect(screen.getAllByTestId(`${athlete.id}-home-icon`)).toHaveLength(2)
     }
+  })
+
+  describe('when an avatar opens its menu on hover', () => {
+    let onTriggerClick: Mock<(id: string) => void>
+    let onLinkClick: Mock<(id: string, section: string) => void>
+
+    beforeEach(() => {
+      onTriggerClick = vi.fn()
+      onLinkClick = vi.fn()
+
+      const people = [
+        { id: 'amina', initials: 'AM', name: 'Amina Diallo' },
+        { id: 'yann', initials: 'YA', name: 'Yann Lojewski' }
+      ] as const
+      const sections = [
+        { id: 'home', label: 'Accueil' },
+        { id: 'calendar', label: 'Calendrier' },
+        { id: 'notes', label: 'Notes' }
+      ] as const
+
+      render(
+        <AvatarMenu.Root>
+          <AvatarMenu.List className="gap-2">
+            {people.map(({ id, name, initials }) => (
+              <AvatarMenu.Item key={id} value={id}>
+                <AvatarMenu.Trigger
+                  active={id === 'amina'}
+                  aria-label={`Ouvrir le menu de ${name}`}
+                  onClick={() => onTriggerClick(id)}
+                >
+                  <PackageExports.Avatar.Fallback>{initials}</PackageExports.Avatar.Fallback>
+                </AvatarMenu.Trigger>
+                <AvatarMenu.Content>
+                  <AvatarMenu.Group>
+                    <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                    {sections.map(({ id: section, label }) => (
+                      <AvatarMenu.Link
+                        key={section}
+                        href={`#${id}-${section}`}
+                        icon={<svg />}
+                        onClick={() => onLinkClick(id, section)}
+                      >
+                        {label}
+                      </AvatarMenu.Link>
+                    ))}
+                  </AvatarMenu.Group>
+                </AvatarMenu.Content>
+              </AvatarMenu.Item>
+            ))}
+          </AvatarMenu.List>
+          <AvatarMenu.Portal>
+            <AvatarMenu.Positioner data-testid="hover-positioner">
+              <AvatarMenu.Popup aria-label="Rubriques">
+                <AvatarMenu.Viewport />
+              </AvatarMenu.Popup>
+            </AvatarMenu.Positioner>
+          </AvatarMenu.Portal>
+        </AvatarMenu.Root>
+      )
+    })
+
+    it('UC-023 / EX-009 / QA-001 - reports right placement and start alignment on hover of the active avatar without a click', () => {
+      const amina = screen.getByRole('button', { name: 'Ouvrir le menu de Amina Diallo' })
+
+      expect(amina).toHaveAttribute('data-active')
+      expect(amina).not.toHaveAttribute('data-popup-open')
+      expect(screen.queryByLabelText('Rubriques')).not.toBeInTheDocument()
+
+      fireEvent.mouseEnter(amina)
+
+      const popup = screen.getByLabelText('Rubriques')
+      const positioner = screen.getByTestId('hover-positioner')
+
+      expect(amina).toHaveAttribute('data-popup-open')
+      expect(popup).toHaveAttribute('data-starting-style')
+      for (const element of [positioner, popup]) {
+        expect(element).toHaveAttribute('data-open')
+        expect(element).toHaveAttribute('data-side', 'right')
+        expect(element).toHaveAttribute('data-align', 'start')
+      }
+      expect(onTriggerClick).not.toHaveBeenCalled()
+      expect(onLinkClick).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['amina', 'Amina Diallo'],
+      ['yann', 'Yann Lojewski']
+    ])(
+      'UC-022 / EX-009 / QA-002 - delivers exactly one click to %s during opening and none to links',
+      (id, name) => {
+        const trigger = screen.getByRole('button', { name: `Ouvrir le menu de ${name}` })
+        const point = { clientX: 18, clientY: 18, pointerId: 1, pointerType: 'mouse' }
+
+        fireEvent.pointerEnter(trigger, point)
+        fireEvent.mouseEnter(trigger, point)
+
+        expect(trigger).toHaveAttribute('data-popup-open')
+        expect(screen.getByLabelText('Rubriques')).toHaveAttribute('data-starting-style')
+        expect(onTriggerClick).not.toHaveBeenCalled()
+        expect(onLinkClick).not.toHaveBeenCalled()
+
+        fireEvent.pointerDown(trigger, { ...point, buttons: 1 })
+        fireEvent.mouseDown(trigger, { ...point, buttons: 1 })
+        expect(onTriggerClick).not.toHaveBeenCalled()
+
+        fireEvent.pointerUp(trigger, point)
+        fireEvent.mouseUp(trigger, point)
+        fireEvent.click(trigger, point)
+
+        expect(onTriggerClick).toHaveBeenCalledExactlyOnceWith(id)
+        expect(onLinkClick).not.toHaveBeenCalled()
+      }
+    )
+
+    it('UC-022 / EX-009 / QA-002 - activates Notes directly without clicking either avatar', async () => {
+      fireEvent.mouseEnter(screen.getByRole('button', { name: 'Ouvrir le menu de Amina Diallo' }))
+      fireEvent.click(await screen.findByRole('link', { name: 'Notes' }))
+
+      expect(onLinkClick).toHaveBeenCalledExactlyOnceWith('amina', 'notes')
+      expect(onTriggerClick).not.toHaveBeenCalled()
+    })
   })
 
   it('UC-019 / UC-020 / EX-007 - configures or removes nested Stripes without changing outer Group semantics or Link interaction', async () => {

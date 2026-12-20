@@ -1,6 +1,6 @@
 ---
-revision: 9
-date: 2026-08-20
+revision: 11
+date: 2026-12-19
 ---
 
 # AvatarMenu
@@ -741,6 +741,93 @@ export function HorizontalAvatarMenu({ direction = 'ltr' }: HorizontalAvatarMenu
 }
 ```
 
+### EX-009 - Survoler un avatar actif et cliquer pendant l’ouverture du menu
+
+Context: Le menu est fermé et Amina est déjà active. La barre verticale dispose
+de suffisamment de place à droite. Les compteurs au-dessus des avatars indiquent
+quelle cible reçoit le clic.
+
+Expected behavior: Survoler Amina ouvre immédiatement son menu sans navigation
+ni modification des compteurs. Dès la première image visible, le menu apparaît
+à droite de son avatar, aligné en haut. Il ne glisse pas depuis le coin de la
+page et ne passe ni sur les compteurs ni sur l’avatar. Pendant l’apparition du
+menu, presser puis relâcher le pointeur au même endroit sur l’avatar d’Amina
+ajoute un seul clic à son compteur.
+Les compteurs de Yann et des liens restent inchangés. Le même geste sur Yann
+pendant l’ouverture de son menu incrémente uniquement son compteur. Cliquer
+directement sur Notes active le lien et incrémente le compteur des liens.
+
+Covers: UC-022, UC-023
+
+```tsx
+'use client'
+
+import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { CalendarDays, Home, NotebookPen } from 'lucide-react'
+import * as React from 'react'
+
+const people = [
+  { id: 'amina', name: 'Amina Diallo', initials: 'AM' },
+  { id: 'yann', name: 'Yann Lojewski', initials: 'YA' }
+] as const
+
+const sections = [
+  { id: 'home', label: 'Accueil', Icon: Home },
+  { id: 'calendar', label: 'Calendrier', Icon: CalendarDays },
+  { id: 'notes', label: 'Notes', Icon: NotebookPen }
+] as const
+
+export function AvatarClickMenu() {
+  const [clicks, setClicks] = React.useState({ amina: 0, yann: 0 })
+  const [linkClicks, setLinkClicks] = React.useState(0)
+
+  return (
+    <div className="grid gap-4">
+      <output>
+        Clics sur Amina {clicks.amina} · Clics sur Yann {clicks.yann} · Liens activés {linkClicks}
+      </output>
+      <AvatarMenu.Root>
+        <AvatarMenu.List className="gap-2">
+          {people.map(({ id, name, initials }) => (
+            <AvatarMenu.Item key={id} value={id}>
+              <AvatarMenu.Trigger
+                active={id === 'amina'}
+                aria-label={`Ouvrir le menu de ${name}`}
+                onClick={() => setClicks((prev) => ({ ...prev, [id]: prev[id] + 1 }))}
+              >
+                <Avatar.Fallback>{initials}</Avatar.Fallback>
+              </AvatarMenu.Trigger>
+              <AvatarMenu.Content>
+                <AvatarMenu.Group>
+                  <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                  {sections.map(({ id: section, label, Icon }) => (
+                    <AvatarMenu.Link
+                      key={section}
+                      icon={<Icon />}
+                      href={`#${id}-${section}`}
+                      onClick={() => setLinkClicks((count) => count + 1)}
+                    >
+                      {label}
+                    </AvatarMenu.Link>
+                  ))}
+                </AvatarMenu.Group>
+              </AvatarMenu.Content>
+            </AvatarMenu.Item>
+          ))}
+        </AvatarMenu.List>
+        <AvatarMenu.Portal>
+          <AvatarMenu.Positioner>
+            <AvatarMenu.Popup>
+              <AvatarMenu.Viewport />
+            </AvatarMenu.Popup>
+          </AvatarMenu.Positioner>
+        </AvatarMenu.Portal>
+      </AvatarMenu.Root>
+    </div>
+  )
+}
+```
+
 ## Root
 
 ### Props
@@ -899,8 +986,15 @@ attribute.
 
 ### Events
 
-Trigger preserves native button and Base UI Navigation Menu events. AvatarMenu
-adds no key handler and does not prevent Base UI composite or opening keys.
+Trigger conserve les événements du bouton natif et de Base UI Navigation Menu.
+Le survol seul ne déclenche aucun clic. Pendant l’apparition du menu ouvert
+au survol, si l’utilisateur presse puis relâche le pointeur au même endroit
+sur l’avatar visé, seul le bouton de cet avatar reçoit un clic. Son gestionnaire
+`onClick` est appelé exactement une fois et aucun lien du menu ne s’active.
+Les liens visés directement conservent leur comportement d’activation.
+
+AvatarMenu n’ajoute aucun gestionnaire de clavier et laisse Base UI traiter les
+touches de navigation dans la liste et d’ouverture du menu.
 
 ### Data Attributes
 
@@ -979,9 +1073,12 @@ data-instant, and data-side.
 | --positioner-width  | Fixed shared Positioner width from Base UI.  |
 | --transform-origin  | Collision-aware Popup transform origin.      |
 
-Positioner uses width and height from --positioner-width and
---positioner-height, caps inline size with --available-width, and transitions
-top, right, bottom, and left. data-instant disables that coordinate transition.
+Positioner utilise --positioner-width et --positioner-height pour ses
+dimensions et limite sa largeur à --available-width. Quand le menu fermé
+s’ouvre sur un avatar déjà actif, Positioner occupe sa position cible dès la
+première image visible du menu. Lors du passage d’un avatar à un autre,
+les coordonnées top, right, bottom et left suivent la transition décrite dans
+Motion. data-instant désactive cette transition.
 
 ## Popup
 
@@ -1364,9 +1461,10 @@ defaults to vertical and also accepts horizontal. defaultValue and value
 identify the open Item, not the active Trigger or current route. null means
 closed. Controlled and uncontrolled APIs are not mixed.
 
-Root forwards closeDelay to Base UI and defaults to 50ms. Trigger hover may open
-immediately because delay is fixed to 0. closeDelay keeps the shared Popup open
-briefly while pointer intent crosses between Trigger and Popup.
+Root transmet closeDelay à Base UI avec une valeur par défaut de 50ms.
+Le survol d’un Trigger disponible demande immédiatement l’ouverture du menu
+sans navigation (delay fixé à 0). closeDelay maintient brièvement Popup ouvert pendant
+le passage du pointeur entre Trigger et Popup.
 
 List lays Items in a non-wrapping column for vertical orientation and a
 non-wrapping row for horizontal orientation. It preserves Base UI composite
@@ -1489,13 +1587,19 @@ text direction rather than collision-resolved side. Every Trigger or Popup
 translation whose endpoints differ lasts 150ms with
 cubic-bezier(0.22, 1, 0.36, 1).
 
-Positioner transitions top, right, bottom, and left over 300ms with
-cubic-bezier(0.22, 1, 0.36, 1). During a non-null Avatar-to-Avatar change,
-Positioner moves along the rendered rail axis while Popup remains at its
-perpendicular orientation endpoint. Vertical orientation pairs vertical
-Positioner movement with logical-inline x translation. Horizontal orientation
-pairs horizontal Positioner movement with downward y translation. Popup
-translate and Positioner coordinates remain separate CSS properties.
+Quand le menu fermé s’ouvre sur un avatar déjà actif, Popup apparaît à
+l’emplacement déterminé par Base UI pour cet avatar, sans trajet visible
+depuis des coordonnées provisoires. L’animation CSS d’échelle et d’opacité de
+PopupSurface se joue à cet emplacement. La translation prévue pour un avatar
+inactif reste inchangée.
+
+Lors du passage d’un avatar ouvert à un autre, Positioner anime top, right,
+bottom et left sur 300ms avec cubic-bezier(0.22, 1, 0.36, 1) le long de l’axe
+de la barre. Popup conserve sa translation sur l’axe perpendiculaire. Pour une
+barre verticale, Positioner se déplace verticalement et Popup reste décalé
+vers la fin de ligne sur l’axe x. Pour une barre horizontale, Positioner se
+déplace horizontalement et Popup reste décalé vers le bas sur l’axe y. La
+propriété CSS translate de Popup reste indépendante des coordonnées de Positioner.
 
 Popup transitions width and height through PopupSurface's public layout timing
 at 300ms with cubic-bezier(0.22, 1, 0.36, 1). Scale and opacity retain their
@@ -1754,3 +1858,22 @@ physical bottom horizontally with start alignment and zero gap, Base UI owns the
 orientation-specific keyboard contract, and Root and List expose no custom
 orientation state field, data attribute, ARIA role, or additional orientation
 type
+
+### UC-022 - Activer le bouton visé pendant l’apparition du menu
+
+Given le survol d’un avatar dont le bouton est disponible ouvre immédiatement
+son menu sans déclencher de clic
+When l’utilisateur presse puis relâche le pointeur au même endroit sur cet
+avatar pendant l’apparition du menu
+Then seul le bouton de cet avatar reçoit exactement un clic et aucun lien du
+menu ne s’active. Un lien visé directement reste utilisable.
+
+### UC-023 - Ouvrir le menu à sa position dès la première image visible
+
+Given le menu est fermé, un avatar est déjà actif et la barre verticale en
+lecture de gauche à droite dispose de la place nécessaire à droite de cet avatar
+When l’utilisateur survole cet avatar
+Then le menu s’ouvre immédiatement sans navigation, à droite de l’avatar et
+aligné sur son bord supérieur dès la première image visible. L’animation
+d’échelle et d’opacité se déroule sur place, sans trajet depuis le coin de la
+page ni passage sur l’avatar ou les éléments situés au-dessus.

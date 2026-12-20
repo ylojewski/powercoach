@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   createRef,
   forwardRef,
@@ -33,7 +33,8 @@ import {
   type RailsRootChangeEventReason,
   type RailsRootProps as PublicRailsRootProps,
   type RailsRootState,
-  type RailsRootValue
+  type RailsRootValue,
+  Tiles
 } from '../..'
 
 interface RailsPackageContract {
@@ -1134,6 +1135,293 @@ describe('Rails', () => {
     expect(getCssVariable(root, '--rails-active-leading-border-offset')).toBe('')
     expect(screen.getAllByRole('button', { name: 'Overview' })).toHaveLength(1)
     expect(screen.getByText('Overview content')).toBeInTheDocument()
+  })
+
+  it.each([
+    { layout: 'base', openHeight: '144px', openWidth: '321px', width: 400 },
+    { layout: 'xl', openHeight: '367px', openWidth: '240px', width: 640 }
+  ])(
+    'UC-020 / EX-011 - presents both active Panels at their open size in the initial $layout layout and animates the next activation',
+    ({ layout, width, openWidth, openHeight }) => {
+      const tiles = createRef<HTMLDivElement>()
+      // The first Tile owns the 1px separator. Rails fills each Tile's remaining space.
+      const vertical = {
+        left: 0,
+        get width() {
+          return tiles.current?.dataset.layout === 'xl' ? width / 2 - 1 : width
+        }
+      }
+      const horizontal = {
+        get height() {
+          return tiles.current?.dataset.layout === 'xl' ? 446 : 223
+        },
+        left: 0,
+        width
+      }
+
+      vi.stubGlobal(
+        'ResizeObserver',
+        class implements ResizeObserver {
+          disconnect = vi.fn()
+          observe = vi.fn()
+          unobserve = vi.fn()
+        }
+      )
+      mockRailsRects({
+        'horizontal-Aperçu': { height: 40, left: 0, width },
+        'horizontal-Détails': { height: 40, left: 0, top: 39, width },
+        'horizontal-list': horizontal,
+        'horizontal-root': horizontal,
+        'tiles-root': { height: 448, left: 0, width: width + 2 },
+        'vertical-Aperçu': { left: 0, width: 40 },
+        'vertical-Détails': { left: 39, width: 40 },
+        'vertical-list': vertical,
+        'vertical-root': vertical
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        return this.dataset.testid === 'tiles-root' ? width : 0
+      })
+
+      function RailsInTiles() {
+        const [value, setValue] = useState(['Détails'])
+
+        return (
+          <Tiles.Root
+            ref={tiles}
+            className="h-[28rem] w-full"
+            data-testid="tiles-root"
+            layout={{ base: [['vertical'], ['horizontal']], xl: [['vertical', 'horizontal']] }}
+          >
+            {(['vertical', 'horizontal'] as const).map((orientation) => (
+              <Tiles.Tile
+                key={orientation}
+                area={orientation}
+                role="group"
+                aria-label={orientation}
+              >
+                <Rails.Root
+                  data-testid={`${orientation}-root`}
+                  orientation={orientation}
+                  {...(orientation === 'vertical'
+                    ? { onValueChange: setValue, value }
+                    : { defaultValue: ['Détails'] })}
+                >
+                  <Rails.List data-testid={`${orientation}-list`}>
+                    {['Aperçu', 'Détails'].map((section) => (
+                      <Rails.Item key={section} value={section}>
+                        <Rails.Header data-testid={`${orientation}-${section}`}>
+                          <Rails.Rail>{section}</Rails.Rail>
+                        </Rails.Header>
+                        <Rails.Panel>{section}</Rails.Panel>
+                      </Rails.Item>
+                    ))}
+                  </Rails.List>
+                </Rails.Root>
+              </Tiles.Tile>
+            ))}
+          </Tiles.Root>
+        )
+      }
+
+      render(<RailsInTiles />)
+
+      for (const orientation of ['vertical', 'horizontal'] as const) {
+        const tile = within(screen.getByRole('group', { name: orientation }))
+        const panel = tile.getByRole('region', { name: 'Détails' })
+        const size = orientation === 'vertical' ? openWidth : openHeight
+        const axis = orientation === 'vertical' ? 'width' : 'height'
+
+        expect(panel).toHaveAttribute('data-open')
+        expect(panel).not.toHaveAttribute('data-starting-style')
+        expect(getCssVariable(panel, `--rails-panel-${axis}`)).toBe(size)
+        expect(getCssVariable(panel, `--accordion-panel-${axis}`)).toBe(size)
+        expect(getEffectivePanelMotionSize(panel, orientation)).toBe(size)
+      }
+      expect(tiles.current).toHaveAttribute('data-layout', layout)
+
+      for (const orientation of ['vertical', 'horizontal'] as const) {
+        const tile = within(screen.getByRole('group', { name: orientation }))
+        fireEvent.click(tile.getByRole('button', { name: 'Aperçu' }))
+        expect(tile.getByRole('region', { name: 'Aperçu' })).toHaveAttribute('data-starting-style')
+      }
+    }
+  )
+
+  it.each([
+    {
+      // The Tile changes size between the two layouts while the slider stays still.
+      frames: [
+        { height: 384, rem: 30, width: 480 },
+        { height: 384, rem: 35.875, width: 574 },
+        { height: 384, rem: 36, width: 576 },
+        { height: 448, rem: 36, width: 504 },
+        { height: 512, rem: 36, width: 432 },
+        { height: 512, rem: 35.875, width: 430.5 },
+        { height: 448, rem: 35.875, width: 502.25 },
+        { height: 384, rem: 35.875, width: 574 }
+      ],
+      scenario: 'UC-021 - follows the Tile through both axis changes without reopening Reviews'
+    },
+    {
+      frames: [
+        { height: 512, rem: 42, width: 504 },
+        { height: 512, rem: 46.125, width: 553.5 },
+        { height: 512, rem: 54, width: 648 },
+        { height: 512, rem: 48, width: 576 },
+        { height: 512, rem: 42, width: 504 }
+      ],
+      scenario: 'UC-022 - follows the growing and shrinking Tile away from the breakpoint'
+    }
+  ] as const)('UC-020 / EX-012 / $scenario', ({ frames }) => {
+    const sections = ['Programs', 'Reviews', 'Messages', 'Stats', 'Notes']
+    const tile = { ...frames[0], left: 0 }
+    const header = {
+      get height() {
+        return tile.rem < 36 ? 40 : tile.height
+      },
+      left: 0,
+      get width() {
+        return tile.rem < 36 ? tile.width : 40
+      }
+    }
+    mockRailsRects({
+      'rail-list': tile,
+      'rail-root': tile,
+      'tiles-root': {
+        height: 512,
+        left: 0,
+        get width() {
+          return tile.rem * 16
+        }
+      },
+      ...Object.fromEntries(sections.map((section) => [section, header]))
+    })
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this.getBoundingClientRect().width
+    })
+
+    const observers = new Set<TestResizeObserver>()
+    class TestResizeObserver implements ResizeObserver {
+      readonly targets = new Map<Element, DOMRectReadOnly | undefined>()
+      readonly callback: ResizeObserverCallback
+      constructor(callback: ResizeObserverCallback) {
+        this.callback = callback
+        observers.add(this)
+      }
+      observe = (target: Element) => this.targets.set(target, undefined)
+      unobserve = (target: Element) => this.targets.delete(target)
+      disconnect = () => this.targets.clear()
+    }
+    vi.stubGlobal('ResizeObserver', TestResizeObserver)
+
+    function ResizableRails() {
+      const [width, setWidth] = useState<number>(frames[0].rem)
+      const [value, setValue] = useState(['Reviews'])
+
+      return (
+        <div>
+          <label>
+            Largeur de Tiles
+            <input
+              type="range"
+              min={24}
+              max={54}
+              step={0.125}
+              value={width}
+              onChange={(event) => setWidth(event.currentTarget.valueAsNumber)}
+            />
+          </label>
+          <Tiles.Root
+            data-testid="tiles-root"
+            border={0}
+            style={{ height: '32rem', width: `${width}rem` }}
+            layout={{
+              base: [['repere'], ['rubriques'], ['rubriques'], ['rubriques']],
+              xl: [['repere', 'rubriques', 'rubriques', 'rubriques']]
+            }}
+          >
+            <Tiles.Tile area="repere" stripesProps />
+            <Tiles.Tile area="rubriques">
+              <Rails.Root
+                data-testid="rail-root"
+                orientation={width < 36 ? 'horizontal' : 'vertical'}
+                value={value}
+                onValueChange={setValue}
+              >
+                <Rails.List data-testid="rail-list">
+                  {sections.map((section) => (
+                    <Rails.Item key={section} value={section}>
+                      <Rails.Header data-testid={section}>
+                        <Rails.Rail>{section}</Rails.Rail>
+                      </Rails.Header>
+                      <Rails.Panel>{section}</Rails.Panel>
+                    </Rails.Item>
+                  ))}
+                </Rails.List>
+              </Rails.Root>
+            </Tiles.Tile>
+          </Tiles.Root>
+        </div>
+      )
+    }
+
+    render(<ResizableRails />)
+    const slider = screen.getByRole<HTMLInputElement>('slider', { name: 'Largeur de Tiles' })
+    const reviews = screen.getByRole('region', { name: 'Reviews' })
+
+    for (const frame of frames) {
+      Object.assign(tile, frame)
+      if (slider.valueAsNumber !== frame.rem) {
+        fireEvent.change(slider, { target: { value: frame.rem } })
+      }
+      act(() => {
+        for (const observer of observers) {
+          const entries: ResizeObserverEntry[] = []
+          for (const [target, previous] of observer.targets) {
+            const contentRect = target.getBoundingClientRect()
+            if (previous?.width === contentRect.width && previous.height === contentRect.height) {
+              continue
+            }
+            observer.targets.set(target, contentRect)
+            const size = { blockSize: contentRect.height, inlineSize: contentRect.width }
+            entries.push({
+              borderBoxSize: [size],
+              contentBoxSize: [size],
+              contentRect,
+              devicePixelContentBoxSize: [size],
+              target
+            })
+          }
+          if (entries.length > 0) observer.callback(entries, observer)
+        }
+      })
+
+      const orientation = frame.rem < 36 ? 'horizontal' : 'vertical'
+      const axis = orientation === 'horizontal' ? 'height' : 'width'
+      // Five 40px Headers and four shared 1px borders.
+      const size = `${frame[axis] - 5 * 40 + 4}px`
+      const rails = screen.getAllByRole('button')
+      expect(rails.map((rail) => rail.textContent)).toEqual(sections)
+      expect(rails[1]).toHaveAttribute('data-panel-open')
+      expect(reviews).toBeInTheDocument()
+      expect(reviews).not.toHaveAttribute('hidden')
+      expect(reviews).toHaveAttribute('data-orientation', orientation)
+      expect(reviews).toHaveAttribute('data-open')
+      expect(reviews).not.toHaveAttribute('data-starting-style')
+      expect(reviews).not.toHaveAttribute('data-ending-style')
+      expect(getCssVariable(reviews, `--rails-panel-${axis}`)).toBe(size)
+      expect(getCssVariable(reviews, `--accordion-panel-${axis}`)).toBe(size)
+      expect(getEffectivePanelMotionSize(reviews, orientation)).toBe(size)
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Messages' }))
+    const messages = screen.getByRole('region', { name: 'Messages' })
+    expect(messages).toHaveAttribute('data-starting-style')
+    expect(hasSuppressedSizeTransition(messages)).toBe(false)
   })
 
   it('UC-001 - exposes the Rails presentation orientation to every stateful part', () => {

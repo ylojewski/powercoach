@@ -9,7 +9,7 @@ import {
   type ReactNode
 } from 'react'
 
-import { Rails } from '../..'
+import { Rails, Tiles, type TilesLayout } from '../..'
 
 interface RailsFrameProps {
   children: ReactNode
@@ -24,6 +24,16 @@ interface PanelMountProbeProps {
   name: string
   onMountedChange: (name: string, mounted: boolean) => void
 }
+
+const RAILS_IN_TILES_LAYOUT = {
+  base: [['vertical'], ['horizontal']],
+  xl: [['vertical', 'horizontal']]
+} as const satisfies TilesLayout<'vertical' | 'horizontal'>
+
+const RESIZABLE_RAILS_LAYOUT = {
+  base: [['repere'], ['rubriques'], ['rubriques'], ['rubriques']],
+  xl: [['repere', 'rubriques', 'rubriques', 'rubriques']]
+} as const satisfies TilesLayout<'repere' | 'rubriques'>
 
 const StoryRouterLink = forwardRef<HTMLAnchorElement, StoryRouterLinkProps>(
   ({ to, ...props }, ref) => <a href={to} ref={ref} {...props} />
@@ -510,4 +520,106 @@ export const Ex010HorizontalRailsWithNoRemainingPanelHeight = {
       </div>
     </div>
   )
+} satisfies Story
+
+export const Ex011RailsInTiles = {
+  args: {
+    disabled: false
+  },
+  name: 'EX-011 - Rubrique déjà déployée dans Tiles',
+  parameters: {
+    controls: { include: ['disabled'] },
+    layout: 'fullscreen'
+  },
+  render: ({ disabled }) => {
+    const [value, setValue] = useState<string[]>(['Détails'])
+    const sections = ['Aperçu', 'Détails'].map((section) => (
+      <Rails.Item key={section} value={section}>
+        <Rails.Header>
+          <Rails.Rail>{section}</Rails.Rail>
+        </Rails.Header>
+        <Rails.Panel className="bg-foreground text-background">
+          <div className="p-2">{section}</div>
+        </Rails.Panel>
+      </Rails.Item>
+    ))
+
+    return (
+      <Tiles.Root layout={RAILS_IN_TILES_LAYOUT} className="h-[28rem] w-full">
+        <Tiles.Tile area="vertical">
+          <Rails.Root disabled={disabled} value={value} onValueChange={setValue}>
+            <Rails.List>{sections}</Rails.List>
+          </Rails.Root>
+        </Tiles.Tile>
+        <Tiles.Tile area="horizontal">
+          <Rails.Root orientation="horizontal" disabled={disabled} defaultValue={['Détails']}>
+            <Rails.List>{sections}</Rails.List>
+          </Rails.Root>
+        </Tiles.Tile>
+      </Tiles.Root>
+    )
+  }
+} satisfies Story
+
+export const Ex012ResizableRails = {
+  args: {
+    disabled: false
+  },
+  name: 'EX-012 - Redimensionner la tuile en gardant Reviews ouvert',
+  parameters: {
+    controls: { include: ['disabled'] }
+  },
+  render: ({ disabled }) => {
+    const [width, setWidth] = useState(30)
+    const [value, setValue] = useState<string[]>(['Reviews'])
+    const orientation = width < 36 ? 'horizontal' : 'vertical'
+
+    return (
+      <div className="grid gap-3 text-foreground">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2">
+            Largeur de Tiles
+            <input
+              className="w-80"
+              type="range"
+              min={24}
+              max={54}
+              step={0.125}
+              value={width}
+              onChange={(event) => setWidth(event.currentTarget.valueAsNumber)}
+            />
+          </label>
+          <output>{width} rem</output>
+        </div>
+        <Tiles.Root
+          layout={RESIZABLE_RAILS_LAYOUT}
+          border={0}
+          style={{ height: '32rem', width: `${width}rem` }}
+        >
+          <Tiles.Tile area="repere" stripesProps />
+          <Tiles.Tile area="rubriques">
+            <Rails.Root
+              disabled={disabled}
+              orientation={orientation}
+              value={value}
+              onValueChange={setValue}
+            >
+              <Rails.List>
+                {['Programs', 'Reviews', 'Messages', 'Stats', 'Notes'].map((section) => (
+                  <Rails.Item key={section} value={section}>
+                    <Rails.Header>
+                      <Rails.Rail>{section}</Rails.Rail>
+                    </Rails.Header>
+                    <Rails.Panel className="bg-foreground text-background">
+                      <div className="p-2">{section}</div>
+                    </Rails.Panel>
+                  </Rails.Item>
+                ))}
+              </Rails.List>
+            </Rails.Root>
+          </Tiles.Tile>
+        </Tiles.Root>
+      </div>
+    )
+  }
 } satisfies Story

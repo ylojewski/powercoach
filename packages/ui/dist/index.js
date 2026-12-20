@@ -33703,7 +33703,7 @@ function cW({ children: e, className: t, render: r, style: i, ...a }) {
 	if (u !== 1) throw Error("AvatarMenu.Popup requires exactly one AvatarMenu.Viewport.");
 	return /* @__PURE__ */ (0, J.jsx)(JU, {
 		...a,
-		className: (e) => Da("\n            group/popup h-(--popup-height) max-h-(--available-height) w-(--popup-width) max-w-(--available-width) overflow-visible\n            transition-[scale,opacity,width,height,translate]\n            [transition-duration:var(--popup-surface-enter-duration),var(--popup-surface-enter-duration),var(--popup-surface-layout-duration),var(--popup-surface-layout-duration),150ms]\n            [transition-timing-function:var(--popup-surface-enter-easing),var(--popup-surface-enter-easing),var(--popup-surface-layout-easing),var(--popup-surface-layout-easing),cubic-bezier(0.22,1,0.36,1)]\n            data-ending-style:[transition-duration:var(--popup-surface-exit-duration),var(--popup-surface-exit-duration),var(--popup-surface-layout-duration),var(--popup-surface-layout-duration),150ms]\n            data-ending-style:[transition-timing-function:var(--popup-surface-exit-easing),var(--popup-surface-exit-easing),var(--popup-surface-layout-easing),var(--popup-surface-layout-easing),cubic-bezier(0.22,1,0.36,1)]\n            group-data-[instant]:[transition-duration:var(--popup-surface-enter-duration),var(--popup-surface-enter-duration),0ms,0ms,150ms]\n            group-data-[instant]:data-ending-style:[transition-duration:var(--popup-surface-exit-duration),var(--popup-surface-exit-duration),0ms,0ms,150ms]\n            motion-reduce:group-data-[instant]:duration-0\n            motion-reduce:group-data-[instant]:data-ending-style:duration-0\n          ", o === "horizontal" ? "translate-y-2.5" : "translate-x-2.5 rtl:-translate-x-2.5", s ? void 0 : o === "horizontal" ? "data-ending-style:translate-y-0 data-starting-style:translate-y-0" : "data-ending-style:translate-x-0 data-starting-style:translate-x-0", typeof t == "function" ? t(e) : t),
+		className: (e) => Da("\n            group/popup h-(--popup-height) max-h-(--available-height) w-(--popup-width) max-w-(--available-width) overflow-visible\n            data-open:not-data-starting-style:pointer-events-auto\n            transition-[scale,opacity,width,height,translate]\n            [transition-duration:var(--popup-surface-enter-duration),var(--popup-surface-enter-duration),var(--popup-surface-layout-duration),var(--popup-surface-layout-duration),150ms]\n            [transition-timing-function:var(--popup-surface-enter-easing),var(--popup-surface-enter-easing),var(--popup-surface-layout-easing),var(--popup-surface-layout-easing),cubic-bezier(0.22,1,0.36,1)]\n            data-ending-style:[transition-duration:var(--popup-surface-exit-duration),var(--popup-surface-exit-duration),var(--popup-surface-layout-duration),var(--popup-surface-layout-duration),150ms]\n            data-ending-style:[transition-timing-function:var(--popup-surface-exit-easing),var(--popup-surface-exit-easing),var(--popup-surface-layout-easing),var(--popup-surface-layout-easing),cubic-bezier(0.22,1,0.36,1)]\n            group-data-[instant]:[transition-duration:var(--popup-surface-enter-duration),var(--popup-surface-enter-duration),0ms,0ms,150ms]\n            group-data-[instant]:data-ending-style:[transition-duration:var(--popup-surface-exit-duration),var(--popup-surface-exit-duration),0ms,0ms,150ms]\n            motion-reduce:group-data-[instant]:duration-0\n            motion-reduce:group-data-[instant]:data-ending-style:duration-0\n          ", o === "horizontal" ? "translate-y-2.5" : "translate-x-2.5 rtl:-translate-x-2.5", s ? void 0 : o === "horizontal" ? "data-ending-style:translate-y-0 data-starting-style:translate-y-0" : "data-ending-style:translate-x-0 data-starting-style:translate-x-0", typeof t == "function" ? t(e) : t),
 		render: (e, t) => /* @__PURE__ */ (0, J.jsx)(yH, {
 			...e,
 			render: typeof r == "function" ? (e) => r(e, t) : r,
@@ -33732,7 +33732,7 @@ function uW({ anchor: e, className: t, collisionPadding: n, ...r }) {
 		...r,
 		align: "start",
 		anchor: e ?? o,
-		className: (e) => ZU(t, e, "group h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,right,bottom,left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none motion-reduce:transition-none"),
+		className: (e) => ZU(t, e, "\n            group pointer-events-none! h-(--positioner-height) w-(--positioner-width) max-w-(--available-width)\n            transition-[top,right,bottom,left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]\n            data-open:not-has-[[data-open][data-activation-direction]]:transition-none\n            data-instant:transition-none motion-reduce:transition-none\n          "),
 		collisionPadding: {
 			bottom: l + (a === "horizontal" ? 10 : 0),
 			left: u + (a === "vertical" && i === "rtl" ? 10 : 0),
@@ -40218,16 +40218,24 @@ function F2({ children: e, className: t, hiddenUntilFound: n, keepMounted: r, on
 		keepMounted: r ?? !1
 	}), [n, r]);
 	return _(() => {
-		let e = u.current, t = () => e.querySelector("[data-rails-list]"), n = () => {
-			let e = t(), n = Array.from(e.children), r = [], o = e.getBoundingClientRect(), s = 0, c = 0, l = 0;
-			for (let e of n) {
-				let t = e.firstElementChild, n = t.nextElementSibling, i = t.getBoundingClientRect(), o = getComputedStyle(e), u = Number.parseFloat(a === "vertical" ? o.marginInlineStart : o.marginBlockStart);
-				s += i.height, c += i.width, l += Number.isNaN(u) ? 0 : u, n !== null && r.push(n);
+		let e = u.current, t = a === "vertical" ? "width" : "height", n, r = () => e.querySelector("[data-rails-list]"), i = () => {
+			let e = r(), i = Array.from(e.children), o = [], c = e.getBoundingClientRect(), l = 0, u = 0, d = 0;
+			for (let e of i) {
+				let t = e.firstElementChild, n = t.nextElementSibling, r = t.getBoundingClientRect(), i = getComputedStyle(e), s = Number.parseFloat(a === "vertical" ? i.marginInlineStart : i.marginBlockStart);
+				l += r.height, u += r.width, d += Number.isNaN(s) ? 0 : s, n !== null && o.push(n);
 			}
-			let u = `${a === "vertical" ? Math.max(0, o.width - c - l) : Math.max(0, o.height - s - l)}px`;
-			for (let e of r) a === "vertical" ? (e.style.removeProperty("--accordion-panel-height"), e.style.removeProperty("--rails-panel-height"), e.style.setProperty("--accordion-panel-width", u), e.style.setProperty("--rails-panel-width", u)) : (e.style.removeProperty("--accordion-panel-width"), e.style.removeProperty("--rails-panel-width"), e.style.setProperty("--accordion-panel-height", u), e.style.setProperty("--rails-panel-height", u)), i?.observe(e);
-		}, r = new MutationObserver(n), i = typeof ResizeObserver > "u" ? void 0 : new ResizeObserver(n);
-		return n(), r.observe(e, {
+			let f = `${a === "vertical" ? Math.max(0, c.width - u - d) : Math.max(0, c.height - l - d)}px`;
+			for (let e of o) {
+				let r = n !== f && e.hasAttribute("data-open") && (n === void 0 || !e.getAnimations?.().some((e) => e.transitionProperty === t));
+				if (a === "vertical" ? (e.style.removeProperty("--accordion-panel-height"), e.style.removeProperty("--rails-panel-height"), e.style.setProperty("--accordion-panel-width", f), e.style.setProperty("--rails-panel-width", f)) : (e.style.removeProperty("--accordion-panel-width"), e.style.removeProperty("--rails-panel-width"), e.style.setProperty("--accordion-panel-height", f), e.style.setProperty("--rails-panel-height", f)), r) {
+					let { transitionProperty: t } = e.style;
+					e.style.transitionProperty = "none", e.getBoundingClientRect(), e.style.transitionProperty = t;
+				}
+				s?.observe(e);
+			}
+			n = f;
+		}, o = new MutationObserver(i), s = typeof ResizeObserver > "u" ? void 0 : new ResizeObserver(i);
+		return i(), o.observe(e, {
 			attributeFilter: [
 				"class",
 				"data-closed",
@@ -40240,8 +40248,8 @@ function F2({ children: e, className: t, hiddenUntilFound: n, keepMounted: r, on
 			attributes: !0,
 			childList: !0,
 			subtree: !0
-		}), i?.observe(e), i?.observe(t()), window.addEventListener("resize", n), e.addEventListener("transitioncancel", n), e.addEventListener("transitionend", n), e.addEventListener("transitionrun", n), () => {
-			r.disconnect(), i?.disconnect(), window.removeEventListener("resize", n), e.removeEventListener("transitioncancel", n), e.removeEventListener("transitionend", n), e.removeEventListener("transitionrun", n);
+		}), s?.observe(e), s?.observe(r()), window.addEventListener("resize", i), e.addEventListener("transitioncancel", i), e.addEventListener("transitionend", i), e.addEventListener("transitionrun", i), () => {
+			o.disconnect(), s?.disconnect(), window.removeEventListener("resize", i), e.removeEventListener("transitioncancel", i), e.removeEventListener("transitionend", i), e.removeEventListener("transitionrun", i);
 		};
 	}, [a]), /* @__PURE__ */ (0, J.jsx)(C2.Provider, {
 		value: a,
@@ -40942,13 +40950,13 @@ function b4(e) {
 }
 // src/components/Tiles/components/TilesRoot.tsx
 function x4({ border: e = 1, children: t, frozen: r, layout: i, render: a, theme: o = "inherit", ...s }) {
-	let c = f(g4), u = b(null), p = _4(u, o), m = v(() => n.toArray(t).map((e) => {
+	let c = f(g4), u = b(null), p = b(null), m = _4(u, o), h = v(() => n.toArray(t).map((e) => {
 		if (!l(e) || e.type !== b4 && e.type !== y4) throw Error("Tiles.Root direct children must be Tiles.Tile or Tiles.ScrollableTile elements.");
 		return e.props.area;
-	}), [t]), h = v(() => {
+	}), [t]), g = v(() => {
 		if (!Object.prototype.hasOwnProperty.call(i, "base")) throw Error("Tiles layout must include a base matrix.");
 		let e = /* @__PURE__ */ new Set();
-		for (let t of m) {
+		for (let t of h) {
 			if (e.has(t)) throw Error(`Tiles direct Tile area "${t}" must be unique.`);
 			e.add(t);
 		}
@@ -40986,25 +40994,27 @@ function x4({ border: e = 1, children: t, frozen: r, layout: i, render: a, theme
 			t.set(n, o);
 		}
 		return t;
-	}, [m, i]), [g, y] = x(() => ({
-		geometries: h.get("base"),
+	}, [h, i]), [y, S] = x(() => ({
+		geometries: g.get("base"),
 		layoutKey: "base",
 		movingProperties: /* @__PURE__ */ new Map(),
 		targetVersions: /* @__PURE__ */ new Map(),
 		transitionsSuppressed: !0
-	})), [S, C] = x("var(--border)"), w = b(h), T = b(r), E = b(!1), D = b(null), O = b(r), k = b(i);
-	w.current = h, T.current = r, _(() => {
+	})), [C, w] = x(!1), [T, E] = x("var(--border)"), D = b(g), O = b(r), k = b(null), A = b(r), j = b(i);
+	D.current = g, O.current = r, _(() => {
 		let e = u.current;
-		C(getComputedStyle(e).getPropertyValue("--border").trim());
-	}, [p]);
-	let A = d((e) => {
-		let t = u.current, n = w.current, r = Number.parseFloat(getComputedStyle(document.documentElement).fontSize), i = Number.isFinite(r) ? r : 16, a = "base";
-		for (let [t, r] of d4) n.has(t) && e.width >= r * i && (a = t);
-		let o = n.get(a), s = getComputedStyle(t).getPropertyValue("--tiles-layout-duration").trim(), c = window.matchMedia("(prefers-reduced-motion: reduce)").matches || /^0(?:\.0+)?(?:ms|s)$/.test(s), l = E.current && !c;
-		y((e) => {
-			if (e.layoutKey === a && e.geometries === o) return e;
+		E(getComputedStyle(e).getPropertyValue("--border").trim());
+	}, [m]);
+	let M = d((e) => {
+		let t = k.current === null;
+		if (k.current = e, !t && O.current === !0) return;
+		let n = u.current, r = D.current, i = Number.parseFloat(getComputedStyle(document.documentElement).fontSize), a = Number.isFinite(i) ? i : 16, o = "base";
+		for (let [t, n] of d4) r.has(t) && e >= n * a && (o = t);
+		let s = r.get(o), c = getComputedStyle(n).getPropertyValue("--tiles-layout-duration").trim(), l = !t && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches && !/^0(?:\.0+)?(?:ms|s)$/.test(c);
+		S((e) => {
+			if (e.layoutKey === o && e.geometries === s) return e;
 			let t = new Map(e.movingProperties), n = new Map(e.targetVersions);
-			for (let [r, i] of o) {
+			for (let [r, i] of s) {
 				let a = e.geometries.get(r);
 				if (a === void 0) continue;
 				let o = f4.filter((e) => a[e] !== i[e]);
@@ -41015,38 +41025,37 @@ function x4({ border: e = 1, children: t, frozen: r, layout: i, render: a, theme
 				}
 			}
 			return l || t.clear(), {
-				geometries: o,
-				layoutKey: a,
+				geometries: s,
+				layoutKey: o,
 				movingProperties: t,
 				targetVersions: n,
 				transitionsSuppressed: !l
 			};
-		}), E.current = !0;
+		});
 	}, []);
 	_(() => {
-		let e = k.current !== i, t = O.current === !0 && r !== !0;
-		O.current = r, k.current = i, D.current !== null && (t || e && r !== !0) && A(D.current);
+		let e = j.current !== i, t = A.current === !0 && r !== !0;
+		A.current = r, j.current = i, k.current !== null && (t || e && r !== !0) && M(k.current);
 	}), _(() => {
-		let e = u.current, t = new ResizeObserver((e) => {
-			let t = e[0].contentBoxSize[0], n = {
-				height: t.blockSize,
-				width: t.inlineSize
-			};
-			D.current = n, T.current === !0 && E.current || A(n);
+		let e = u.current, t = p.current, n = t && Number(getComputedStyle(t).width.replace(/px$/, "")), r = getComputedStyle(e), i = (Number.parseFloat(r.paddingLeft) || 0) + (Number.parseFloat(r.paddingRight) || 0), a = (Number.parseFloat(r.borderLeftWidth) || 0) + (Number.parseFloat(r.borderRightWidth) || 0), o = r.width.endsWith("px") ? Number.parseFloat(r.width) - a : e.clientWidth, s = n || o - i;
+		s > 0 && M(s), w(!0);
+		let c = new ResizeObserver((e) => {
+			let t = e[0].contentBoxSize[0];
+			M(t.inlineSize);
 		});
-		return t.observe(e), () => t.disconnect();
-	}, [A]), _(() => {
-		if (!g.transitionsSuppressed) return;
+		return c.observe(e), () => c.disconnect();
+	}, [M]), _(() => {
+		if (!y.transitionsSuppressed) return;
 		let e = u.current, t = requestAnimationFrame(() => {
-			e.getBoundingClientRect(), y((e) => ({
+			e.getBoundingClientRect(), S((e) => ({
 				...e,
 				transitionsSuppressed: !1
 			}));
 		});
 		return () => cancelAnimationFrame(t);
-	}, [g.geometries, g.transitionsSuppressed]);
-	let j = d((e, t) => {
-		y((n) => {
+	}, [y.geometries, y.transitionsSuppressed]);
+	let N = d((e, t) => {
+		S((n) => {
 			let r = n.movingProperties.get(e);
 			if (r === void 0 || !r.has(t)) return n;
 			let i = new Set(r), a = new Map(n.movingProperties);
@@ -41055,26 +41064,30 @@ function x4({ border: e = 1, children: t, frozen: r, layout: i, render: a, theme
 				movingProperties: a
 			};
 		});
-	}, []), M = v(() => ({
-		baseGeometries: h.get("base"),
-		completeGeometryTransition: j,
-		layoutState: g,
+	}, []), P = v(() => ({
+		baseGeometries: g.get("base"),
+		completeGeometryTransition: N,
+		layoutState: y,
 		separatorBlockEndClassName: m4[e],
-		separatorColor: S,
+		separatorColor: T,
 		separatorInlineEndClassName: h4[e]
 	}), [
 		e,
-		h,
-		j,
 		g,
-		S
-	]), N = iv({
+		N,
+		y,
+		T
+	]), F = iv({
 		defaultTagName: "div",
-		props: Y({ className: "isolate min-h-0 min-w-0 bg-background text-foreground" }, s, { className: p }, {
-			children: t,
+		props: Y({ className: "isolate min-h-0 min-w-0 bg-background text-foreground" }, s, { className: m }, {
+			children: C ? t : /* @__PURE__ */ (0, J.jsx)("div", {
+				"aria-hidden": !0,
+				className: "h-0 w-full shrink-0",
+				ref: p
+			}),
 			className: Y({ className: "tiles-layout-defaults border-border" }, { className: c === null ? p4[e] : "border-0" }).className,
-			"data-animating": g.movingProperties.size > 0 ? "" : void 0,
-			"data-layout": g.layoutKey,
+			"data-animating": y.movingProperties.size > 0 ? "" : void 0,
+			"data-layout": y.layoutKey,
 			style: {
 				boxSizing: "border-box",
 				contain: "layout",
@@ -41089,8 +41102,8 @@ function x4({ border: e = 1, children: t, frozen: r, layout: i, render: a, theme
 		state: {}
 	});
 	return /* @__PURE__ */ (0, J.jsx)(g4.Provider, {
-		value: M,
-		children: N
+		value: P,
+		children: F
 	});
 }
 // src/components/Tiles/Tiles.tsx

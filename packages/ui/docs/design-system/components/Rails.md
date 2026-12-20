@@ -1,6 +1,6 @@
 ---
-revision: 11
-date: 2026-08-20
+revision: 13
+date: 2026-12-19
 ---
 
 # Rails
@@ -660,6 +660,143 @@ export function ConstrainedHorizontalRails() {
 }
 ```
 
+### EX-011 - Rubrique déjà déployée dans Tiles
+
+Context: Deux tuiles présentent la rubrique « Détails » dès l’entrée.
+La première contient des Rails verticaux contrôlés par `value`, la seconde
+des Rails horizontaux initialisés par `defaultValue`.
+
+Expected behavior: Ouvrir l’exemple en dessous puis au-dessus du seuil de
+`36rem` de largeur intérieure de [Tiles.Root](./Tiles.md). L’enregistrement
+image par image montre dès la première image visible les deux tuiles empilées
+en dessous du seuil et côte à côte dès que le seuil est atteint. Dans cette
+même image, les deux panneaux « Détails » occupent déjà tout l’espace restant
+dans leur tuile, en largeur pour les Rails verticaux et en hauteur pour les
+Rails horizontaux. Le fond contrasté de chaque panneau matérialise sa taille.
+Aucune image ne montre une disposition provisoire ni un panneau actif fermé ou
+partiellement déployé. Franchir ensuite le seuil anime la disposition des tuiles.
+Activer « Aperçu » dans chaque tuile anime la fermeture et l’ouverture des
+panneaux sur l’axe correspondant, selon les règles de mouvement habituelles.
+
+Covers: UC-020
+
+```tsx
+import type { TilesLayout } from '@powercoach/ui'
+import { Rails, Tiles } from '@powercoach/ui'
+import * as React from 'react'
+
+const layout = {
+  base: [['vertical'], ['horizontal']],
+  xl: [['vertical', 'horizontal']]
+} satisfies TilesLayout<'vertical' | 'horizontal'>
+
+const sections = ['Aperçu', 'Détails'].map((section) => (
+  <Rails.Item key={section} value={section}>
+    <Rails.Header>
+      <Rails.Rail>{section}</Rails.Rail>
+    </Rails.Header>
+    <Rails.Panel className="bg-foreground text-background">
+      <div className="p-2">{section}</div>
+    </Rails.Panel>
+  </Rails.Item>
+))
+
+export function RailsInTiles() {
+  const [value, setValue] = React.useState<string[]>(['Détails'])
+
+  return (
+    <Tiles.Root layout={layout} className="h-[28rem] w-full">
+      <Tiles.Tile area="vertical">
+        <Rails.Root value={value} onValueChange={setValue}>
+          <Rails.List>{sections}</Rails.List>
+        </Rails.Root>
+      </Tiles.Tile>
+      <Tiles.Tile area="horizontal">
+        <Rails.Root orientation="horizontal" defaultValue={['Détails']}>
+          <Rails.List>{sections}</Rails.List>
+        </Rails.Root>
+      </Tiles.Tile>
+    </Tiles.Root>
+  )
+}
+```
+
+### EX-012 - Redimensionner la tuile en gardant Reviews ouvert
+
+Context: Une tuile contient les cinq rubriques Programs, Reviews, Messages,
+Stats et Notes. Reviews est actif. Le curseur règle la largeur de
+[Tiles.Root](./Tiles.md). Dans cet exemple, les rails sont horizontaux sous
+`36rem` et verticaux à partir de `36rem`.
+
+Expected behavior: Franchir le seuil dans les deux sens, puis faire varier la
+largeur en continu de `42rem` à `54rem` et revenir à `42rem`. Observer chaque
+image, y compris pendant le déplacement des tuiles. Le fond contrasté du
+panneau Reviews remplit toujours l’espace entre les rails Reviews et Messages.
+Programs et Notes restent respectivement en haut et en bas de leur tuile en
+orientation horizontale, à gauche et à droite en orientation verticale.
+Aucun rail ne dépasse de la tuile, aucun titre n’est rogné et les cinq rails
+ne se regroupent jamais.
+
+Covers: UC-021, UC-022
+
+```tsx
+import type { TilesLayout } from '@powercoach/ui'
+import { Rails, Tiles } from '@powercoach/ui'
+import * as React from 'react'
+
+const layout = {
+  base: [['repere'], ['rubriques'], ['rubriques'], ['rubriques']],
+  xl: [['repere', 'rubriques', 'rubriques', 'rubriques']]
+} satisfies TilesLayout<'repere' | 'rubriques'>
+
+const sections = ['Programs', 'Reviews', 'Messages', 'Stats', 'Notes']
+
+export function ResizableRails() {
+  const [width, setWidth] = React.useState(30)
+  const [value, setValue] = React.useState<string[]>(['Reviews'])
+
+  return (
+    <div>
+      <label>
+        Largeur de Tiles
+        <input
+          type="range"
+          min={24}
+          max={54}
+          step={0.125}
+          value={width}
+          onChange={(event) => setWidth(event.currentTarget.valueAsNumber)}
+        />
+      </label>
+      <output>{width} rem</output>
+      <Tiles.Root layout={layout} border={0} style={{ width: `${width}rem`, height: '32rem' }}>
+        <Tiles.Tile area="repere" stripesProps />
+        <Tiles.Tile area="rubriques">
+          <Rails.Root
+            orientation={width < 36 ? 'horizontal' : 'vertical'}
+            value={value}
+            onValueChange={setValue}
+          >
+            <Rails.List>
+              {sections.map((section) => (
+                <Rails.Item key={section} value={section}>
+                  <Rails.Header>
+                    <Rails.Rail>{section}</Rails.Rail>
+                  </Rails.Header>
+                  <Rails.Panel className="bg-foreground text-background">
+                    <div className="p-2">{section}</div>
+                  </Rails.Panel>
+                </Rails.Item>
+              ))}
+            </Rails.List>
+          </Rails.Root>
+        </Tiles.Tile>
+      </Tiles.Root>
+    </div>
+  )
+}
+```
+
 ## Root
 
 ### Props
@@ -922,11 +1059,18 @@ not make Button a navigation component.
 
 ## Behavior
 
-Root fills the available width and height of its container by default. The
-public examples wrap Root in a `w-100 h-100` container to make the default
-geometry inspectable. Horizontal remaining-height geometry requires Root and
-List to have a definite used block size; an automatic block size does not
-provide a remaining-height target.
+Par défaut, Root remplit la largeur et la hauteur disponibles dans son
+conteneur. Les exemples utilisent notamment un conteneur `w-100 h-100` ou
+une tuile de dimensions définies. En orientation horizontale, le calcul de
+la hauteur restante exige que Root et List aient une hauteur définie.
+Une hauteur automatique ne fournit pas cette mesure.
+
+Lorsqu’une rubrique déjà déployée reste active, son panneau occupe à chaque
+image la place restante dans List. En orientation verticale, on déduit de la
+largeur courante les largeurs des en-têtes et les marges signées des éléments.
+En orientation horizontale, le même calcul porte sur les hauteurs et les
+marges de début de bloc. Tant que la zone offre suffisamment de place, les
+rails restent dans ses limites, sans décalage, regroupement ni titre rogné.
 
 List is the direct Root child that contains participating Item children in DOM
 and visual order and exposes `data-rails-list`. CSS reordering is outside the
@@ -1077,7 +1221,26 @@ start axis and vertical center axis as the real title.
 
 ## Motion
 
-Rails uses CSS transitions.
+Rails utilise des transitions CSS.
+
+Quand `value` ou `defaultValue` désigne une rubrique active dès l’entrée,
+son panneau apparaît directement à sa taille ouverte dès la première image
+visible de la composition. Il occupe la largeur restante en orientation
+verticale ou la hauteur restante en orientation horizontale, après déduction
+des dimensions des en-têtes et des marges signées des éléments. Si cette
+taille est positive, aucune image ne présente le panneau fermé ou partiellement
+déployé. Le calcul conserve une hauteur nulle si aucun espace ne reste.
+
+Cette présentation initiale ne déclenche pas de transition d’ouverture.
+Les changements de rubrique conservent leurs transitions CSS, y compris la
+première activation après un état entièrement fermé.
+
+Lors d’un redimensionnement continu ou d’une transition de disposition de
+[Tiles](./Tiles.md), le panneau déjà déployé suit sans retard les dimensions
+réelles de sa zone à chaque image. Si `orientation` change, la première image
+dans la nouvelle orientation utilise déjà la place restante sur le nouvel axe.
+Le panneau reste ouvert sans rejouer sa transition d’ouverture. Tiles conserve
+sa propre transition CSS de disposition.
 
 Vertical Panel motion uses width on the inline axis. The open Panel width is
 `--rails-panel-width`, and `--accordion-panel-width` is preserved with the same
@@ -1264,3 +1427,36 @@ changes
 When Rails updates the Panel
 Then the Panel reaches its requested width or height immediately without a CSS
 transition, and a default closing Panel may unmount after reaching size `0`
+
+### UC-020 - Présenter le panneau actif dès la première image de Tiles et Rails
+
+Given des Rails verticaux ou horizontaux dans une tuile avec de l’espace
+disponible et une rubrique active dès l’entrée par `value` ou `defaultValue`
+When on observe le premier affichage image par image à largeur étroite ou
+large, puis on change de disposition ou de rubrique
+Then la première image visible montre ensemble la matrice applicable et le
+panneau à sa largeur ou hauteur ouverte, sans passage par une disposition
+provisoire ni par un panneau fermé ou partiellement déployé. Ensuite, Tiles
+anime les changements de disposition et Rails anime les changements de
+rubrique. Ces transitions CSS respectent la réduction des animations.
+
+### UC-021 - Garder le panneau déployé au changement d’orientation
+
+Given les cinq rails de l’exemple EX-012 dans une tuile offrant suffisamment
+de place, avec Reviews déjà déployé
+When la largeur franchit le seuil des rails horizontaux vers les rails
+verticaux puis en sens inverse
+Then à chaque image, y compris dès le changement d’axe et pendant la
+transition de la tuile, Reviews remplit l’espace restant entre son rail et
+Messages. Programs et Notes restent aux bords haut et bas en orientation
+horizontale, gauche et droit en orientation verticale, sans décalage,
+dépassement, titre rogné ni regroupement des cinq rails.
+
+### UC-022 - Suivre la largeur de la tuile loin du seuil
+
+Given les cinq rails verticaux de l’exemple EX-012 avec Reviews déjà déployé
+et suffisamment de place dans la tuile
+When la largeur augmente puis diminue en continu sans changer d’orientation
+Then à chaque image, le panneau Reviews occupe toute la largeur restante
+entre son rail et Messages. Programs reste au bord gauche et Notes au bord
+droit, sans décalage, dépassement, titre rogné ni regroupement des cinq rails.

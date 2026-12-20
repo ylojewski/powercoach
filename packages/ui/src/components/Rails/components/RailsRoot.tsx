@@ -60,6 +60,8 @@ export function RailsRoot<TValue = unknown>({
 
   useLayoutEffect(() => {
     const root = rootRef.current as HTMLDivElement
+    const axis = orientation === 'vertical' ? 'width' : 'height'
+    let previousPanelSize: string | undefined
     const getList = () => root.querySelector<HTMLElement>('[data-rails-list]') as HTMLElement
     const syncPanelSizes = () => {
       const list = getList()
@@ -95,6 +97,18 @@ export function RailsRoot<TValue = unknown>({
       const panelSize = `${panelSizeValue}px`
 
       for (const panel of panels) {
+        // A new axis starts at its full size. On resize, preserve any opening already in flight.
+        const applyImmediately =
+          previousPanelSize !== panelSize &&
+          panel.hasAttribute('data-open') &&
+          (previousPanelSize === undefined ||
+            !panel
+              .getAnimations?.()
+              .some(
+                (animation: Animation & Partial<CSSTransition>) =>
+                  animation.transitionProperty === axis
+              ))
+
         if (orientation === 'vertical') {
           panel.style.removeProperty('--accordion-panel-height')
           panel.style.removeProperty('--rails-panel-height')
@@ -107,8 +121,16 @@ export function RailsRoot<TValue = unknown>({
           panel.style.setProperty('--rails-panel-height', panelSize)
         }
 
+        if (applyImmediately) {
+          const { transitionProperty } = panel.style
+          panel.style.transitionProperty = 'none'
+          panel.getBoundingClientRect()
+          panel.style.transitionProperty = transitionProperty
+        }
+
         resizeObserver?.observe(panel)
       }
+      previousPanelSize = panelSize
     }
     const mutationObserver = new MutationObserver(syncPanelSizes)
     const resizeObserver =
