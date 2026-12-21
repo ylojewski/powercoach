@@ -152,7 +152,7 @@ Register the proposal and ask the PM for a decision on its exact content. Preser
 
 On `deliver`, rely on the supplier's qualified tickets, `Review Go`, `QA Go` and public evidence. Resume the saved step as soon as its dependencies are delivered, preserving batch identities and open findings. Skip separate advice or tests for acceptance. If normal UI work later reveals a mismatch, send the evidence to root Delivery for `rework` on the same request.
 
-As provider, wrap the approved request and acceptance in the bounded `PM Intent` with active assets. Keep UI tickets separate. Follow normal UI authoring and approval, including the PM's explicit animation engine choice when applicable. After QA Go, complete the [supplier build and changeset](../../shared/dependencies.md#after-each-supplier-qa-go). Return all qualified tickets, their `Review Go` and `QA Go` references, public evidence and the approved note path for `deliver`.
+As provider, wrap the approved request and acceptance in the bounded `PM Intent` with active assets. Keep UI tickets separate. Follow normal UI authoring and approval, including the PM's explicit animation engine choice when applicable. After QA Go, complete the [supplier build and changeset](../../shared/delivery.md#after-final-qa-go). Return all qualified tickets, their `Review Go` and `QA Go` references, public evidence and the approved note path for `deliver`.
 
 ### Test Envelopes
 
@@ -413,8 +413,7 @@ starting `ui-qa` instead of sending an incomplete QA envelope.
 | recoverable `Blocked`                                                                                           | internal recovery                                             | same role result                                            |
 | unrecoverable `Blocked`                                                                                         | stop                                                          | Delivery `Blocked`                                          |
 
-Return Delivery `Awaiting PM` for `Product Questions`, `Spec Questions`, a pending
-dependency decision or an unclear PM Intent boundary. On the next user turn, resume the same state instead
+After `QA Go` for every active ticket, complete the [post-QA steps](../../shared/delivery.md#after-final-qa-go) for the UI root or DEP. Return Delivery `Awaiting PM` for `Product Questions`, `Spec Questions`, pending version levels, a pending dependency decision or an unclear PM Intent boundary. On the next user turn, resume the same state instead
 of restarting delivery.
 
 ## Review Correction
@@ -463,7 +462,7 @@ For `QA Ko`:
 5. Send the complete previous `QA Ko`, complete new `Implementation Ready`, and
    complete final `Review Go`, plus the active ticket, to the same
    `ui-qa`.
-6. Repeat on `QA Ko`; end on `QA Go`.
+6. Repeat on `QA Ko`. On `QA Go`, return to the delivery transitions.
 
 For `Spec Questions`, return Delivery `Awaiting PM` and preserve every `SQ-*`.
 

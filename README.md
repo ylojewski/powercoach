@@ -52,9 +52,9 @@ Turbo caches the results of tasks to speed up subsequent runs. The cache directo
 
 ## Versioning with Changesets
 
-Run these commands from the workspace root. During agent deliveries, each [completed dependency](.agents/skills/shared/dependencies.md#after-each-supplier-qa-go) already has one pending note covering the packages approved by Yann. Reuse that note.
+Run these commands from the workspace root. [Agent deliveries](.agents/skills/shared/delivery.md#after-final-qa-go) create one pending changeset for the root feature and one for each dependency, with Yann’s approval per package. Reuse those notes. An indirect version bump has no description of the feature.
 
-1. Run `pnpm changeset` in a feature branch. Select the affected apps or packages, choose a version bump, and describe the change. Commit the generated Markdown note in `.changeset/` with the PR.
+1. For changes without a note, run `pnpm changeset` in a feature branch. Select the affected apps or packages, choose a version bump, and describe the change. Commit the generated Markdown note in `.changeset/` with the PR.
 2. Run `pnpm changeset status` to preview the pending versions.
 3. When preparing a release, run `pnpm changeset version`. Review and commit the updated package manifests, each affected package’s `CHANGELOG.md`, and the removal of the consumed notes.
 

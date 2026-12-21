@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { checkIntent, replay } from './dependencies.ts'
+import { checkIntent, replay, replayRun } from './dependencies.ts'
 
 const request = {
   acceptance: 'A caller can distinguish a missing value from zero.',
@@ -224,7 +224,7 @@ test('amendments invalidate older tickets and cannot replay an earlier approval'
   assert.equal(replay([...updated, { ...deliver, tickets: update.tickets }])[0]?.state, 'resumed')
   const second = 'apps/api/docs/specifications/v1/other.md#SR-001'
   const linked = [...working, { ...spec, tickets: [...tickets, second] }]
-  assert.throws(() => replay([...linked, update]), /Missing active supplier spec/)
+  assert.throws(() => replay([...linked, update]), /Missing active spec/)
   assert.doesNotThrow(() =>
     replay([...linked, { ...update, tickets: [...update.tickets, second] }])
   )
@@ -366,6 +366,88 @@ test('a correction rebuilds and keeps unchanged version decisions for the same d
   assert.deepEqual(replay(reopened, { ...rebuilt, versions: changed })[0]?.versions, changed)
 })
 
+const manager = {
+  area: 'manager',
+  build: 'manager build 1',
+  changeset: '.changeset/navigate-with-rails.md',
+  event: 'approve-versions',
+  id: 'root',
+  qa: 'QA Go',
+  review: 'Review Go',
+  tickets: ['apps/manager/docs/specs/Home.md#SR-002'],
+  versions: { '@powercoach/manager': { pm: 'reply-4/manager: minor', type: 'minor' } }
+}
+const complete = { changeset: manager.changeset, event: 'complete', id: 'root' }
+
+test('each root area can approve one note for its own packages without any dependency', () => {
+  for (const [area, path, names] of [
+    ['manager', 'apps/manager/docs/specs/Home.md', ['manager']],
+    ['ui', 'packages/ui/docs/design-system/components/Rails.md', ['ui']],
+    ['api', 'apps/api/docs/specifications/v1/example.md', ['api', 'data-react']],
+    ['db', 'packages/db/docs/specifications/example.md', ['db', 'data-typebox']]
+  ] as const) {
+    const versions = Object.fromEntries(
+      names.map((name) => [
+        '@powercoach/' + name,
+        { pm: 'reply-1/' + name + ': patch', type: 'patch' }
+      ])
+    )
+    const approval = { ...manager, area, tickets: [path + '#SR-001'], versions }
+    const pending = replayRun([], approval)
+    assert.deepEqual(pending.dependencies, [])
+    assert.equal(pending.root?.state, 'versions-approved')
+    assert.deepEqual(pending.root?.versions, versions)
+    assert.equal(replayRun([approval], complete).root?.state, 'completed')
+  }
+})
+
+test('a root waits for its suppliers and needs separate evidence, choices and a note', () => {
+  const pending = [...working, spec, versionsApproved]
+  assert.throws(() => replayRun(pending, manager), /Awaiting dependency/)
+  const supplied = [...pending, handoff]
+  for (const invalid of [
+    {
+      area: 'api',
+      tickets,
+      versions: { '@powercoach/api': { pm: 'reply-4: minor', type: 'minor' } }
+    },
+    { tickets },
+    { tickets: [] },
+    { review: 'Review Ko' },
+    { qa: 'QA Ko' },
+    { build: versionsApproved.build },
+    { changeset: handoff.changeset },
+    { versions: {} },
+    { versions: versionsApproved.versions },
+    { versions: { '@powercoach/manager': apiVersion } }
+  ]) {
+    assert.throws(() => replayRun(supplied, { ...manager, ...invalid }))
+  }
+  assert.throws(() => replayRun(supplied, complete))
+  const approved = [...supplied, manager]
+  assert.throws(() => replayRun(approved, { ...complete, changeset: handoff.changeset }))
+  const state = replayRun(approved, complete)
+  assert.equal(state.dependencies[0]?.changeset, handoff.changeset)
+  assert.equal(state.root?.changeset, manager.changeset)
+  assert.throws(() => replayRun([...approved, complete], complete))
+})
+
+test('correcting a root reuses its note and requires a fresh build after supplier rework', () => {
+  const before = [...working, spec, versionsApproved, handoff, manager, complete]
+  const revised = { ...manager, build: 'manager build 2' }
+  assert.throws(() => replayRun(before, manager))
+  assert.throws(() => replayRun(before, { ...revised, changeset: '.changeset/new.md' }))
+  const promoted = {
+    '@powercoach/manager': { ...manager.versions['@powercoach/manager'], type: 'major' }
+  }
+  assert.throws(() => replayRun(before, { ...revised, versions: promoted }), /Separate PM/)
+  const reopened = [...before, rework, { ...versionsApproved, build: 'api rebuild' }, handoff]
+  assert.throws(() => replayRun(reopened, complete))
+  const updated = replayRun([...reopened, revised], complete)
+  assert.equal(updated.root?.state, 'completed')
+  assert.deepEqual(updated.root?.versions, manager.versions)
+})
+
 test('CLI validates before persisting, replays a run and recovers after a failed command', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'delivery-'))
   t.after(() => rmSync(cwd, { force: true, recursive: true }))
@@ -405,4 +487,16 @@ test('CLI validates before persisting, replays a run and recovers after a failed
     JSON.parse(run(['status', 'example']).stdout),
     replay([...working, spec, versionsApproved, handoff])
   )
+  const rootNote = join(cwd, manager.changeset)
+  writeFileSync(rootNote, 'Unrelated note')
+  assert.notEqual(run(['record', 'example'], manager).status, 0)
+  rmSync(rootNote)
+  assert.equal(run(['record', 'example'], manager).status, 0)
+  assert.notEqual(run(['record', 'example'], complete).status, 0)
+  writeFileSync(rootNote, '---\n"@powercoach/manager": patch\n---\n\nNavigation.\n')
+  assert.notEqual(run(['record', 'example'], complete).status, 0)
+  writeFileSync(rootNote, '---\n"@powercoach/manager": minor\n---\n\nNavigation.\n')
+  assert.equal(run(['record', 'example'], complete).status, 0)
+  rmSync(rootNote)
+  assert.equal(JSON.parse(run(['status', 'example']).stdout).root.state, 'completed')
 })

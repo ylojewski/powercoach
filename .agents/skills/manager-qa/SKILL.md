@@ -13,7 +13,7 @@ Always read:
 2. [../shared/powercoach-manager-contract.md](../shared/powercoach-manager-contract.md)
 3. [references/qa-policy.md](references/qa-policy.md)
 
-Use only the Brave tab and CDP session prepared by `$manager-inspect`. Use `$ui-inspect-animation` on that target for motion evidence. If required inspection is unavailable, return `Blocked` without a fallback.
+Run [`$manager-inspect`](../manager-inspect/SKILL.md) in this QA worker. Its first step is to connect through [brave-connect session](../brave-connect/SKILL.md#session) before creating a fresh Manager tab. No tab or connection from the startup agent is required. Inspect only the resulting target. Use `$ui-inspect-animation` on that target for motion evidence. If required inspection is unavailable, return `Blocked` without a fallback.
 
 Use `$manager-stack` when a QA observation depends on a public UI contract.
 

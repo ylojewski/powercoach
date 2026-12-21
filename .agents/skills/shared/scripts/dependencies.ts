@@ -19,6 +19,21 @@ const packages: Record<Area, string[]> = {
   ui: ['@powercoach/ui']
 }
 type Versions = Record<string, { type: string; pm: string }>
+interface Journal {
+  decisions: Set<string>
+  builds: Set<string>
+  paths: Set<string>
+}
+interface ChangesetApproval {
+  build: string
+  changeset: string
+  versions: Versions
+}
+interface RootDelivery extends ChangesetApproval {
+  area: Area
+  tickets: string[]
+  state: 'working' | 'versions-approved' | 'completed'
+}
 
 function object(value: unknown): asserts value is Fields {
   assert(value && typeof value === 'object' && !Array.isArray(value), 'Expected a JSON object')
@@ -75,7 +90,7 @@ type State =
   | 'versions-approved'
   | 'resumed'
   | 'withdrawn'
-interface Need {
+interface Need extends Partial<ChangesetApproval> {
   id: string
   parent: string | null
   checkpoint: string
@@ -89,9 +104,6 @@ interface Need {
   blocked?: string
   evidence?: string
   consumerEvidence?: string
-  build?: string
-  changeset?: string
-  versions?: Versions
 }
 
 function open(need: Need) {
@@ -144,58 +156,73 @@ function waiting(ledger: Map<string, Need>, parent: string) {
     .map((need) => need.id)
 }
 
-function checkTickets(need: Need, tickets: unknown): asserts tickets is string[] {
+function checkTickets(
+  scope: Area,
+  tickets: unknown,
+  current: string[] = []
+): asserts tickets is string[] {
   assert(Array.isArray(tickets) && tickets.length, 'Missing approved tickets')
   const revisions = new Map<string, number>()
   for (const ticket of tickets) {
     const [path, number] = text(ticket, 'ticket').split('#SR-')
     assert(
       path &&
-        path.startsWith(specRoots[need.request.provider]) &&
+        path.startsWith(specRoots[scope]) &&
         /^(?:[\w-]+\/)+[\w-]+\.md#SR-(?!000)\d{3}$/.test(ticket),
-      'Invalid supplier ticket'
+      'Invalid delivery ticket'
     )
-    assert(!revisions.has(path), 'Duplicate supplier spec')
+    assert(!revisions.has(path), 'Duplicate spec')
     revisions.set(path, Number(number))
   }
-  const current = need.tickets ?? []
   for (const ticket of current) {
     const [path = '', number] = ticket.split('#SR-')
     const next = revisions.get(path)
-    assert(next, 'Missing active supplier spec')
+    assert(next, 'Missing active spec')
     assert(next >= Number(number), 'Superseded spec revision')
   }
-  assert(
-    tickets.some((ticket) => !current.includes(ticket)),
-    'Unchanged spec revision'
-  )
 }
 
-function approvedVersions(need: Need, value: unknown, decisions: Set<string>) {
+function approveVersions(
+  scope: Area,
+  entry: Fields,
+  previous: Partial<ChangesetApproval> | undefined,
+  { decisions, builds, paths }: Journal
+): ChangesetApproval {
+  const build = text(entry.build, 'post-QA build evidence').trim()
+  assert(!builds.has(build), 'Rebuild after each QA Go')
+  builds.add(build)
+  const changeset = text(entry.changeset, 'changeset')
+  assert(/^\.changeset\/[a-z0-9][a-z0-9-]*\.md$/.test(changeset), 'Invalid changeset path')
+  if (previous?.changeset)
+    assert.equal(changeset, previous.changeset, 'Reuse the delivery changeset')
+  else assert(!paths.has(changeset), 'Changeset already assigned')
+  paths.add(changeset)
+
+  const value = entry.versions
   object(value)
-  for (const name of Object.keys(need.versions ?? {})) {
+  for (const name of Object.keys(previous?.versions ?? {})) {
     assert(Object.hasOwn(value, name), 'Missing decision for previously approved package')
   }
   const versions: Versions = {}
   for (const [name, choice] of Object.entries(value)) {
-    assert(packages[need.request.provider].includes(name), 'Package outside supplier scope')
+    assert(packages[scope].includes(name), 'Package outside delivery scope')
     object(choice)
     exact(choice, 'type', 'pm')
-    const previous = need.versions?.[name]
-    if (previous && choice.type === null) {
+    const prior = previous?.versions?.[name]
+    if (prior && choice.type === null) {
       decision(choice.pm, decisions)
       continue
     }
     const type = text(choice.type, 'version level')
     assert(['patch', 'minor', 'major'].includes(type), 'Invalid version level')
     const pm =
-      previous && previous.type === type && previous.pm === choice.pm
-        ? previous.pm
+      prior && prior.type === type && prior.pm === choice.pm
+        ? prior.pm
         : decision(choice.pm, decisions)
     versions[name] = { pm, type }
   }
   assert(Object.keys(versions).length, 'Missing package decisions')
-  return versions
+  return { build, changeset, versions }
 }
 
 // Check the pending note only on record. Versioning consumes the file later.
@@ -218,14 +245,8 @@ function checkNote(path: string, versions: Versions) {
   )
 }
 
-function apply(
-  ledger: Map<string, Need>,
-  decisions: Set<string>,
-  builds: Set<string>,
-  entry: unknown,
-  historical: boolean
-) {
-  object(entry)
+function apply(ledger: Map<string, Need>, journal: Journal, entry: Fields, historical: boolean) {
+  const { decisions } = journal
   const id = text(entry.id, 'id')
   assert(dependencyId.test(id), 'Expected DEP-NNN')
   if (entry.event === 'propose') return propose(ledger, id, entry)
@@ -307,7 +328,11 @@ function apply(
       fields('pm', 'tickets')
       assert.equal(need.state, 'working')
       const approval = decision(entry.pm, decisions)
-      checkTickets(need, entry.tickets)
+      checkTickets(need.request.provider, entry.tickets, need.tickets)
+      assert(
+        entry.tickets.some((ticket) => !need.tickets?.includes(ticket)),
+        'Unchanged spec revision'
+      )
       need.tickets = entry.tickets
       need.approval = approval
       break
@@ -316,18 +341,7 @@ function apply(
       fields('build', 'changeset', 'versions')
       assert.equal(need.state, 'working')
       assert(need.tickets, 'Missing spec approval')
-      const build = text(entry.build, 'post-QA build evidence').trim()
-      assert(!builds.has(build), 'Rebuild after each QA Go')
-      builds.add(build)
-      const path = text(entry.changeset, 'changeset')
-      assert(/^\.changeset\/[a-z0-9][a-z0-9-]*\.md$/.test(path), 'Invalid changeset path')
-      for (const other of ledger.values()) {
-        if (other !== need) assert.notEqual(other.changeset, path, 'Changeset already assigned')
-      }
-      if (need.changeset) assert.equal(path, need.changeset, 'Reuse the dependency changeset')
-      need.versions = approvedVersions(need, entry.versions, decisions)
-      need.build = build
-      need.changeset = path
+      Object.assign(need, approveVersions(need.request.provider, entry, need, journal))
       need.state = 'versions-approved'
       break
     }
@@ -367,13 +381,63 @@ function apply(
 }
 
 // Rebuild the validated state from the original decisions on every restart.
-export function replay(events: unknown[], pending?: unknown) {
+export function replayRun(events: unknown[], pending?: unknown) {
   const ledger = new Map<string, Need>()
-  const decisions = new Set<string>()
-  const builds = new Set<string>()
-  for (const entry of events) apply(ledger, decisions, builds, entry, true)
-  if (pending !== undefined) apply(ledger, decisions, builds, pending, false)
-  return [...ledger.values()].map((need) => ({ ...need, waitingFor: waiting(ledger, need.id) }))
+  const journal: Journal = { decisions: new Set(), builds: new Set(), paths: new Set() }
+  let root: RootDelivery | undefined
+
+  function record(entry: unknown, historical: boolean) {
+    object(entry)
+    if (entry.id !== 'root') {
+      apply(ledger, journal, entry, historical)
+      if (root) {
+        assert.equal(
+          ledger.values().next().value?.request.requester,
+          root.area,
+          'Different root delivery'
+        )
+        root.state = 'working'
+      }
+      return
+    }
+
+    const outstanding = [...ledger.values()].find(open)
+    assert(!outstanding, 'Awaiting dependency ' + outstanding?.id)
+    if (entry.event === 'complete') {
+      exact(entry, 'event', 'id', 'changeset')
+      assert(root?.state === 'versions-approved', 'Missing root version approval')
+      assert.equal(entry.changeset, root.changeset, 'Unapproved changeset')
+      root.state = 'completed'
+      return
+    }
+
+    assert.equal(entry.event, 'approve-versions', 'Unknown root event')
+    exact(entry, 'event', 'id', 'area', 'tickets', 'review', 'qa', 'build', 'changeset', 'versions')
+    const scope = area(entry.area)
+    const owner = root?.area ?? ledger.values().next().value?.request.requester
+    if (owner) assert.equal(scope, owner, 'Different root delivery')
+    checkTickets(scope, entry.tickets, root?.tickets)
+    assert.equal(entry.review, 'Review Go')
+    assert.equal(entry.qa, 'QA Go')
+    root = {
+      ...approveVersions(scope, entry, root, journal),
+      area: scope,
+      state: 'versions-approved',
+      tickets: entry.tickets
+    }
+  }
+  for (const entry of events) record(entry, true)
+  if (pending !== undefined) record(pending, false)
+  const dependencies = [...ledger.values()].map((need) => ({
+    ...need,
+    waitingFor: waiting(ledger, need.id)
+  }))
+  return { dependencies, root }
+}
+
+// Preserve the dependency-only view for callers that inspect individual requests.
+export function replay(events: unknown[], pending?: unknown) {
+  return replayRun(events, pending).dependencies
 }
 
 function run() {
@@ -391,22 +455,23 @@ function run() {
     assert.equal(item, file(index), 'Incomplete dependency history')
     return JSON.parse(readFileSync(join(folder, item), 'utf8'))
   })
-  if (action === 'status') {
-    assert(events.length, 'Unknown delivery')
-    return replay(events)
-  }
-  const next = input()
-  const state = replay(events, next)
+  if (action === 'status') assert(events.length, 'Unknown delivery')
+  const next = action === 'record' ? input() : undefined
+  const state = replayRun(events, next)
+  // Keep the original CLI output for journals without root decisions.
+  const result = state.root ? state : state.dependencies
+  if (action === 'status') return result
   object(next)
   if (next.event === 'approve-versions') {
     const path = text(next.changeset, 'changeset')
     const previous = events.some((item) => item.id === next.id && item.changeset === path)
     if (!previous) assert(!existsSync(path), 'Approve versions before creating a new note')
   }
-  if (next.event === 'deliver') {
-    const need = state.find((item) => item.id === next.id)
-    assert(need?.changeset && need.versions)
-    checkNote(need.changeset, need.versions)
+  if (next.event === 'deliver' || next.event === 'complete') {
+    const approval =
+      next.id === 'root' ? state.root : state.dependencies.find((item) => item.id === next.id)
+    assert(approval?.changeset && approval.versions)
+    checkNote(approval.changeset, approval.versions)
   }
   mkdirSync(folder, { mode: 0o700, recursive: true })
   // A concurrent writer must reload the journal before retrying.
@@ -414,7 +479,7 @@ function run() {
     flag: 'wx',
     mode: 0o600
   })
-  return state
+  return result
 }
 
 if (import.meta.main) {

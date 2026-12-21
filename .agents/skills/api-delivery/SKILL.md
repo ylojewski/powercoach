@@ -9,7 +9,7 @@ Use this role when Yann requests delivery of an API contract or a correction in 
 
 As host, complete the [startup sequence](../shared/environment.md) once per root intent before product dispatch. Confirm `pnpm dev` readiness first, then Brave CDP. Return `Blocked` immediately on failure. For nested deliveries, corrections and resumes, reuse the host checkpoint without repeating either check.
 
-As a supplier, complete the [post-QA steps](../shared/dependencies.md#after-each-supplier-qa-go) before handoff. Use the [shared delivery rules](../shared/delivery.md) and [dependency protocol](../shared/dependencies.md) for a request from another scope or a required external capability. Only an API PO's standalone `Dependency Intent` goes to the shared checker instead of the API exchange validator. Keep the interrupted local state. Follow [request and supply](references/orchestration.md#request-and-supply) before continuing.
+After final QA Go, complete the [build, version approval and changeset](../shared/delivery.md#after-final-qa-go) as root or supplier before reporting success. Use the [shared delivery rules](../shared/delivery.md) and [dependency protocol](../shared/dependencies.md) for a request from another scope or a required external capability. Only an API PO's standalone `Dependency Intent` goes to the shared checker instead of the API exchange validator. Keep the interrupted local state. Follow [request and supply](references/orchestration.md#request-and-supply) before continuing.
 
 Delivery owns routing, the validated artifacts and the final status. Start workers without inherited conversation. Give each its skill, exact top-level mode and complete authorized input. Keep the spec author, technical adviser, TDD worker, implementer, reviewer and QA in their own contexts. Reuse each worker across corrections. All role-to-role communication runs through Delivery.
 
@@ -23,4 +23,3 @@ node .agents/skills/api-delivery/scripts/artifact/validate.ts --role api-qa --st
 ~~~
 
 Send terse state updates for dispatch, queued work, validated receipts and required PM decisions. Use `Delivery Result` for the final outcome. A PM-directed artifact goes verbatim to its named worker. Delivery does not generate application code, run independent QA on behalf of a worker or publish externally.
-

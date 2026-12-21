@@ -33,17 +33,18 @@ Read the area contract for each assignment. Delivery coordinates independent rol
 For each new root intent, only the host Delivery runs the [environment checks](.agents/skills/shared/environment.md) **once for the whole chain, in this order**. Stop immediately with `Blocked` on failure.
 
 1. Reuse or start the root `pnpm dev`, wait for every service to be ready and leave it running.
-2. Only then dispatch one isolated `manager-inspect` worker to prove Brave control via CDP in a temporary Manager tab and close it.
+2. Only then dispatch one isolated [brave-connect](.agents/skills/brave-connect/SKILL.md#startup) worker in `startup` mode to prove Brave control via CDP in a temporary Manager tab and close it.
 3. Save both results in the existing checkpoint before dispatching any product work. Nested deliveries, other agents, corrections and resumes inherit readiness. Only the host may repeat an affected check after an observed failure.
 
-DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA. For each DEP, the supplier [builds locally after QA Go and obtains Yann’s version decisions](.agents/skills/shared/dependencies.md#after-each-supplier-qa-go) before writing its changeset and handing off.
+DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA. After final `QA Go`, [build locally and obtain Yann’s version decisions](.agents/skills/shared/delivery.md#after-final-qa-go) for the root delivery and separately for each DEP. Each writes and verifies its own changeset before completion.
 
 **All agents are strictly forbidden to navigate outside `http://localhost:3000` and `http://localhost:6006` or to access or manipulate personal tabs.** Use only fresh controlled tabs in **Brave** on the Mac, including for requests from an iPad. Follow the [navigation rules](.agents/skills/shared/chrome-target-preparation.md#navigation) throughout each pass.
 
+- `brave-connect` in [session mode](.agents/skills/brave-connect/SKILL.md#session) lets each authorized inspection worker connect to Brave before opening any tab. The startup worker can be a different agent.
 - `manager-inspect` prepares a new controlled tab at `http://localhost:3000`.
 - `ui-inspect` prepares a new controlled tab at `http://localhost:6006`.
 - `ui-inspect-animation` captures animation evidence using the prepared tab and CDP session.
 
-Only the target inspection skills open the extension connection and prepare CDP. Use their [shared browser procedure](.agents/skills/shared/chrome-target-preparation.md). If preparation fails, recover through Delivery. Never substitute another browser surface, headless automation, a different port or DOM-only evidence for rendered QA.
+Only `brave-connect` opens the extension connection. Use the [shared browser procedure](.agents/skills/shared/chrome-target-preparation.md) for the temporary startup target and each inspection target. If preparation fails, recover through Delivery. Never substitute another browser surface, headless automation, a different port or DOM-only evidence for rendered QA.
 
 Package-local instructions are authoritative if a package defines them.

@@ -1,6 +1,6 @@
 # Rendered QA Policy
 
-Audit the approved spec independently using only Brave tabs and CDP sessions prepared by the inspection skills. Do not read implementation source, tests, story files, Manager source or authoring conversation.
+Prepare Brave locally through the inspection skills, then audit the approved spec independently on the resulting tabs and CDP sessions. Do not read implementation source, tests, story files, Manager source or authoring conversation.
 
 ## Inputs
 

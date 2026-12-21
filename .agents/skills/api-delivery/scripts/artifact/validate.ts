@@ -304,8 +304,8 @@ function deliveryResult(blocks: Block[]) {
     )
   } else {
     check(Status === 'Awaiting PM' && Blocker === 'none', 'Invalid delivery status')
-    if (Request === 'PM Intent boundary')
-      check(!tail.length, 'Unexpected boundary-question artifact')
+    if (Request === 'PM Intent boundary' || Request === 'version levels')
+      check(!tail.length, 'Unexpected artifact for a Delivery question')
     else {
       check(
         (Request === 'Product Questions' || Request === 'Spec Questions') &&

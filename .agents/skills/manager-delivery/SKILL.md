@@ -16,7 +16,7 @@ Read:
 
 As host, complete the [startup sequence](../shared/environment.md) once per root intent before product dispatch. Confirm `pnpm dev` readiness first, then Brave CDP. Return `Blocked` immediately on failure. For nested deliveries, corrections and resumes, reuse the host checkpoint without repeating either check.
 
-As a supplier, complete the [post-QA steps](../shared/dependencies.md#after-each-supplier-qa-go) before handoff.
+After final QA Go, complete the [build, version approval and changeset](../shared/delivery.md#after-final-qa-go) as root or supplier before reporting success.
 
 Maintain one dedicated subagent per role and reuse it for corrections. Start workers without inherited conversation and supply only their authorized inputs.
 

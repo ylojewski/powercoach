@@ -245,5 +245,4 @@ Delivery Result
 - Blocker: none
 ~~~
 
-For local `Awaiting PM` requests without a dependency ID use `Request: Product Questions`, `Request: Spec Questions` or `Request: PM Intent boundary`. Append the complete question artifact for the first two, including applicable assets and ticket. For `Blocked` set `Request: none` and `Blocker: see Blocked` and append the shared blocker. A successful result follows an observed `QA Go` for every active ticket.
-
+For local `Awaiting PM` requests without a dependency ID use `Request: Product Questions`, `Request: Spec Questions`, `Request: version levels` or `Request: PM Intent boundary`. Append the complete question artifact for the first two, including applicable assets and ticket. For `version levels`, present the per-package proposals to Yann separately from the validated status, with no appended role artifact. For `Blocked` set `Request: none` and `Blocker: see Blocked` and append the shared blocker. A successful result requires every ticket’s `QA Go` and the [verified changeset](../../shared/delivery.md#after-final-qa-go).

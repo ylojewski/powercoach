@@ -1,0 +1,4 @@
+interface:
+  display_name: "Brave Connect"
+  short_description: "Check Brave at startup or connect a local inspection session."
+  default_prompt: "Use $brave-connect in session mode to connect this worker to Brave for a Powercoach inspection."

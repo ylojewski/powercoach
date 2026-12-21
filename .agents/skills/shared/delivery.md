@@ -38,7 +38,26 @@ Start new roles and supplier deliveries without inheriting conversation history 
 5. **Review** independently checks ownership, source, tests, generated diffs, contract scope and regressions. Project findings to their owners with stable IDs. After source approval, a separate **QA** worker probes the approved contract with the area's permitted evidence. Preserve role-specific access limits. QA cannot rely on the author's explanation or a green suite alone.
 6. **Corrections** retain the original findings, evidence and ticket. Route test changes to TDD before implementation, then return to Review and the interrupted QA. Ask a spec question when observed behavior needs a product decision. An accepted change follows the local revision path. Rejection preserves the approved behavior. Apply local recovery limits if repeated attempts stop making progress.
 
-Only Delivery routes PM questions. Preserve the exact request, proposed choice, source of each answer and active visual assets. Independent questions can be presented together if each decision remains identifiable. Honor explicit PM delegation within its stated scope. For each DEP, the supplier runs [post-QA steps](dependencies.md#after-each-supplier-qa-go) before handoff, including a fresh local build and one changeset after per-package PM approval. The [DB development sync](../db-delivery/references/local-development.md) follows DB QA, after the supplier build when applicable. Publishing, deploying or committing requires a separate instruction.
+Only Delivery routes PM questions. Preserve the exact request, proposed choice, source of each answer and active visual assets. Independent questions can be presented together if each decision remains identifiable. Honor explicit PM delegation within its stated scope. Publishing, deploying or committing requires a separate instruction.
+
+## After final QA Go
+
+Each Delivery follows these steps once all its active tickets have independent `Review Go` and `QA Go` on the same candidate and its dependencies are resolved. The host owns **one changeset for the root intent**, even without a DEP. Each supplier owns **one separate changeset per DEP**, including nested requests. A linked batch shares one note. Hold the final result or supplier handoff until verification succeeds.
+
+1. **Build locally.** After final QA Go, run `pnpm --filter <package> run build` from the workspace root for every package in the row, in order. Wait for overlapping compilation to finish. A prior build, cache hit or watcher cannot replace this fresh build. Save a unique log reference with commands and exits. Check public outputs against the reviewed candidate. On failure or drift, return `Blocked` with the failing step. Reuse valid verdicts on recovery. Route changed behavior back through Review and QA.
+
+   | Area | Build order |
+   | --- | --- |
+   | Manager | `@powercoach/manager` |
+   | UI | `@powercoach/ui` |
+   | API | `@powercoach/api` then `@powercoach/data-react` |
+   | DB | `@powercoach/db` then `@powercoach/data-typebox`, then [sync development](../db-delivery/references/local-development.md) |
+
+2. **Ask Yann.** Propose `patch`, `minor` or `major` with a reason for each package changed by this delivery. Include generated packages only when their delivered content changed. Exclude unrelated work and unchanged rebuilds. Even if Changesets already suggests an indirect bump through a supplier, ask for the root feature’s own level. Group questions if useful. Require an explicit level or approval of the proposal for each package. Spec approval and QA verdicts grant no version decision. Stay `Awaiting PM` with `Request: version levels` while a choice is pending.
+3. **Record approval before writing.** The host records [`approve-versions` in the run journal](dependencies.md#journal-and-recovery) with the build reference, distinct PM decisions and an unused `.changeset/<lowercase-hyphenated-name>.md` path. Use `id: root` for the host’s own work and the actual DEP ID for a supplier. Wait for `versions-approved`.
+4. **Write and verify.** The owning Delivery writes the approved note with one double-quoted package name and level per line between `---` delimiters and a short French summary of its own changes. Keep PM replies, run details and requester context private. Confirm with `pnpm changeset status --verbose`. Report indirect bumps separately and keep them out of the note. Resolve any failed check. The host records `complete` for the root or `deliver` for a DEP. Both validate the note against the decisions. Leave versioning and publication to separate instructions.
+
+On recovery from `versions-approved`, resume with the recorded path and choices. For a correction, repeat the build after final QA and record `approve-versions` again for the same note. Consider the cumulative change. Retain unchanged decisions and confirm added, changed or removed levels before editing. For a reverted package, record `type: null` with Yann’s explicit removal decision and omit that entry. Leave an unchanged note untouched. Never backfill completed historical deliveries or recreate a note consumed by versioning just to replay a run.
 
 ### Interrupting an API or DB test pass
 
@@ -46,9 +65,9 @@ Every changed generic suite requires a matching `Test Ready` and grant. Before a
 
 ## Reporting and recovery
 
-Use the area's normal delivery result. `Awaiting PM` includes the actionable question. `Awaiting Dependency` identifies the suspended work and dependency ID. Surface any pending nested PM question to Yann immediately. `Blocked` includes the exact missing evidence or conflicting decision and the condition for recovery. `QA Go` requires the area's independent verdict for every active ticket and resolution of all required dependencies.
+Use the area's normal delivery result. `Awaiting PM` includes the actionable question. `Awaiting Dependency` identifies the suspended work and dependency ID. Surface any pending nested PM question to Yann immediately. `Blocked` includes the exact missing evidence or conflicting decision and the condition for recovery. `QA Go` requires the area's independent verdict for every active ticket and successful [post-QA verification](#after-final-qa-go).
 
-Run skill scripts from the repository root with the Node version in `.nvmrc`. For a dependency, the root Delivery maintains a single [run journal](dependencies.md) across the chain. For ordinary local work, continue using the local artifacts. A validated file proves structure and transition order. Delivery checks actual authorship, PM consent, evidence and the changed worktree.
+Run skill scripts from the repository root with the Node version in `.nvmrc`. The host maintains a single [run journal](dependencies.md#journal-and-recovery) for dependencies and root version decisions. Keep local role artifacts in their existing checkpoints. A validated file proves structure and transition order. Delivery checks actual authorship, PM consent, evidence and the changed worktree.
 
 ## Checking the skills
 

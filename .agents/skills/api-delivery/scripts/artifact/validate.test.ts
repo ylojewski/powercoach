@@ -178,6 +178,10 @@ test('pauses API delivery by dependency ID and keeps shared records outside loca
     assert.throws(() => wait(status, 'DEP-001', '\n' + sr))
   }
   assert.throws(() => wait('QA Go', 'DEP-001'))
+  wait('Awaiting PM', 'version levels')
+  assert.throws(() => wait('Awaiting Dependency', 'version levels'))
+  assert.throws(() => wait('QA Go', 'version levels'))
+  assert.throws(() => wait('Awaiting PM', 'version levels', '\n' + sr))
   assert.throws(() => exchange('api-po', 'intent', [initial], ['{"kind":"Dependency Intent"}']))
 })
 

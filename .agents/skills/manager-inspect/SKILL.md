@@ -1,26 +1,12 @@
 ---
 name: manager-inspect
-description: Verify Brave CDP control for the host Delivery's startup check or prepare a controlled Manager tab at http://localhost:3000 for rendered inspection.
+description: Prepare a fresh controlled Manager tab at http://localhost:3000 with CDP in the caller’s Brave session for rendered inspection.
 ---
 
 # Inspect Manager
 
-Follow the [shared Brave procedure](../shared/chrome-target-preparation.md), including its navigation restrictions, for `http://localhost:3000`.
+First run [`$brave-connect` in session mode](../brave-connect/SKILL.md#session) in this worker, even if another agent ran startup. Establish the connection before opening the tab. Skip the startup probe.
 
-## Host startup check
+Follow the [shared target procedure](../shared/chrome-target-preparation.md), including its navigation and cleanup rules. Prepare only the requested Manager tab at `http://localhost:3000`. Leave inspection and any verdict to the caller.
 
-Only when the host Delivery explicitly requests the [startup CDP check](../shared/chrome-target-preparation.md#startup-cdp-check) after service readiness, run it once, close the temporary tab and return the result. Do not start QA.
-
-## Rendered inspection
-
-Prepare only the requested Manager tab. Skip the startup check. Do not inspect or issue a verdict.
-
-```js
-const managerTab = await browser.tabs.new()
-await managerTab.goto('http://localhost:3000')
-const managerCdp = await managerTab.capabilities.get('cdp')
-```
-
-Complete the shared readiness and cleanup procedure. Keep `managerTab` and `managerCdp` available for the caller.
-
-Successful preparation is not completion of the caller's task. Continue with the requesting workflow.
+Keep `managerTab` and `managerCdp` available in this session for the calling workflow. Continue that workflow after preparation and close the tab in `finally`.

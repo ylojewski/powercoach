@@ -1,6 +1,6 @@
 # Synchronize the local development database
 
-DB Delivery owns this step once per reviewed candidate after isolated QA Go and before handoff, including when DB is a supplier. Reuse the [root environment](../../shared/environment.md). If the ticket affects neither migrations nor required demo data, record that and finish. Keep all tests, upgrade rehearsals, failure cases and independent QA on [disposable databases](../../shared/powercoach-db-contract.md#isolation-and-verification).
+DB Delivery owns this step once per reviewed candidate after isolated QA Go and the [DB and TypeBox builds](../../shared/delivery.md#after-final-qa-go), for both root and supplier deliveries. Reuse the [root environment](../../shared/environment.md). If the ticket affects neither migrations nor required demo data, record the no-op and continue to version approval. Keep all tests, upgrade rehearsals, failure cases and independent QA on [disposable databases](../../shared/powercoach-db-contract.md#isolation-and-verification).
 
 ## Check before writing
 
