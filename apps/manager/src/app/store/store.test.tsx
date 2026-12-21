@@ -18,11 +18,11 @@ describe('createStore', () => {
     expect(store.getState()).toMatchObject({
       [apiSlice.reducerPath]: expect.any(Object),
       navigation: {
-        homeDrawer: '/drawer',
         homeIndex: '/',
         index: '/'
       }
     })
+    expect(Object.values(store.getState().navigation)).not.toContain('/drawer')
   })
 
   it('returns isolated store instances', () => {

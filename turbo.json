@@ -83,6 +83,7 @@
     "@powercoach/manager#dev": {
       "cache": false,
       "dependsOn": ["@powercoach/data-react#dev", "@powercoach/db#dev", "@powercoach/ui#build"],
+      "passThroughEnv": ["__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS"],
       "persistent": true
     },
     "@powercoach/manager#test": {
@@ -109,6 +110,11 @@
         "$TURBO_ROOT$/packages/ui/dist/**"
       ],
       "outputs": []
+    },
+    "@powercoach/ui#dev": {
+      "cache": false,
+      "passThroughEnv": ["POWERCOACH_STORYBOOK_HOST"],
+      "persistent": true
     },
     "build": {
       "dependsOn": ["^build"],

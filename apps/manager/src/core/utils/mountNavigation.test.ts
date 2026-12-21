@@ -1,10 +1,12 @@
+import { navigationState } from '@/app/constants'
+
 import { type NavigationState } from '../types'
 import { mountNavigation } from './mountNavigation'
 
 describe('mountNavigation', () => {
   it('mounts app and module navigation with route or explicit params', () => {
     const state = {
-      homeDrawer: '/drawer',
+      ...navigationState,
       homeIndex: '/home',
       index: '/:section'
     } satisfies NavigationState

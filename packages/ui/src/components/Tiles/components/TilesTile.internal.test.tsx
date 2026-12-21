@@ -9,16 +9,16 @@ import {
 import { TilesTile } from './TilesTile'
 
 const GEOMETRY: TilesGeometry = {
-  height: 100,
-  left: 0,
+  height: { fraction: 1, pixels: 0 },
+  left: { fraction: 0, pixels: 0 },
   separatorBlockEnd: false,
   separatorInlineEnd: false,
-  top: 0,
-  width: 100
+  top: { fraction: 0, pixels: 0 },
+  width: { fraction: 1, pixels: 0 }
 }
 
 function createContext(left: number, completeGeometryTransition = vi.fn()) {
-  const geometries = new Map([['content', { ...GEOMETRY, left }]])
+  const geometries = new Map([['content', { ...GEOMETRY, left: { fraction: 0, pixels: left } }]])
 
   return {
     baseGeometries: geometries,

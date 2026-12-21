@@ -1,17 +1,15 @@
 import { type ModuleRouteObject } from '@/core'
 
-import { Home, HomeDrawer } from '../components'
-import { HomeNavigationPath } from './navigation'
+import { Home } from '../components'
+import { HomeNavigationPath, homeSections } from './navigation'
 
 export const homeRoutes = [
   {
-    children: [
-      {
-        children: [{ path: '*' }],
-        drawer: <HomeDrawer />,
-        path: HomeNavigationPath.Drawer
-      }
-    ],
+    children: homeSections.map((section) => ({
+      caseSensitive: true,
+      handle: section,
+      path: section
+    })),
     Component: Home,
     path: HomeNavigationPath.Index
   }

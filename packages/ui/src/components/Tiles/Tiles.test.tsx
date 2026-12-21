@@ -23,9 +23,14 @@ import {
   type TilesScrollableTileProps,
   type TilesTheme,
   type TilesTileProps,
-  type TilesTileStripesProps
+  type TilesTileStripesProps,
+  type TilesTrack,
+  type TilesTrackAxis,
+  type TilesTrackSet,
+  type TilesTracks
 } from '../..'
 import * as PackageExports from '../..'
+import { Tiles, TilesRoot } from './Tiles'
 import {
   Ex006FrozenResponsiveReflow,
   Ex008ScrollableTileSurfaceAndRemountBoundary
@@ -37,8 +42,10 @@ type ExpectedTilesRootProps<Area extends string = string> = useRender.ComponentP
 > & {
   border?: 0 | 1 | 2 | 4 | 8
   frozen?: boolean
+  hidePerimeter?: boolean
   layout: TilesLayout<Area>
   theme?: TilesTheme
+  tracks?: TilesTracks
 }
 
 type ExpectedTilesTileProps<Area extends string = string> = useRender.ComponentProps<
@@ -120,7 +127,6 @@ type TilesCssProperties = CSSProperties &
   Partial<Record<'--tiles-layout-duration' | '--tiles-layout-easing', string>>
 
 const PACKAGE_EXPORTS = PackageExports as typeof PackageExports & TilesPackageContract
-const Tiles = PACKAGE_EXPORTS.Tiles
 
 const DASHBOARD_LAYOUT = {
   base: [['main'], ['aside'], ['secondary'], ['footer']],
@@ -260,6 +266,29 @@ const SCROLLABLE_LAYOUT = {
   base: [['history'], ['summary']],
   sm: [['history', 'summary']]
 } as const satisfies TilesLayout<'history' | 'summary'>
+
+const SIZED_LAYOUT = {
+  base: [
+    ['profile', 'profile'],
+    ['today', 'week'],
+    ['menu', 'menu'],
+    ['history', 'history']
+  ],
+  lg: [
+    ['profile', 'today', 'week'],
+    ['menu', 'history', 'history']
+  ]
+} as const satisfies TilesLayout
+
+const NORMAL_TRACKS = {
+  base: { rows: [64, 'fill', 'fill', 'fill'] },
+  lg: { columns: [240, 'fill', 'fill'], rows: [64, 'fill'] }
+} as const satisfies TilesTracks
+
+const ALTERNATE_TRACKS = {
+  base: { rows: [96, 'fill', 'fill', 'fill'] },
+  lg: { columns: [180, 'fill', 'fill'], rows: [96, 'fill'] }
+} as const satisfies TilesTracks
 
 const BORDER_WIDTHS = [0, 1, 2, 4, 8] as const
 
@@ -441,6 +470,39 @@ function FrozenResponsiveTiles() {
         >
           <Tiles.Tile area="main">Main</Tiles.Tile>
           <Tiles.Tile area="aside">Aside</Tiles.Tile>
+        </Tiles.Root>
+      </div>
+    </div>
+  )
+}
+
+function SizedTiles() {
+  const [frozen, setFrozen] = useState(false)
+  const [changed, setChanged] = useState(false)
+
+  return (
+    <div>
+      <button type="button" onClick={() => setFrozen((value) => !value)}>
+        {frozen ? 'Dégeler' : 'Geler'}
+      </button>
+      <button type="button" onClick={() => setChanged((value) => !value)}>
+        Changer les tailles
+      </button>
+      <div style={{ height: 362, width: 842 }}>
+        <Tiles.Root
+          className="h-full w-full"
+          data-testid="sized-root"
+          frozen={frozen}
+          layout={SIZED_LAYOUT}
+          tracks={changed ? ALTERNATE_TRACKS : NORMAL_TRACKS}
+        >
+          <Tiles.Tile area="profile">Profil</Tiles.Tile>
+          <Tiles.Tile area="today">Jour</Tiles.Tile>
+          <Tiles.Tile area="week">Semaine</Tiles.Tile>
+          <Tiles.Tile area="menu">Menu</Tiles.Tile>
+          <Tiles.ScrollableTile area="history" data-testid="sized-history">
+            <div style={{ height: '40rem' }}>Historique</div>
+          </Tiles.ScrollableTile>
         </Tiles.Root>
       </div>
     </div>
@@ -709,6 +771,17 @@ describe('Tiles', () => {
   })
 
   function resolveRenderedLength(value: string, containingLength: number) {
+    if (value.startsWith('calc(')) {
+      // Supply the containing size that JSDOM lacks, then let its CSS parser simplify the math.
+      const style = document.createElement('div').style
+      style.width = value.replace(
+        /(-?[\d.]+)%/g,
+        (_, percentage: string) => `${(Number(percentage) / 100) * containingLength}px`
+      )
+
+      return Number.parseFloat(style.width.replace(/^calc\(/, ''))
+    }
+
     const numericValue = Number.parseFloat(value)
 
     if (!Number.isFinite(numericValue)) {
@@ -724,22 +797,26 @@ describe('Tiles', () => {
     return { height, left, top, width }
   }
 
-  function setElementBox(element: Element, { height, left = 0, top = 0, width }: ElementBox) {
+  function setElementBox(
+    element: Element,
+    { height, left = 0, top = 0, width }: ElementBox,
+    borderWidth = 1
+  ) {
     const rectangle = new DOMRect(left, top, width, height)
 
     elementBoxes.set(element, rectangle)
     Object.defineProperties(element, {
       clientHeight: { configurable: true, value: height },
       clientWidth: { configurable: true, value: width },
-      offsetHeight: { configurable: true, value: height + 2 },
-      offsetWidth: { configurable: true, value: width + 2 }
+      offsetHeight: { configurable: true, value: height + 2 * borderWidth },
+      offsetWidth: { configurable: true, value: width + 2 * borderWidth }
     })
 
     return rectangle
   }
 
   function notifyResize(element: Element, box: ElementBox, borderWidth = 1) {
-    const contentRect = setElementBox(element, box)
+    const contentRect = setElementBox(element, box, borderWidth)
     const contentBoxSize = [
       {
         blockSize: box.height,
@@ -1001,7 +1078,9 @@ describe('Tiles', () => {
       >
     >()
     expectTypeOf<TilesTheme>().toEqualTypeOf<'inherit' | 'inverse'>()
-    expectTypeOf<TilesRootProps<'main'>>().toEqualTypeOf<ExpectedTilesRootProps<'main'>>()
+    expectTypeOf<keyof TilesRootProps>().toEqualTypeOf<keyof ExpectedTilesRootProps>()
+    expectTypeOf<TilesRootProps<'main'>>().toMatchTypeOf<ExpectedTilesRootProps<'main'>>()
+    expectTypeOf<ExpectedTilesRootProps<'main'>>().toMatchTypeOf<TilesRootProps<'main'>>()
     expectTypeOf<TilesScrollableTileProps<'main'>>().toEqualTypeOf<
       ExpectedTilesScrollableTileProps<'main'>
     >()
@@ -1009,6 +1088,73 @@ describe('Tiles', () => {
     expectTypeOf<TilesTileStripesProps>().toEqualTypeOf<
       Pick<StripesProps, 'angle' | 'color' | 'gap' | 'width'>
     >()
+  })
+
+  it('UC-020 / UC-022 / EX-009 - accepts readonly tracks, inferred tuples and explicit Root generics', () => {
+    expectTypeOf<TilesTrack>().toEqualTypeOf<number | 'fill'>()
+    expectTypeOf<TilesTrackAxis>().toEqualTypeOf<readonly TilesTrack[]>()
+    expectTypeOf<TilesTrackSet>().toEqualTypeOf<
+      Readonly<{ columns?: TilesTrackAxis; rows?: TilesTrackAxis }>
+    >()
+    expectTypeOf<TilesTracks>().toEqualTypeOf<
+      Readonly<Partial<Record<TilesLayoutKey, TilesTrackSet>>>
+    >()
+
+    const layout = { base: [['left', 'center', 'right']] } as const
+    const tracks = {
+      base: { columns: [240, 'fill', 80], rows: ['fill'] }
+    } as const satisfies TilesTracks
+    type Area = 'left' | 'center' | 'right'
+    const props = { layout, tracks } satisfies TilesRootProps<Area, typeof tracks>
+    const columns: readonly TilesTrack[] = [240, 'fill', 80]
+
+    void (<Tiles.Root<Area> layout={layout} />)
+    void (<Tiles.Root<Area, typeof tracks> {...props} />)
+    void (<Tiles.Root layout={layout} tracks={{ base: { columns: [240, 'fill', 80] } }} />)
+    void (<TilesRoot layout={layout} tracks={{ base: { columns } }} />)
+  })
+
+  it('UC-022 / EX-010 - requires a guaranteed fill position for inferred tuples on either Root export', () => {
+    const layout = BORDER_LAYOUT
+    const value = 160 as TilesTrack
+    const columns: readonly number[] = [240, 160]
+    const fixed = { base: { columns: [240, 160] } } as const satisfies TilesTracks
+    const invalidRows = {
+      base: { rows: [64, 80] },
+      sm: { columns: ['fill', 80] }
+    } as const satisfies TilesTracks
+    const widened: TilesTracks = fixed
+
+    void (<Tiles.Root layout={layout} tracks={widened} />)
+    // @ts-expect-error A literal axis containing only pixel sizes has no flexible track.
+    void (<Tiles.Root layout={layout} tracks={{ base: { columns: [240, 160] } }} />)
+    // @ts-expect-error A union admitting 'fill' cannot guarantee that a tuple contains it.
+    void (<Tiles.Root layout={layout} tracks={{ base: { columns: [240, value] } }} />)
+    // @ts-expect-error The named export checks preserved tuples too.
+    void (<TilesRoot layout={layout} tracks={fixed} />)
+    // @ts-expect-error An empty axis has no flexible track.
+    void (<Tiles.Root layout={layout} tracks={{ base: { rows: [] } }} />)
+    // @ts-expect-error A dynamic number array cannot contain 'fill'.
+    void (<Tiles.Root layout={layout} tracks={{ base: { columns } }} />)
+    // @ts-expect-error Every supplied breakpoint must satisfy the constraint independently.
+    void (<Tiles.Root layout={FROZEN_LAYOUT} tracks={invalidRows} />)
+    expectTypeOf<typeof fixed>().not.toMatchTypeOf<
+      TilesRootProps<'left' | 'right', typeof fixed>['tracks']
+    >()
+  })
+
+  it('UC-022 / CR-001 - rejects a fixed-only branch even when the other branch sizes a different breakpoint', () => {
+    const layout = { base: [['left', 'right']], sm: [['right', 'left']] } as const
+    const fixed = { base: { columns: [240, 160] } } as const satisfies TilesTracks
+    const flexible = { sm: { columns: [240, 'fill'] } } as const satisfies TilesTracks
+    const tracks = window.innerWidth < 384 ? fixed : flexible
+
+    // @ts-expect-error The inferred base branch has no guaranteed 'fill'.
+    void (<Tiles.Root layout={layout} tracks={tracks} />)
+    // @ts-expect-error The named export must reject the same union.
+    void (<TilesRoot layout={layout} tracks={tracks} />)
+    // @ts-expect-error An explicit tracks union must check each branch as well.
+    void ({ layout, tracks } satisfies TilesRootProps<'left' | 'right', typeof tracks>)
   })
 
   it('UC-001 / UC-007 / EX-001 - renders named Tiles with real geometry and public layout variables', async () => {
@@ -1460,6 +1606,109 @@ describe('Tiles', () => {
     expect(diagnostic).toHaveTextContent(/main/i)
   })
 
+  it('UC-022 / EX-010 - reports the missing fill in a dynamically sized columns array to the error boundary', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const columns: TilesTrack[] = [240, 160]
+
+    render(
+      <ExampleErrorBoundary>
+        <Tiles.Root layout={{ base: [['menu', 'main']] }} tracks={{ base: { columns } }}>
+          <Tiles.Tile area="menu">Menu</Tiles.Tile>
+          <Tiles.Tile area="main">Contenu</Tiles.Tile>
+        </Tiles.Root>
+      </ExampleErrorBoundary>
+    )
+
+    const diagnostic = screen.getByRole('status')
+    expect(diagnostic).toHaveTextContent(/base/i)
+    expect(diagnostic).toHaveTextContent(/columns/i)
+    expect(diagnostic).toHaveTextContent(/fill/i)
+    expect(screen.queryByText('Contenu')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    {
+      label: 'an inherited key without its own matrix',
+      message: /\bmd\b/i,
+      tracks: { md: { columns: ['fill', 80] } }
+    },
+    { label: 'an unknown key', message: /wide/i, tracks: { wide: { rows: ['fill'] } } },
+    {
+      label: 'too few rows',
+      message: /(?=.*base)(?=.*rows)/i,
+      tracks: { base: { rows: ['fill'] } }
+    },
+    {
+      label: 'too many inactive columns',
+      message: /(?=.*sm)(?=.*columns)/i,
+      tracks: { sm: { columns: ['fill', 'fill', 64] } }
+    },
+    {
+      label: 'a non-array axis',
+      message: /(?=.*base)(?=.*rows)/i,
+      tracks: { base: { rows: 'fill' } }
+    },
+    { label: 'an empty axis', message: /(?=.*sm)(?=.*columns)/i, tracks: { sm: { columns: [] } } },
+    {
+      label: 'rows with only fixed sizes',
+      message: /(?=.*base)(?=.*rows)(?=.*fill)/i,
+      tracks: { base: { rows: [64, 80] } }
+    },
+    {
+      label: 'an invalid row size',
+      message: /(?=.*base)(?=.*rows)(?=.*\b0\b)/i,
+      tracks: { base: { rows: [0, 'fill'] } }
+    }
+  ])('UC-022 - rejects $label before selecting a matrix', ({ tracks, message }) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    expect(() =>
+      render(
+        <Tiles.Root layout={FROZEN_LAYOUT} tracks={tracks as unknown as TilesTracks}>
+          <Tiles.Tile area="main">Main</Tiles.Tile>
+          <Tiles.Tile area="aside">Aside</Tiles.Tile>
+        </Tiles.Root>
+      )
+    ).toThrow(message)
+  })
+
+  it.each([0, -16, NaN, Infinity, -Infinity, '240px', 'auto', null, undefined])(
+    'UC-018 / UC-022 - reports an invalid size (%s) and its index in an inactive frozen replacement',
+    (value) => {
+      const children = [
+        <Tiles.Tile area="main" key="main">
+          Main
+        </Tiles.Tile>,
+        <Tiles.Tile area="aside" key="aside">
+          Aside
+        </Tiles.Tile>
+      ]
+      const { rerender } = render(
+        <Tiles.Root
+          data-testid="frozen-root"
+          frozen
+          layout={FROZEN_LAYOUT}
+          tracks={{ sm: { columns: ['fill', 80] } }}
+        >
+          {children}
+        </Tiles.Root>
+      )
+      const root = screen.getByTestId('frozen-root')
+      notifyResize(root, { height: 240, width: 300 })
+      expect(root).toHaveAttribute('data-layout', 'base')
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      const tracks = { sm: { columns: ['fill', value] } } as unknown as TilesTracks
+      expect(() =>
+        rerender(
+          <Tiles.Root frozen layout={FROZEN_LAYOUT} tracks={tracks}>
+            {children}
+          </Tiles.Root>
+        )
+      ).toThrow(/(?=.*\bsm\b)(?=.*columns)(?=.*\b1\b)/i)
+    }
+  )
+
   it('UC-003 / UC-006 / UC-007 / EX-001 - selects inclusive local breakpoints and inherits omitted keys without motion at zero duration', async () => {
     render(
       <Tiles.Root
@@ -1494,6 +1743,358 @@ describe('Tiles', () => {
     notifyResize(root, { height: 320, width: 512 })
     await waitFor(() => expect(root).toHaveAttribute('data-layout', 'lg'))
     expectImmediateLayout(root, tiles)
+  })
+
+  describe('when the dashboard combines fixed and flexible tracks', () => {
+    let root: HTMLElement
+    let profile: HTMLElement
+    let today: HTMLElement
+    let week: HTMLElement
+    let menu: HTMLElement
+    let history: HTMLElement
+    let tiles: HTMLElement[]
+
+    beforeEach(() => {
+      render(<SizedTiles />)
+      root = screen.getByTestId('sized-root')
+      profile = screen.getByText('Profil')
+      today = screen.getByText('Jour')
+      week = screen.getByText('Semaine')
+      menu = screen.getByText('Menu')
+      history = screen.getByTestId('sized-history')
+      tiles = [profile, today, week, menu, history]
+      notifyResize(root, { height: 360, width: 840 })
+    })
+
+    it('UC-006 / UC-009 / UC-014 / UC-019 / UC-020 / EX-009 - assigns the first measured rectangles including separators and the scrollable span', () => {
+      expect(root).toHaveAttribute('data-layout', 'lg')
+      expect(readRenderedBox(profile)).toEqual({ height: 64, left: 0, top: 0, width: 240 })
+      expect(readRenderedBox(today)).toEqual({ height: 64, left: 240, top: 0, width: 300 })
+      expect(readRenderedBox(week)).toEqual({ height: 64, left: 540, top: 0, width: 300 })
+      expect(readRenderedBox(menu)).toEqual({ height: 296, left: 0, top: 64, width: 240 })
+      expect(readRenderedBox(history)).toEqual({ height: 296, left: 240, top: 64, width: 600 })
+      expect(history).toContainElement(screen.getByText('Historique'))
+      expectImmediateLayout(root, tiles)
+    })
+
+    it('UC-003 / UC-020 / EX-009 - resizes only the remaining space without starting motion', () => {
+      notifyResize(root, { height: 420, width: 760 })
+
+      expect(root).toHaveAttribute('data-layout', 'lg')
+      expect(readRenderedBox(profile)).toEqual({ height: 64, left: 0, top: 0, width: 240 })
+      expect(readRenderedBox(today)).toEqual({ height: 64, left: 240, top: 0, width: 260 })
+      expect(readRenderedBox(week)).toEqual({ height: 64, left: 500, top: 0, width: 260 })
+      expect(readRenderedBox(history)).toEqual({ height: 356, left: 240, top: 64, width: 520 })
+      expectImmediateLayout(root, tiles)
+    })
+
+    it('UC-003 / UC-005 / UC-020 / UC-021 / EX-009 - switches to equal columns and three equal shares below the fixed header', () => {
+      notifyResize(root, { height: 364, width: 480 })
+
+      expect(root).toHaveAttribute('data-layout', 'base')
+      expect(root).toHaveAttribute('data-animating')
+      expect(readRenderedBox(profile)).toEqual({ height: 64, left: 0, top: 0, width: 480 })
+      expect(readRenderedBox(today)).toEqual({
+        height: expect.closeTo(100, 1),
+        left: 0,
+        top: 64,
+        width: 240
+      })
+      expect(readRenderedBox(week)).toEqual({
+        height: expect.closeTo(100, 1),
+        left: 240,
+        top: 64,
+        width: 240
+      })
+      expect(readRenderedBox(history)).toEqual({
+        height: expect.closeTo(100, 1),
+        left: 0,
+        top: expect.closeTo(264, 1),
+        width: 480
+      })
+      expect(history).toHaveAttribute('data-moving')
+    })
+
+    it('UC-005 / UC-007 / UC-019 / UC-021 / EX-009 - retargets the same mounted tiles when only tracks change', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Changer les tailles' }))
+
+      expect(root).toHaveAttribute('data-layout', 'lg')
+      expect(root).toHaveAttribute('data-animating')
+      expect(screen.getByText('Profil')).toBe(profile)
+      expect(screen.getByTestId('sized-history')).toBe(history)
+      expect(readRenderedBox(profile)).toEqual({ height: 96, left: 0, top: 0, width: 180 })
+      expect(readRenderedBox(history)).toEqual({ height: 264, left: 180, top: 96, width: 660 })
+      for (const tile of tiles) {
+        expect(tile).toHaveAttribute('data-moving')
+        startGeometryMotion(tile)
+      }
+
+      for (const tile of [profile, today, week, menu]) finishGeometryMotion(tile)
+      expect(history).toHaveAttribute('data-moving')
+      expect(root).toHaveAttribute('data-animating')
+      finishGeometryMotion(history)
+      expectImmediateLayout(root, tiles)
+    })
+
+    it('UC-016 / UC-018 / UC-021 / EX-009 - keeps the engaged tracks across a breakpoint and resumes at the requested sizes', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Geler' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Changer les tailles' }))
+      notifyResize(root, { height: 396, width: 480 })
+
+      expect(root).toHaveAttribute('data-layout', 'lg')
+      expect(readRenderedBox(profile)).toEqual({ height: 64, left: 0, top: 0, width: 240 })
+      expect(readRenderedBox(history)).toEqual({ height: 332, left: 240, top: 64, width: 240 })
+      expectImmediateLayout(root, tiles)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Dégeler' }))
+
+      expect(root).toHaveAttribute('data-layout', 'base')
+      expect(readRenderedBox(profile)).toEqual({ height: 96, left: 0, top: 0, width: 480 })
+      expect(readRenderedBox(history)).toEqual({
+        height: expect.closeTo(100, 1),
+        left: 0,
+        top: expect.closeTo(296, 1),
+        width: 480
+      })
+      expect(root).toHaveAttribute('data-animating')
+      expect(history).toHaveAttribute('data-moving')
+    })
+
+    it('UC-007 / UC-016 / UC-018 / EX-009 - finishes a track transition at its engaged target when frozen during motion', () => {
+      const changeSizes = screen.getByRole('button', { name: 'Changer les tailles' })
+      fireEvent.click(changeSizes)
+      for (const tile of tiles) startGeometryMotion(tile)
+      fireEvent.click(screen.getByRole('button', { name: 'Geler' }))
+      fireEvent.click(changeSizes)
+      notifyResize(root, { height: 396, width: 480 })
+
+      expect(root).toHaveAttribute('data-layout', 'lg')
+      expect(root).toHaveAttribute('data-animating')
+      expect(history).toHaveAttribute('data-moving')
+      expect(readRenderedBox(profile)).toEqual({ height: 96, left: 0, top: 0, width: 180 })
+      expect(readRenderedBox(history)).toEqual({ height: 300, left: 180, top: 96, width: 300 })
+
+      for (const tile of tiles) finishGeometryMotion(tile)
+
+      expect(root).toHaveAttribute('data-layout', 'lg')
+      expect(readRenderedBox(history)).toEqual({ height: 300, left: 180, top: 96, width: 300 })
+      expectImmediateLayout(root, tiles)
+    })
+  })
+
+  it('UC-006 / UC-021 / EX-009 - applies a tracks-only change immediately with reduced motion', () => {
+    prefersReducedMotion = true
+    render(<SizedTiles />)
+    const root = screen.getByTestId('sized-root')
+    notifyResize(root, { height: 360, width: 840 })
+    fireEvent.click(screen.getByRole('button', { name: 'Changer les tailles' }))
+
+    const history = screen.getByTestId('sized-history')
+    expect(readRenderedBox(history)).toEqual({ height: 264, left: 180, top: 96, width: 660 })
+    expectImmediateLayout(root, [history, screen.getByText('Profil')])
+  })
+
+  it('UC-006 / UC-021 / CR-003 - applies new tracks without motion when the CSS duration is 00ms', () => {
+    const style: TilesCssProperties = { '--tiles-layout-duration': '00ms', height: 240 }
+    const { rerender } = render(
+      <Tiles.Root
+        data-testid="zero-root"
+        layout={BORDER_LAYOUT}
+        style={style}
+        tracks={{ base: { columns: [240, 'fill'] } }}
+      >
+        <Tiles.Tile area="left">Left</Tiles.Tile>
+        <Tiles.Tile area="right">Right</Tiles.Tile>
+      </Tiles.Root>
+    )
+    const root = screen.getByTestId('zero-root')
+    const left = screen.getByText('Left')
+    const right = screen.getByText('Right')
+    notifyResize(root, { height: 240, width: 640 })
+    expect(readRenderedBox(left).width).toBe(240)
+
+    rerender(
+      <Tiles.Root
+        data-testid="zero-root"
+        layout={BORDER_LAYOUT}
+        style={style}
+        tracks={{ base: { columns: [180, 'fill'] } }}
+      >
+        <Tiles.Tile area="left">Left</Tiles.Tile>
+        <Tiles.Tile area="right">Right</Tiles.Tile>
+      </Tiles.Root>
+    )
+
+    expect(readRenderedBox(left)).toEqual({ height: 240, left: 0, top: 0, width: 180 })
+    expect(readRenderedBox(right)).toEqual({ height: 240, left: 180, top: 0, width: 460 })
+    expectImmediateLayout(root, [left, right])
+  })
+
+  it('UC-020 - adds fixed and flexible tracks across both axes of a rectangular span', () => {
+    const layout = {
+      base: [
+        ['top', 'top', 'top'],
+        ['left', 'main', 'main'],
+        ['left', 'main', 'main']
+      ]
+    } as const
+    render(
+      <Tiles.Root
+        data-testid="spanning-root"
+        layout={layout}
+        tracks={{ base: { columns: ['fill', 80.5, 'fill'], rows: ['fill', 'fill', 32] } }}
+      >
+        <Tiles.Tile area="top">Top</Tiles.Tile>
+        <Tiles.Tile area="left">Left</Tiles.Tile>
+        <Tiles.Tile area="main">Main</Tiles.Tile>
+      </Tiles.Root>
+    )
+
+    notifyResize(screen.getByTestId('spanning-root'), { height: 312, width: 640.5 })
+    expect(readRenderedBox(screen.getByText('Main'))).toEqual({
+      height: 172,
+      left: 280,
+      top: 140,
+      width: 360.5
+    })
+  })
+
+  it('UC-003 / UC-006 / UC-021 - inherits tracks only from the selected matrix and restores equal shares for an unsized one', () => {
+    render(
+      <Tiles.Root
+        data-testid="inherited-root"
+        layout={BREAKPOINT_LAYOUT}
+        style={ZERO_DURATION_STYLE}
+        tracks={{ xs: { columns: [120, 'fill'] } }}
+      >
+        <Tiles.Tile area="main">Main</Tiles.Tile>
+        <Tiles.Tile area="aside">Aside</Tiles.Tile>
+      </Tiles.Root>
+    )
+
+    const root = screen.getByTestId('inherited-root')
+    const main = screen.getByText('Main')
+    const aside = screen.getByText('Aside')
+
+    notifyResize(root, { height: 240, width: 384 })
+    expect(root).toHaveAttribute('data-layout', 'xs')
+    expect(readRenderedBox(aside)).toEqual({ height: 240, left: 120, top: 0, width: 264 })
+
+    notifyResize(root, { height: 240, width: 448 })
+    expect(root).toHaveAttribute('data-layout', 'md')
+    expect(readRenderedBox(aside)).toEqual({ height: 240, left: 0, top: 0, width: 224 })
+    expect(readRenderedBox(main)).toEqual({ height: 240, left: 224, top: 0, width: 224 })
+    expectImmediateLayout(root, [main, aside])
+  })
+
+  it.each([false, true])(
+    'UC-016 / UC-018 / UC-021 - adopts equivalent pixel targets without motion and uses the new rules on resize (initially frozen=%s)',
+    (frozen) => {
+      const children = [
+        <Tiles.Tile area="left" key="left">
+          Left
+        </Tiles.Tile>,
+        <Tiles.Tile area="right" key="right">
+          Right
+        </Tiles.Tile>
+      ]
+      const { rerender } = render(
+        <Tiles.Root frozen={frozen} data-testid="equal-root" layout={BORDER_LAYOUT}>
+          {children}
+        </Tiles.Root>
+      )
+      const root = screen.getByTestId('equal-root')
+      const left = screen.getByText('Left')
+      const right = screen.getByText('Right')
+      notifyResize(root, { height: 240, width: 480 })
+      expect(readRenderedBox(left).width).toBe(240)
+
+      const tracks = { base: { columns: [240, 'fill'] } } as const
+      rerender(
+        <Tiles.Root frozen={frozen} data-testid="equal-root" layout={BORDER_LAYOUT} tracks={tracks}>
+          {children}
+        </Tiles.Root>
+      )
+      if (frozen) {
+        rerender(
+          <Tiles.Root data-testid="equal-root" layout={BORDER_LAYOUT} tracks={tracks}>
+            {children}
+          </Tiles.Root>
+        )
+      }
+
+      expectImmediateLayout(root, [left, right])
+      notifyResize(root, { height: 300, width: 640 })
+      expect(readRenderedBox(left)).toEqual({ height: 300, left: 0, top: 0, width: 240 })
+      expect(readRenderedBox(right)).toEqual({ height: 300, left: 240, top: 0, width: 400 })
+      expectImmediateLayout(root, [left, right])
+    }
+  )
+
+  it('UC-007 / UC-016 / UC-018 / UC-021 - engages the latest pending matrix and sizes while a full-width span stays still', () => {
+    const layout = { base: STABLE_TILE_LAYOUT.base }
+    const latestLayout = { base: FROZEN_STABLE_REPLACEMENT_LAYOUT.base }
+    const children = [
+      <Tiles.Tile area="fixed" key="fixed">
+        Fixed
+      </Tiles.Tile>,
+      <Tiles.Tile area="upper" key="upper">
+        Upper
+      </Tiles.Tile>,
+      <Tiles.Tile area="lower" key="lower">
+        Lower
+      </Tiles.Tile>
+    ]
+    const { rerender } = render(
+      <Tiles.Root
+        frozen
+        layout={layout}
+        data-testid="pending-root"
+        tracks={{ base: { columns: [120, 'fill'] } }}
+      >
+        {children}
+      </Tiles.Root>
+    )
+    const root = screen.getByTestId('pending-root')
+    const fixed = screen.getByText('Fixed')
+    const upper = screen.getByText('Upper')
+    const lower = screen.getByText('Lower')
+    notifyResize(root, { height: 240, width: 600 })
+
+    for (const [pendingLayout, width] of [
+      [layout, 180],
+      [latestLayout, 240]
+    ] as const) {
+      rerender(
+        <Tiles.Root
+          frozen
+          layout={pendingLayout}
+          data-testid="pending-root"
+          tracks={{ base: { columns: [width, 'fill'] } }}
+        >
+          {children}
+        </Tiles.Root>
+      )
+      expect(readRenderedBox(fixed)).toEqual({ height: 120, left: 0, top: 0, width: 120 })
+      expectImmediateLayout(root, [fixed, upper, lower])
+    }
+
+    rerender(
+      <Tiles.Root
+        layout={latestLayout}
+        data-testid="pending-root"
+        tracks={{ base: { columns: [240, 'fill'] } }}
+      >
+        {children}
+      </Tiles.Root>
+    )
+
+    expect(readRenderedBox(fixed)).toEqual({ height: 120, left: 240, top: 0, width: 360 })
+    expect(readRenderedBox(upper)).toEqual({ height: 120, left: 0, top: 0, width: 240 })
+    expect(root).toHaveAttribute('data-animating')
+    expect(fixed).toHaveAttribute('data-moving')
+    expect(upper).toHaveAttribute('data-moving')
+    expect(lower).not.toHaveAttribute('data-moving')
   })
 
   it('UC-014 / UC-016 / EX-006 - freezes percentage geometry while rendered rectangles passively follow Root', async () => {
@@ -2631,6 +3232,124 @@ describe('Tiles', () => {
       expect(right).not.toHaveClass(`border-e-${border}`)
     }
   )
+
+  describe('when a standalone Root can hide its perimeter', () => {
+    const LAYOUT = {
+      base: [['sidebar'], ['content']],
+      lg: [['sidebar', 'content']]
+    } as const satisfies TilesLayout
+    const TRACKS = {
+      base: { rows: [48, 'fill'] },
+      lg: { columns: [48, 'fill'] }
+    } as const satisfies TilesTracks
+
+    function SidebarTiles({
+      border,
+      hidePerimeter,
+      width
+    }: Pick<ExpectedTilesRootProps, 'border' | 'hidePerimeter'> & { width: number }) {
+      return (
+        <Tiles.Root
+          data-testid="sidebar-root"
+          layout={LAYOUT}
+          tracks={TRACKS}
+          border={border}
+          hidePerimeter={hidePerimeter}
+          style={{ height: 320, width }}
+        >
+          <Tiles.Tile area="sidebar">Barre</Tiles.Tile>
+          <Tiles.Tile area="content">Contenu</Tiles.Tile>
+        </Tiles.Root>
+      )
+    }
+
+    function measureSidebarRoot(root: HTMLElement) {
+      // JSDOM has no Tailwind stylesheet. Use the documented perimeter utility to derive the content box.
+      const perimeter =
+        BORDER_WIDTHS.find((width) => root.classList.contains(`border-${width}`)) ?? 0
+      notifyResize(
+        root,
+        {
+          height: Number.parseFloat(root.style.height) - 2 * perimeter,
+          width: Number.parseFloat(root.style.width) - 2 * perimeter
+        },
+        perimeter
+      )
+    }
+
+    it('UC-023 / EX-011 - includes the sole separator in the 48px sidebar after both CSS layout transitions', () => {
+      expectTypeOf<TilesRootProps['hidePerimeter']>().toEqualTypeOf<boolean | undefined>()
+      const { rerender } = render(<SidebarTiles width={448} hidePerimeter />)
+
+      const root = screen.getByTestId('sidebar-root')
+      const sidebar = screen.getByText('Barre')
+      const content = screen.getByText('Contenu')
+      const tiles = [sidebar, content]
+
+      for (const width of [448, 512, 496]) {
+        if (width !== 448) rerender(<SidebarTiles width={width} hidePerimeter />)
+        measureSidebarRoot(root)
+        if (width !== 448) {
+          expect(root).toHaveAttribute('data-animating')
+          for (const tile of tiles) {
+            expect(tile).toHaveAttribute('data-moving')
+            startGeometryMotion(tile)
+          }
+          for (const tile of tiles) finishGeometryMotion(tile)
+        }
+        expectImmediateLayout(root, tiles)
+        const stacked = width < 512
+        expect(root).toHaveAttribute('data-layout', stacked ? 'base' : 'lg')
+        expect(readRenderedBox(sidebar)).toEqual(
+          stacked
+            ? { height: 48, left: 0, top: 0, width }
+            : { height: 320, left: 0, top: 0, width: 48 }
+        )
+        expect(readRenderedBox(content)).toEqual(
+          stacked
+            ? { height: 272, left: 0, top: 48, width }
+            : { height: 320, left: 48, top: 0, width: width - 48 }
+        )
+        expect(sidebar).toHaveClass(stacked ? 'border-b-1' : 'border-e-1', 'border-border')
+        expect(sidebar).not.toHaveClass(stacked ? 'border-e-1' : 'border-b-1')
+        expect(content).not.toHaveClass(stacked ? 'border-t-1' : 'border-s-1')
+      }
+      expect(root).toHaveClass('border-0')
+    })
+
+    it.each(BORDER_WIDTHS)(
+      'UC-017 / UC-023 - uses the full 32rem without changing the configured %ipx separator width',
+      async (border) => {
+        const { rerender } = render(
+          <SidebarTiles width={512} hidePerimeter={false} border={border} />
+        )
+        const root = screen.getByTestId('sidebar-root')
+        const sidebar = screen.getByText('Barre')
+        const content = screen.getByText('Contenu')
+
+        measureSidebarRoot(root)
+        expect(root).toHaveClass(`border-${border}`)
+        expect(root).toHaveAttribute('data-layout', border === 0 ? 'lg' : 'base')
+        expect(sidebar).toHaveClass(`border-${border === 0 ? 'e' : 'b'}-${border}`)
+
+        await act(async () => {
+          rerender(<SidebarTiles width={512} hidePerimeter border={border} />)
+        })
+        measureSidebarRoot(root)
+        if (border > 0) {
+          for (const tile of [sidebar, content]) {
+            startGeometryMotion(tile)
+            finishGeometryMotion(tile)
+          }
+        }
+        expectImmediateLayout(root, [sidebar, content])
+        expect(root).toHaveAttribute('data-layout', 'lg')
+        expect(readRenderedBox(content)).toEqual({ height: 320, left: 48, top: 0, width: 464 })
+        expect(sidebar).toHaveClass(`border-e-${border}`)
+        expect(root).toHaveClass('border-0')
+      }
+    )
+  })
 
   it('UC-009 / UC-017 / EX-007 - keeps a nested Root border network independent while suppressing its perimeter', async () => {
     render(

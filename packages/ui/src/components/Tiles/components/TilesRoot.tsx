@@ -26,39 +26,80 @@ import {
   type TilesLayoutState,
   type TilesRootContextValue
 } from '../constants/tilesRootContext'
+import { useTilesLayouts } from '../hooks/useTilesLayouts'
+import { useTilesMotion } from '../hooks/useTilesMotion'
 import { useTilesTheme } from '../hooks/useTilesTheme'
 import {
   type TilesArea,
   type TilesLayout,
   type TilesLayoutKey,
-  type TilesMatrix,
-  type TilesTheme
+  type TilesTheme,
+  type TilesTrackAxis,
+  type TilesTrackSet,
+  type TilesTracks
 } from '../types/TilesTypes'
 import { TilesScrollableTile } from './TilesScrollableTile'
 import { TilesTile, type TilesTileProps } from './TilesTile'
 
-export type TilesRootProps<Area extends TilesArea = TilesArea> = useRender.ComponentProps<
-  'div',
-  Record<string, never>
-> & {
-  border?: 0 | 1 | 2 | 4 | 8
-  frozen?: boolean
-  layout: TilesLayout<Area>
-  theme?: TilesTheme
+type TilesFillFlags<X extends TilesTrackAxis> = {
+  [I in keyof X]: [X[I]] extends ['fill'] ? true : false
 }
 
-export function TilesRoot<Area extends TilesArea = TilesArea>({
+type TilesInvalidAxis<X> = X extends TilesTrackAxis
+  ? number extends X['length']
+    ? 'fill' extends X[number]
+      ? never
+      : X
+    : true extends TilesFillFlags<X>[number]
+      ? never
+      : X
+  : never
+
+// Distribute before reading keys so a valid branch cannot hide invalid tracks in another.
+type TilesInvalidSet<S> = S extends TilesTrackSet
+  ? { [A in keyof S]-?: A extends keyof TilesTrackSet ? TilesInvalidAxis<S[A]> : A }[keyof S]
+  : never
+
+type TilesInvalidTracks<T> = T extends TilesTracks
+  ? { [K in keyof T]-?: K extends TilesLayoutKey ? TilesInvalidSet<T[K]> : K }[keyof T]
+  : never
+
+type TilesCheckedTracks<T> = [TilesInvalidTracks<T>] extends [never] ? T : never
+
+// Infer the entire tracks prop before checking it, including unions of literal configurations.
+export type TilesRootProps<
+  Area extends TilesArea = TilesArea,
+  T extends TilesTracks = TilesTracks
+> = useRender.ComponentProps<'div', Record<string, never>> & {
+  border?: 0 | 1 | 2 | 4 | 8
+  frozen?: boolean
+  hidePerimeter?: boolean
+  layout: TilesLayout<Area>
+  theme?: TilesTheme
+  tracks?: T
+} & {
+  tracks?: NoInfer<TilesCheckedTracks<T>>
+}
+
+export function TilesRoot<
+  Area extends TilesArea = TilesArea,
+  const T extends TilesTracks = TilesTracks
+>({
   border = 1,
   children,
   frozen,
+  hidePerimeter = false,
   layout,
   render,
   theme = 'inherit',
+  tracks,
   ...props
-}: TilesRootProps<Area>): ReactElement {
+}: TilesRootProps<Area, T>): ReactElement {
   const parentRootContext = useContext(tilesRootContext)
+  const perimeter = hidePerimeter || parentRootContext !== null ? 0 : border
   const rootRef = useRef<HTMLDivElement>(null)
   const initialSizeRef = useRef<HTMLDivElement>(null)
+  const canAnimate = useTilesMotion(rootRef)
   const effectiveTheme = useTilesTheme(rootRef, theme)
   const directAreas = useMemo(
     () =>
@@ -76,114 +117,7 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
       }),
     [children]
   )
-  const compiledLayouts = useMemo(() => {
-    if (!Object.prototype.hasOwnProperty.call(layout, 'base')) {
-      throw new Error('Tiles layout must include a base matrix.')
-    }
-
-    const uniqueDirectAreas = new Set<string>()
-
-    for (const area of directAreas) {
-      if (uniqueDirectAreas.has(area)) {
-        throw new Error(`Tiles direct Tile area "${area}" must be unique.`)
-      }
-
-      uniqueDirectAreas.add(area)
-    }
-
-    const layouts = new Map<TilesLayoutKey, ReadonlyMap<string, TilesGeometry>>()
-
-    for (const [layoutKey, matrix] of Object.entries(layout) as [
-      TilesLayoutKey,
-      TilesMatrix<Area>
-    ][]) {
-      if (matrix.length === 0) {
-        throw new Error(`Tiles layout "${layoutKey}" must contain at least one row.`)
-      }
-
-      const columnCount = (matrix[0] as readonly Area[]).length
-
-      if (columnCount === 0) {
-        throw new Error(`Tiles layout "${layoutKey}" rows must contain at least one area.`)
-      }
-
-      const boundsByArea = new Map<
-        string,
-        { maximumColumn: number; maximumRow: number; minimumColumn: number; minimumRow: number }
-      >()
-
-      for (const [rowIndex, row] of matrix.entries()) {
-        if (row.length !== columnCount) {
-          throw new Error(`Tiles layout "${layoutKey}" must use equal row lengths.`)
-        }
-
-        for (const [columnIndex, area] of row.entries()) {
-          if (typeof area !== 'string' || area.length === 0) {
-            throw new Error(`Tiles layout "${layoutKey}" contains an empty area identity.`)
-          }
-
-          const bounds = boundsByArea.get(area)
-
-          if (bounds === undefined) {
-            boundsByArea.set(area, {
-              maximumColumn: columnIndex,
-              maximumRow: rowIndex,
-              minimumColumn: columnIndex,
-              minimumRow: rowIndex
-            })
-          } else {
-            bounds.maximumColumn = Math.max(bounds.maximumColumn, columnIndex)
-            bounds.maximumRow = Math.max(bounds.maximumRow, rowIndex)
-            bounds.minimumColumn = Math.min(bounds.minimumColumn, columnIndex)
-            bounds.minimumRow = Math.min(bounds.minimumRow, rowIndex)
-          }
-        }
-      }
-
-      for (const [area, bounds] of boundsByArea) {
-        for (let rowIndex = bounds.minimumRow; rowIndex <= bounds.maximumRow; rowIndex += 1) {
-          for (
-            let columnIndex = bounds.minimumColumn;
-            columnIndex <= bounds.maximumColumn;
-            columnIndex += 1
-          ) {
-            if (matrix[rowIndex]?.[columnIndex] !== area) {
-              throw new Error(`Tiles layout "${layoutKey}" area "${area}" must form one rectangle.`)
-            }
-          }
-        }
-      }
-
-      for (const area of uniqueDirectAreas) {
-        if (!boundsByArea.has(area)) {
-          throw new Error(`Tiles layout "${layoutKey}" is missing direct Tile area "${area}".`)
-        }
-      }
-
-      for (const area of boundsByArea.keys()) {
-        if (!uniqueDirectAreas.has(area)) {
-          throw new Error(`Tiles layout "${layoutKey}" area "${area}" has no direct Tile.`)
-        }
-      }
-
-      const geometries = new Map<string, TilesGeometry>()
-
-      for (const [area, bounds] of boundsByArea) {
-        geometries.set(area, {
-          height: ((bounds.maximumRow - bounds.minimumRow + 1) / matrix.length) * 100,
-          left: (bounds.minimumColumn / columnCount) * 100,
-          separatorBlockEnd: bounds.maximumRow < matrix.length - 1,
-          separatorInlineEnd: bounds.maximumColumn < columnCount - 1,
-          top: (bounds.minimumRow / matrix.length) * 100,
-          width: ((bounds.maximumColumn - bounds.minimumColumn + 1) / columnCount) * 100
-        })
-      }
-
-      layouts.set(layoutKey, geometries)
-    }
-
-    return layouts
-  }, [directAreas, layout])
+  const compiledLayouts = useTilesLayouts(layout, tracks, directAreas)
   const [layoutState, setLayoutState] = useState<TilesLayoutState>(() => ({
     geometries: compiledLayouts.get('base') as ReadonlyMap<string, TilesGeometry>,
     layoutKey: 'base',
@@ -195,9 +129,7 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
   const [separatorColor, setSeparatorColor] = useState('var(--border)')
   const compiledLayoutsRef = useRef(compiledLayouts)
   const frozenRef = useRef(frozen)
-  const latestMeasuredWidth = useRef<number | null>(null)
-  const previousFrozen = useRef(frozen)
-  const previousLayout = useRef(layout)
+  const latestSize = useRef<{ height: number; width: number } | null>(null)
 
   compiledLayoutsRef.current = compiledLayouts
   frozenRef.current = frozen
@@ -208,138 +140,164 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
     setSeparatorColor(getComputedStyle(root).getPropertyValue('--border').trim())
   }, [effectiveTheme])
 
-  const commitLayoutForWidth = useCallback((width: number) => {
-    const initial = latestMeasuredWidth.current === null
-    latestMeasuredWidth.current = width
+  const commitLayout = useCallback(
+    (width: number, height: number) => {
+      const initial = latestSize.current === null
+      latestSize.current = { height, width }
 
-    if (!initial && frozenRef.current === true) {
-      return
-    }
+      if (!initial && frozenRef.current === true) {
+        return
+      }
 
+      const currentCompiledLayouts = compiledLayoutsRef.current
+      const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const remSize = Number.isFinite(rootFontSize) ? rootFontSize : 16
+      let nextLayoutKey: TilesLayoutKey = 'base'
+
+      for (const [breakpoint, minimumWidthInRem] of TILES_CONTAINER_BREAKPOINTS) {
+        if (currentCompiledLayouts.has(breakpoint) && width >= minimumWidthInRem * remSize) {
+          nextLayoutKey = breakpoint
+        }
+      }
+
+      const nextGeometries = currentCompiledLayouts.get(nextLayoutKey) as ReadonlyMap<
+        string,
+        TilesGeometry
+      >
+      const shouldAnimate = !initial && canAnimate()
+
+      setLayoutState((currentState) => {
+        if (
+          currentState.layoutKey === nextLayoutKey &&
+          currentState.geometries === nextGeometries
+        ) {
+          return currentState
+        }
+
+        const movingProperties = new Map(currentState.movingProperties)
+        const targetVersions = new Map(currentState.targetVersions)
+
+        for (const [area, nextGeometry] of nextGeometries) {
+          const currentGeometry = currentState.geometries.get(area)
+
+          if (currentGeometry === undefined) {
+            continue
+          }
+
+          const changedProperties = TILES_GEOMETRY_PROPERTIES.filter((property) => {
+            const size = property === 'left' || property === 'width' ? width : height
+            const before = currentGeometry[property]
+            const after = nextGeometry[property]
+            const previousPixels = size * before.fraction + before.pixels
+            const nextPixels = size * after.fraction + after.pixels
+
+            // A new rule may resolve to the same rectangle at the current container size.
+            return Math.abs(nextPixels - previousPixels) > Number.EPSILON * size
+          })
+
+          if (changedProperties.length > 0) {
+            const areaTargetVersions = new Map(targetVersions.get(area))
+
+            for (const property of changedProperties) {
+              areaTargetVersions.set(property, (areaTargetVersions.get(property) ?? 0) + 1)
+            }
+
+            targetVersions.set(area, areaTargetVersions)
+
+            if (shouldAnimate) {
+              movingProperties.set(
+                area,
+                new Set([...(movingProperties.get(area) ?? []), ...changedProperties])
+              )
+            }
+          }
+        }
+
+        if (!shouldAnimate) {
+          movingProperties.clear()
+        }
+
+        return {
+          geometries: nextGeometries,
+          layoutKey: nextLayoutKey,
+          movingProperties,
+          targetVersions,
+          transitionsSuppressed: !shouldAnimate
+        }
+      })
+    },
+    [canAnimate]
+  )
+
+  const measureContentBox = useCallback(() => {
     const root = rootRef.current as HTMLElement
-    const currentCompiledLayouts = compiledLayoutsRef.current
-    const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-    const remSize = Number.isFinite(rootFontSize) ? rootFontSize : 16
-    let nextLayoutKey: TilesLayoutKey = 'base'
+    // At mount a normal-flow child gives the fractional content size, including scrollbar gutters.
+    const initialSize = initialSizeRef.current && getComputedStyle(initialSizeRef.current)
+    const style = getComputedStyle(root)
 
-    for (const [breakpoint, minimumWidthInRem] of TILES_CONTAINER_BREAKPOINTS) {
-      if (currentCompiledLayouts.has(breakpoint) && width >= minimumWidthInRem * remSize) {
-        nextLayoutKey = breakpoint
-      }
+    function measure(
+      axis: 'height' | 'width',
+      clientSize: number,
+      padding: number,
+      borders: number
+    ) {
+      const paddingBox = style[axis].endsWith('px')
+        ? Number.parseFloat(style[axis]) - borders
+        : clientSize
+      // clientWidth and clientHeight exclude gutters but round to integer pixels.
+      const available =
+        clientSize && Math.abs(paddingBox - clientSize) > 0.5 ? clientSize : paddingBox
+
+      return Number(initialSize?.[axis].replace(/px$/, '')) || available - padding
     }
 
-    const nextGeometries = currentCompiledLayouts.get(nextLayoutKey) as ReadonlyMap<
-      string,
-      TilesGeometry
-    >
-    const configuredDuration = getComputedStyle(root)
-      .getPropertyValue('--tiles-layout-duration')
-      .trim()
-    const shouldAnimate =
-      !initial &&
-      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
-      !/^0(?:\.0+)?(?:ms|s)$/.test(configuredDuration)
-
-    setLayoutState((currentState) => {
-      if (currentState.layoutKey === nextLayoutKey && currentState.geometries === nextGeometries) {
-        return currentState
-      }
-
-      const movingProperties = new Map(currentState.movingProperties)
-      const targetVersions = new Map(currentState.targetVersions)
-
-      for (const [area, nextGeometry] of nextGeometries) {
-        const currentGeometry = currentState.geometries.get(area)
-
-        if (currentGeometry === undefined) {
-          continue
-        }
-
-        const changedProperties = TILES_GEOMETRY_PROPERTIES.filter(
-          (property) => currentGeometry[property] !== nextGeometry[property]
-        )
-
-        if (changedProperties.length > 0) {
-          const areaTargetVersions = new Map(targetVersions.get(area))
-
-          for (const property of changedProperties) {
-            areaTargetVersions.set(property, (areaTargetVersions.get(property) ?? 0) + 1)
-          }
-
-          targetVersions.set(area, areaTargetVersions)
-
-          if (shouldAnimate) {
-            movingProperties.set(
-              area,
-              new Set([...(movingProperties.get(area) ?? []), ...changedProperties])
-            )
-          }
-        }
-      }
-
-      if (!shouldAnimate) {
-        movingProperties.clear()
-      }
-
-      return {
-        geometries: nextGeometries,
-        layoutKey: nextLayoutKey,
-        movingProperties,
-        targetVersions,
-        transitionsSuppressed: !shouldAnimate
-      }
-    })
+    return {
+      height: measure(
+        'height',
+        root.clientHeight,
+        (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0),
+        (Number.parseFloat(style.borderTopWidth) || 0) +
+          (Number.parseFloat(style.borderBottomWidth) || 0)
+      ),
+      width: measure(
+        'width',
+        root.clientWidth,
+        (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0),
+        (Number.parseFloat(style.borderLeftWidth) || 0) +
+          (Number.parseFloat(style.borderRightWidth) || 0)
+      )
+    }
   }, [])
 
   useLayoutEffect(() => {
-    const configurationChanged = previousLayout.current !== layout
-    const resumed = previousFrozen.current === true && frozen !== true
-
-    previousFrozen.current = frozen
-    previousLayout.current = layout
-
-    if (latestMeasuredWidth.current === null) {
+    if (frozen || latestSize.current === null) {
       return
     }
 
-    if (resumed || (configurationChanged && frozen !== true)) {
-      commitLayoutForWidth(latestMeasuredWidth.current)
-    }
-  })
+    // This render may also have resized Root before ResizeObserver delivers its next entry.
+    const { height, width } = measureContentBox()
+    commitLayout(width || latestSize.current.width, height || latestSize.current.height)
+  }, [commitLayout, frozen, layout, measureContentBox, tracks])
 
   useLayoutEffect(() => {
     const root = rootRef.current as HTMLElement
-    // A normal-flow child fills the content box, including fractional reductions from scrollbar
-    // gutters. Read its used width before mounting descendants that measure their own allocation.
-    const initialSize = initialSizeRef.current
-    const measuredWidth =
-      initialSize && Number(getComputedStyle(initialSize).width.replace(/px$/, ''))
-    const style = getComputedStyle(root)
-    const padding =
-      (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0)
-    const borders =
-      (Number.parseFloat(style.borderLeftWidth) || 0) +
-      (Number.parseFloat(style.borderRightWidth) || 0)
-    const paddingBoxWidth = style.width.endsWith('px')
-      ? Number.parseFloat(style.width) - borders
-      : root.clientWidth
-    const width = measuredWidth || paddingBoxWidth - padding
+    const { height, width } = measureContentBox()
 
     if (width > 0) {
-      commitLayoutForWidth(width)
+      commitLayout(width, height)
     }
     setCanRenderTiles(true)
 
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0] as ResizeObserverEntry
       const contentBoxSize = entry.contentBoxSize[0] as ResizeObserverSize
-      commitLayoutForWidth(contentBoxSize.inlineSize)
+      commitLayout(contentBoxSize.inlineSize, contentBoxSize.blockSize)
     })
 
     observer.observe(root)
 
     return () => observer.disconnect()
-  }, [commitLayoutForWidth])
+  }, [commitLayout, measureContentBox])
 
   useLayoutEffect(() => {
     if (!layoutState.transitionsSuppressed) {
@@ -408,14 +366,11 @@ export function TilesRoot<Area extends TilesArea = TilesArea>({
         children: canRenderTiles ? (
           children
         ) : (
-          <div aria-hidden className="h-0 w-full shrink-0" ref={initialSizeRef} />
+          <div aria-hidden className="h-full w-full shrink-0" ref={initialSizeRef} />
         ),
         className: mergeProps<'div'>(
           { className: 'tiles-layout-defaults border-border' },
-          {
-            className:
-              parentRootContext === null ? TILES_ROOT_BORDER_CLASS_NAMES[border] : 'border-0'
-          }
+          { className: TILES_ROOT_BORDER_CLASS_NAMES[perimeter] }
         ).className,
         'data-animating': layoutState.movingProperties.size > 0 ? '' : undefined,
         'data-layout': layoutState.layoutKey,

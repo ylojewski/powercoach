@@ -3,13 +3,18 @@ import { createContext } from 'react'
 import { type TilesLayoutKey } from '../types/TilesTypes'
 import { type TilesGeometryProperty } from './tilesConstants'
 
+export interface TilesLength {
+  fraction: number
+  pixels: number
+}
+
 export interface TilesGeometry {
-  height: number
-  left: number
+  height: TilesLength
+  left: TilesLength
   separatorBlockEnd: boolean
   separatorInlineEnd: boolean
-  top: number
-  width: number
+  top: TilesLength
+  width: TilesLength
 }
 
 export interface TilesLayoutState {

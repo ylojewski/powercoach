@@ -1,7 +1,7 @@
 import { type Meta, type StoryObj } from '@storybook/react-vite'
 import { Component, useState, type ReactNode } from 'react'
 
-import { Tiles, type TilesLayout } from '../..'
+import { Tiles, type TilesLayout, type TilesTrack, type TilesTracks } from '../..'
 
 const DASHBOARD_LAYOUT = {
   base: [['main'], ['aside'], ['secondary'], ['footer']],
@@ -92,6 +92,39 @@ const SCROLLABLE_LAYOUT = {
   base: [['history'], ['summary']],
   sm: [['history', 'summary']]
 } as const satisfies TilesLayout<'history' | 'summary'>
+
+const SIZED_LAYOUT = {
+  base: [
+    ['profile', 'profile'],
+    ['today', 'week'],
+    ['menu', 'menu'],
+    ['history', 'history']
+  ],
+  lg: [
+    ['profile', 'today', 'week'],
+    ['menu', 'history', 'history']
+  ]
+} as const satisfies TilesLayout
+
+const NORMAL_TRACKS = {
+  base: { rows: [64, 'fill', 'fill', 'fill'] },
+  lg: { columns: [240, 'fill', 'fill'], rows: [64, 'fill'] }
+} as const satisfies TilesTracks
+
+const ALTERNATE_TRACKS = {
+  base: { rows: [96, 'fill', 'fill', 'fill'] },
+  lg: { columns: [180, 'fill', 'fill'], rows: [96, 'fill'] }
+} as const satisfies TilesTracks
+
+const SIDEBAR_LAYOUT = {
+  base: [['sidebar'], ['content']],
+  lg: [['sidebar', 'content']]
+} as const satisfies TilesLayout
+
+const SIDEBAR_TRACKS = {
+  base: { rows: [48, 'fill'] },
+  lg: { columns: [48, 'fill'] }
+} as const satisfies TilesTracks
 
 const BORDER_WIDTHS = [0, 1, 2, 4, 8] as const
 
@@ -588,6 +621,166 @@ export const Ex008ScrollableTileSurfaceAndRemountBoundary = {
             </Tiles.Tile>
           </Tiles.Root>
         </div>
+      </div>
+    )
+  }
+} satisfies Story
+
+export const Ex009FixedAndFlexibleTracks = {
+  name: 'EX-009 - Dimensions fixes et partage de l’espace disponible',
+  parameters: { controls: { include: ['border', 'theme'] } },
+  render: ({ border, theme }) => {
+    const [frozen, setFrozen] = useState(false)
+    const [changed, setChanged] = useState(false)
+    const tracks = changed ? ALTERNATE_TRACKS : NORMAL_TRACKS
+
+    return (
+      <div className="grid gap-3">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="border border-foreground px-3 py-2"
+            onClick={() => setFrozen((value) => !value)}
+          >
+            {frozen ? 'Dégeler' : 'Geler'}
+          </button>
+          <button
+            type="button"
+            className="border border-foreground px-3 py-2"
+            onClick={() => setChanged((value) => !value)}
+          >
+            Changer les tailles
+          </button>
+        </div>
+        <output>
+          {frozen ? 'Disposition gelée' : 'Disposition adaptative'} ·{' '}
+          {changed ? 'Tailles alternatives demandées' : 'Tailles initiales demandées'} · Profil de{' '}
+          {tracks.lg.columns[0]} px en lg · En-tête de {tracks.base.rows[0]} px
+        </output>
+        <div
+          className="resize overflow-auto"
+          style={{ height: 362, minHeight: 240, minWidth: 320, width: 842 }}
+        >
+          <Tiles.Root
+            border={border}
+            className="group/tiles h-full w-full text-sm"
+            frozen={frozen}
+            layout={SIZED_LAYOUT}
+            theme={theme}
+            tracks={tracks}
+          >
+            <Tiles.Tile area="profile" className="p-2">
+              Profil · <span className="hidden group-data-[layout=base]/tiles:inline">base</span>
+              <span className="hidden group-data-[layout=lg]/tiles:inline">lg</span>
+              <span className="hidden group-data-[animating]/tiles:inline"> · en mouvement</span>
+              <span className="group-data-[animating]/tiles:hidden"> · au repos</span>
+            </Tiles.Tile>
+            <Tiles.Tile area="today" className="overflow-hidden p-2">
+              Jour
+            </Tiles.Tile>
+            <Tiles.Tile area="week" className="overflow-hidden p-2">
+              Semaine
+            </Tiles.Tile>
+            <Tiles.Tile area="menu" className="p-2">
+              Menu
+            </Tiles.Tile>
+            <Tiles.ScrollableTile area="history">
+              <div className="flex h-[40rem] flex-col justify-between p-2">
+                <span>Historique</span>
+                <span>Fin de l’historique</span>
+              </div>
+            </Tiles.ScrollableTile>
+          </Tiles.Root>
+        </div>
+      </div>
+    )
+  }
+} satisfies Story
+
+export const Ex010MissingFlexibleColumn = {
+  name: 'EX-010 - Axe dynamique sans part flexible',
+  parameters: { controls: { include: ['border', 'theme'] } },
+  render: ({ border, theme }) => {
+    const [flexible, setFlexible] = useState(false)
+    const columns: TilesTrack[] = [240, flexible ? 'fill' : 160]
+
+    return (
+      <div className="grid gap-3">
+        <button
+          type="button"
+          className="w-fit border border-foreground px-3 py-2"
+          onClick={() => setFlexible((value) => !value)}
+        >
+          {flexible
+            ? 'Fixer la seconde colonne à 160 px'
+            : 'Utiliser « fill » pour la seconde colonne'}
+        </button>
+        <code>columns = {JSON.stringify(columns)}</code>
+        <StoryErrorBoundary key={String(flexible)}>
+          <Tiles.Root
+            border={border}
+            className="h-48 min-w-80"
+            layout={{ base: [['menu', 'main']] }}
+            theme={theme}
+            tracks={{ base: { columns } }}
+          >
+            <Tiles.Tile area="menu" className="p-2">
+              Menu
+            </Tiles.Tile>
+            <Tiles.Tile area="main" className="p-2">
+              Contenu
+            </Tiles.Tile>
+          </Tiles.Root>
+        </StoryErrorBoundary>
+      </div>
+    )
+  }
+} satisfies Story
+
+export const Ex011TilesWithoutPerimeter = {
+  args: { hidePerimeter: true },
+  argTypes: { hidePerimeter: { control: 'boolean' } },
+  name: 'EX-011 - Garder le séparateur sans contour extérieur',
+  parameters: { controls: { include: ['border', 'hidePerimeter'] } },
+  render: ({ border, hidePerimeter }) => {
+    const [width, setWidth] = useState(28)
+
+    return (
+      <div className="grid gap-3">
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2">
+            Largeur
+            <input
+              type="range"
+              min={24}
+              max={40}
+              value={width}
+              onChange={(event) => setWidth(event.currentTarget.valueAsNumber)}
+            />
+          </label>
+          <output>{width} rem</output>
+        </div>
+        <Tiles.Root
+          border={border}
+          className="group/tiles text-sm"
+          hidePerimeter={hidePerimeter}
+          layout={SIDEBAR_LAYOUT}
+          style={{ height: '20rem', width: `${width}rem` }}
+          tracks={SIDEBAR_TRACKS}
+        >
+          <Tiles.Tile area="sidebar" className="grid place-items-center">
+            Barre
+          </Tiles.Tile>
+          <Tiles.Tile area="content" className="grid place-content-center text-center">
+            Contenu
+            <div className="text-xs">
+              <span className="hidden group-data-[layout=base]/tiles:inline">base</span>
+              <span className="hidden group-data-[layout=lg]/tiles:inline">lg</span>
+              <span className="hidden group-data-[animating]/tiles:inline"> · en mouvement</span>
+              <span className="group-data-[animating]/tiles:hidden"> · au repos</span>
+            </div>
+          </Tiles.Tile>
+        </Tiles.Root>
       </div>
     )
   }

@@ -71,7 +71,7 @@ export function RailsRail({
                   ? `
                       group/rails-rail box-border flex h-full w-10 shrink-0 px-0 py-0
                       [writing-mode:horizontal-tb]
-                      [border-width:var(--rails-border-width)]
+                      [border-width:var(--rails-perpendicular-border-width)_var(--rails-border-width)]
                       [&_[data-reveal-source]]:relative [&_[data-reveal-source]]:flex
                       [&_[data-reveal-source]]:size-full
                       [&_[data-reveal-source]]:overflow-visible
@@ -89,7 +89,7 @@ export function RailsRail({
                   : `
                       group/rails-rail box-border flex h-10 w-full shrink-0 items-center justify-start px-3 py-0
                       [writing-mode:horizontal-tb]
-                      [border-width:var(--rails-border-width)]
+                      [border-width:var(--rails-border-width)_var(--rails-perpendicular-border-width)]
                       [&_[data-reveal-source]]:relative [&_[data-reveal-source]]:flex
                       [&_[data-reveal-source]]:size-full [&_[data-reveal-source]]:items-center
                       [&_[data-reveal-source]]:overflow-visible

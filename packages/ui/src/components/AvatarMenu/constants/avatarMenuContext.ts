@@ -10,6 +10,7 @@ export interface AvatarMenuPositioningAnchor {
 export interface AvatarMenuContextValue {
   activationDirection: AvatarMenuActivationDirection
   controlled: boolean
+  disableTranslation: boolean
   orientation: 'horizontal' | 'vertical'
   positioningAnchor: AvatarMenuPositioningAnchor | null
   positioningTriggerActive: boolean

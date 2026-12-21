@@ -17,7 +17,13 @@ import {
   type ReactElement
 } from 'react'
 
-import { Avatar, AvatarMenu, Button, type AvatarMenuRootProps } from '../..'
+import {
+  Avatar,
+  AvatarMenu,
+  Button,
+  type AvatarMenuPositionerProps,
+  type AvatarMenuRootProps
+} from '../..'
 
 const meta = {
   argTypes: {
@@ -38,17 +44,29 @@ interface HorizontalAvatarMenuStoryArgs {
   direction: 'ltr' | 'rtl'
 }
 
-interface AvatarMenuShellProps {
+interface AvatarMenuTranslationStoryArgs extends Pick<
+  AvatarMenuRootProps,
+  'disableTranslation' | 'orientation'
+> {
+  availableSpace: number
+  direction: 'ltr' | 'rtl'
+}
+
+interface AvatarMenuShellProps extends Pick<AvatarMenuPositionerProps, 'collisionBoundary'> {
   children: ReactElement | ReactElement[]
   keepMounted?: boolean
 }
 
-function AvatarMenuShell({ children, keepMounted }: AvatarMenuShellProps): ReactElement {
+function AvatarMenuShell({
+  children,
+  collisionBoundary,
+  keepMounted
+}: AvatarMenuShellProps): ReactElement {
   return (
     <>
       {children}
       <AvatarMenu.Portal keepMounted={keepMounted}>
-        <AvatarMenu.Positioner>
+        <AvatarMenu.Positioner collisionBoundary={collisionBoundary}>
           <AvatarMenu.Popup>
             <AvatarMenu.Viewport />
           </AvatarMenu.Popup>
@@ -296,6 +314,71 @@ function AvatarClickMenu({ orientation }: Pick<AvatarMenuRootProps, 'orientation
   )
 }
 
+function AvatarMenuTranslation({
+  availableSpace,
+  direction,
+  disableTranslation,
+  orientation
+}: AvatarMenuTranslationStoryArgs): ReactElement {
+  const [boundary, setBoundary] = useState<HTMLDivElement | null>(null)
+  const [clicks, setClicks] = useState(0)
+  const position =
+    orientation === 'horizontal'
+      ? { bottom: availableSpace, insetInlineStart: 32 }
+      : { insetInlineEnd: availableSpace, top: 32 }
+  const athletes = [
+    { id: 'amina', initials: 'AM', name: 'Amina Diallo' },
+    { id: 'yann', initials: 'YA', name: 'Yann Lojewski' }
+  ] as const
+
+  return (
+    <div className="grid gap-4">
+      <output>Clics sur les avatars {clicks}</output>
+      <div
+        className="relative h-80 w-[min(36rem,90vw)] outline-dashed"
+        dir={direction}
+        ref={setBoundary}
+      >
+        <AvatarMenu.Root
+          className="absolute w-fit"
+          disableTranslation={disableTranslation}
+          orientation={orientation}
+          style={position}
+        >
+          <AvatarMenuShell collisionBoundary={boundary ?? undefined}>
+            <AvatarMenu.List className="gap-2">
+              {athletes.map(({ id, initials, name }) => (
+                <AvatarMenu.Item className="size-9 outline-dashed" key={id} value={id}>
+                  <AvatarMenu.Trigger
+                    active={id === 'amina'}
+                    aria-label={`Ouvrir le menu de ${name}`}
+                    onClick={() => setClicks((count) => count + 1)}
+                  >
+                    <Avatar.Fallback>{initials}</Avatar.Fallback>
+                  </AvatarMenu.Trigger>
+                  <AvatarMenu.Content>
+                    <AvatarMenu.Group>
+                      <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                      <AvatarMenu.Link href={`#${id}-accueil`} icon={<Home />}>
+                        Accueil
+                      </AvatarMenu.Link>
+                      {id === 'yann' && (
+                        <AvatarMenu.Link href="#yann-calendrier" icon={<CalendarDays />}>
+                          Calendrier des compétitions
+                        </AvatarMenu.Link>
+                      )}
+                    </AvatarMenu.Group>
+                  </AvatarMenu.Content>
+                </AvatarMenu.Item>
+              ))}
+            </AvatarMenu.List>
+          </AvatarMenuShell>
+        </AvatarMenu.Root>
+      </div>
+    </div>
+  )
+}
+
 const RouterLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<'a'> & { to: string }>(
   function RouterLink({ to, ...props }, ref) {
     return <a {...props} href={to} ref={ref} />
@@ -533,3 +616,20 @@ export const Ex009AvatarClickDuringOpening = {
   name: 'EX-009 - Survoler un avatar actif et cliquer pendant l’ouverture du menu',
   render: ({ orientation }) => <AvatarClickMenu orientation={orientation} />
 } satisfies Story
+
+export const Ex010DisableTranslation = {
+  args: {
+    availableSpace: 240,
+    direction: 'ltr',
+    disableTranslation: true,
+    orientation: 'vertical'
+  },
+  argTypes: {
+    availableSpace: { control: { max: 280, min: 0, step: 1, type: 'number' } },
+    direction: { control: 'inline-radio', options: ['ltr', 'rtl'] },
+    disableTranslation: { control: 'boolean' },
+    orientation: { control: 'inline-radio', options: ['vertical', 'horizontal'] }
+  },
+  name: 'EX-010 - Ouvrir le menu sans déplacer les avatars',
+  render: (args) => <AvatarMenuTranslation {...args} />
+} satisfies StoryObj<AvatarMenuTranslationStoryArgs>

@@ -27,7 +27,7 @@ export function AvatarMenuTriggerSurface({
   elementProps,
   state
 }: AvatarMenuTriggerSurfaceProps): ReactElement {
-  const { orientation, registerTrigger, setPositioningTrigger } = useContext(
+  const { disableTranslation, orientation, registerTrigger, setPositioningTrigger } = useContext(
     avatarMenuContext
   ) as AvatarMenuContextValue
   const itemValue = useContext(avatarMenuItemValueContext)
@@ -58,28 +58,30 @@ export function AvatarMenuTriggerSurface({
       className={resolveAvatarMenuClassName(
         elementProps.className,
         state,
-        orientation === 'horizontal'
-          ? // prettier-ignore
-            `
-              overflow-visible
-              translate-y-0 transition-[translate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]
-              data-active:translate-y-2.5 data-popup-open:translate-y-2.5
-              data-popup-open:before:absolute data-popup-open:before:inset-x-0
-              data-popup-open:before:bottom-full data-popup-open:before:h-2.5
-              data-popup-open:before:content-['']
-              motion-reduce:duration-0
-            `
-          : // prettier-ignore
-            `
-              overflow-visible
-              translate-x-0 transition-[translate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]
-              data-active:translate-x-2.5 rtl:data-active:-translate-x-2.5
-              data-popup-open:translate-x-2.5 rtl:data-popup-open:-translate-x-2.5
-              data-popup-open:before:absolute data-popup-open:before:inset-y-0
-              data-popup-open:before:end-full data-popup-open:before:w-2.5
-              data-popup-open:before:content-['']
-              motion-reduce:duration-0
-            `
+        disableTranslation
+          ? 'overflow-visible translate-0'
+          : orientation === 'horizontal'
+            ? // prettier-ignore
+              `
+                overflow-visible
+                translate-y-0 transition-[translate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]
+                data-active:translate-y-2.5 data-popup-open:translate-y-2.5
+                data-popup-open:before:absolute data-popup-open:before:inset-x-0
+                data-popup-open:before:bottom-full data-popup-open:before:h-2.5
+                data-popup-open:before:content-['']
+                motion-reduce:duration-0
+              `
+            : // prettier-ignore
+              `
+                overflow-visible
+                translate-x-0 transition-[translate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]
+                data-active:translate-x-2.5 rtl:data-active:-translate-x-2.5
+                data-popup-open:translate-x-2.5 rtl:data-popup-open:-translate-x-2.5
+                data-popup-open:before:absolute data-popup-open:before:inset-y-0
+                data-popup-open:before:end-full data-popup-open:before:w-2.5
+                data-popup-open:before:content-['']
+                motion-reduce:duration-0
+              `
       )}
       render={<button />}
       ref={avatarRef}

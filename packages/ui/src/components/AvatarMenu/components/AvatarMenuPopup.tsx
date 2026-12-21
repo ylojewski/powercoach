@@ -24,7 +24,7 @@ export function AvatarMenuPopup({
   style,
   ...props
 }: AvatarMenuPopupProps): ReactElement {
-  const { orientation, positioningTriggerActive } = useContext(
+  const { disableTranslation, orientation, positioningTriggerActive } = useContext(
     avatarMenuContext
   ) as AvatarMenuContextValue
   const pendingChildren = Children.toArray(children).filter(
@@ -69,8 +69,12 @@ export function AvatarMenuPopup({
             motion-reduce:group-data-[instant]:duration-0
             motion-reduce:group-data-[instant]:data-ending-style:duration-0
           `,
-          orientation === 'horizontal' ? 'translate-y-2.5' : 'translate-x-2.5 rtl:-translate-x-2.5',
-          positioningTriggerActive
+          disableTranslation
+            ? 'translate-0 transition-[scale,opacity,width,height]'
+            : orientation === 'horizontal'
+              ? 'translate-y-2.5'
+              : 'translate-x-2.5 rtl:-translate-x-2.5',
+          disableTranslation || positioningTriggerActive
             ? undefined
             : orientation === 'horizontal'
               ? 'data-ending-style:translate-y-0 data-starting-style:translate-y-0'
