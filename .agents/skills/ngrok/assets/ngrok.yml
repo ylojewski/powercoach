@@ -1,0 +1,14 @@
+version: "3"
+agent:
+  web_addr: 127.0.0.1:4040
+tunnels:
+  powercoach-manager:
+    proto: http
+    addr: http://127.0.0.1:3000
+    schemes: [https]
+    inspect: false
+  powercoach-storybook:
+    proto: http
+    addr: http://127.0.0.1:6006
+    schemes: [https]
+    inspect: false

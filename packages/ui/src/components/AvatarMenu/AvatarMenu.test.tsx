@@ -152,6 +152,7 @@ describe('AvatarMenu', () => {
     expectTypeOf<AvatarMenuRootProps['orientation']>().toEqualTypeOf<
       'horizontal' | 'vertical' | undefined
     >()
+    expectTypeOf<AvatarMenuRootProps['disableTranslation']>().toEqualTypeOf<boolean | undefined>()
     expectTypeOf<HasNoKey<AvatarMenuRootProps, 'delay'>>().toEqualTypeOf<true>()
     expectTypeOf<HasNoKey<AvatarMenuTriggerProps, 'render'>>().toEqualTypeOf<true>()
     expectTypeOf<HasNoKey<AvatarMenuTriggerProps, 'nativeButton'>>().toEqualTypeOf<true>()
@@ -482,6 +483,208 @@ describe('AvatarMenu', () => {
       expect(onLinkClick).toHaveBeenCalledExactlyOnceWith('amina', 'notes')
       expect(onTriggerClick).not.toHaveBeenCalled()
     })
+  })
+
+  describe.each([
+    ['vertical', 'ltr', 'right', 'down', 'up'],
+    ['vertical', 'rtl', 'left', 'down', 'up'],
+    ['horizontal', 'ltr', 'bottom', 'right', 'left'],
+    ['horizontal', 'rtl', 'bottom', 'left', 'right']
+  ] as const)('when the rail is %s in %s', (orientation, direction, side, forward, backward) => {
+    let onTriggerClick: Mock<(id: string) => void>
+    let onLinkClick: Mock<() => void>
+    let items: ReactNode
+
+    beforeEach(() => {
+      onTriggerClick = vi.fn()
+      onLinkClick = vi.fn()
+
+      const athletes = [
+        { id: 'amina', initials: 'AM', name: 'Amina Diallo' },
+        { id: 'yann', initials: 'YA', name: 'Yann Lojewski' }
+      ] as const
+
+      items = (
+        <AvatarMenu.List>
+          {athletes.map(({ id, initials, name }) => (
+            <AvatarMenu.Item key={id} value={id}>
+              <AvatarMenu.Trigger
+                active={id === 'amina'}
+                aria-label={`Ouvrir le menu de ${name}`}
+                onClick={() => onTriggerClick(id)}
+              >
+                <PackageExports.Avatar.Fallback>{initials}</PackageExports.Avatar.Fallback>
+              </AvatarMenu.Trigger>
+              <AvatarMenu.Content data-testid={`${id}-content`}>
+                <AvatarMenu.Group>
+                  <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                  <AvatarMenu.Link href={`#${id}-accueil`} icon={<svg />} onClick={onLinkClick}>
+                    Accueil
+                  </AvatarMenu.Link>
+                  {id === 'yann' && (
+                    <AvatarMenu.Link href="#yann-calendrier" icon={<svg />} onClick={onLinkClick}>
+                      Calendrier des compétitions
+                    </AvatarMenu.Link>
+                  )}
+                </AvatarMenu.Group>
+              </AvatarMenu.Content>
+            </AvatarMenu.Item>
+          ))}
+        </AvatarMenu.List>
+      )
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    describe('when translation is disabled', () => {
+      let amina: HTMLElement
+      let yann: HTMLElement
+
+      beforeEach(() => {
+        render(
+          <div dir={direction}>
+            <AvatarMenu.Root disableTranslation orientation={orientation}>
+              {items}
+              <AvatarMenu.Portal>
+                <AvatarMenu.Positioner data-testid="positioner">
+                  <AvatarMenu.Popup aria-label="Rubriques">
+                    <AvatarMenu.Viewport />
+                  </AvatarMenu.Popup>
+                </AvatarMenu.Positioner>
+              </AvatarMenu.Portal>
+            </AvatarMenu.Root>
+          </div>
+        )
+
+        amina = screen.getByRole('button', { name: 'Ouvrir le menu de Amina Diallo' })
+        yann = screen.getByRole('button', { name: 'Ouvrir le menu de Yann Lojewski' })
+      })
+
+      it.each(['amina', 'yann'])(
+        'UC-022 / UC-024 / EX-010 - opens immediately on hover and delivers a single click to %s',
+        (id) => {
+          const trigger = id === 'amina' ? amina : yann
+
+          expect(amina).toHaveAttribute('data-active')
+          expect(yann).not.toHaveAttribute('data-active')
+          expect(screen.queryByLabelText('Rubriques')).not.toBeInTheDocument()
+
+          fireEvent.mouseEnter(trigger)
+
+          expect(trigger).toHaveAttribute('data-popup-open')
+          expect(trigger.querySelector('[data-reveal-root]')).toHaveAttribute(
+            'data-motion',
+            'reveal'
+          )
+          expect(screen.getByLabelText('Rubriques')).toHaveAttribute('data-starting-style')
+          expect(onTriggerClick).not.toHaveBeenCalled()
+
+          fireEvent.click(trigger)
+
+          expect(onTriggerClick).toHaveBeenCalledExactlyOnceWith(id)
+          expect(onLinkClick).not.toHaveBeenCalled()
+        }
+      )
+
+      it('UC-011 / UC-024 / UC-026 / EX-010 - retargets the same popup in both directions before closing', async () => {
+        const x = forward === 'left' ? -44 : 44
+
+        vi.spyOn(amina, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 36, 36))
+        vi.spyOn(yann, 'getBoundingClientRect').mockReturnValue(
+          orientation === 'vertical'
+            ? new DOMRect(100, 144, 36, 36)
+            : new DOMRect(100 + x, 100, 36, 36)
+        )
+
+        fireEvent.mouseEnter(amina)
+
+        const popup = screen.getByLabelText('Rubriques')
+        const positioner = screen.getByTestId('positioner')
+
+        expect(within(popup).getByRole('group', { name: 'Amina Diallo' })).toBeInTheDocument()
+        expect(popup).toHaveStyle({ '--popup-surface-layout-duration': '300ms' })
+
+        fireEvent.mouseEnter(yann)
+
+        expect(amina).toHaveAttribute('data-active')
+        expect(amina).not.toHaveAttribute('data-popup-open')
+        expect(yann).toHaveAttribute('data-popup-open')
+        expect(screen.getByTestId('yann-content')).toHaveAttribute(
+          'data-activation-direction',
+          forward
+        )
+        expect(
+          within(popup).getByRole('link', { name: 'Calendrier des compétitions' })
+        ).toHaveAttribute('href', '#yann-calendrier')
+
+        fireEvent.mouseEnter(amina)
+
+        expect(screen.getByLabelText('Rubriques')).toBe(popup)
+        expect(screen.getByTestId('positioner')).toBe(positioner)
+        expect(screen.getByTestId('amina-content')).toHaveAttribute(
+          'data-activation-direction',
+          backward
+        )
+        expect(amina).toHaveAttribute('data-popup-open')
+        expect(yann).not.toHaveAttribute('data-popup-open')
+
+        fireEvent.keyDown(document, { key: 'Escape' })
+
+        expect(popup).toHaveAttribute('data-ending-style')
+        await waitFor(() => expect(popup).not.toBeInTheDocument())
+        expect(amina).toHaveAttribute('data-active')
+        expect(amina).not.toHaveAttribute('data-popup-open')
+      })
+    })
+
+    it.each([
+      ['omitted', {}, 10],
+      ['false', { disableTranslation: false }, 10],
+      ['true', { disableTranslation: true }, 0]
+    ] as const)(
+      'UC-006 / UC-008 / UC-025 / EX-010 - reserves only the applicable collision space with disableTranslation %s',
+      async (_mode, props, reserve) => {
+        const boundary = new DOMRect(0, 0, 420, 420)
+        const padding = direction === 'ltr' ? undefined : { [side]: 12 }
+
+        vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(boundary.width)
+        vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(boundary.height)
+
+        render(
+          <div dir={direction}>
+            <AvatarMenu.Root orientation={orientation} {...props}>
+              {items}
+              <AvatarMenu.Portal>
+                <AvatarMenu.Positioner
+                  collisionBoundary={boundary}
+                  collisionPadding={padding}
+                  data-testid="positioner"
+                >
+                  <AvatarMenu.Popup aria-label="Rubriques">
+                    <AvatarMenu.Viewport />
+                  </AvatarMenu.Popup>
+                </AvatarMenu.Positioner>
+              </AvatarMenu.Portal>
+            </AvatarMenu.Root>
+          </div>
+        )
+
+        const trigger = screen.getByRole('button', { name: 'Ouvrir le menu de Amina Diallo' })
+        vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(192, 192, 36, 36))
+
+        fireEvent.mouseEnter(trigger)
+
+        const positioner = screen.getByTestId('positioner')
+        const axis = orientation === 'vertical' ? '--available-width' : '--available-height'
+
+        await waitFor(() => expect(positioner.style.getPropertyValue(axis)).not.toBe(''))
+        expect(positioner).toHaveAttribute('data-side', side)
+        expect(positioner).toHaveAttribute('data-align', 'start')
+        expect(positioner).toHaveStyle({ [axis]: `${192 - (padding?.[side] ?? 5) - reserve}px` })
+      }
+    )
   })
 
   it('UC-019 / UC-020 / EX-007 - configures or removes nested Stripes without changing outer Group semantics or Link interaction', async () => {

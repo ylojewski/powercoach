@@ -623,3 +623,58 @@ export const Ex012ResizableRails = {
     )
   }
 } satisfies Story
+
+export const Ex013RailBorders = {
+  args: {
+    disabled: false
+  },
+  name: 'EX-013 - Comparer les bordures des cinq rails dans les deux orientations',
+  parameters: {
+    controls: { include: ['disabled'] }
+  },
+  render: ({ disabled }) => {
+    const [horizontal, setHorizontal] = useState(false)
+    const [parallel, setParallel] = useState(true)
+
+    return (
+      <div className="grid gap-3 text-foreground">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={horizontal}
+            onChange={(event) => setHorizontal(event.currentTarget.checked)}
+          />
+          Rails horizontaux
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={parallel}
+            onChange={(event) => setParallel(event.currentTarget.checked)}
+          />
+          Bordures parallèles uniquement
+        </label>
+        <div className="h-100 w-100">
+          <Rails.Root
+            disabled={disabled}
+            orientation={horizontal ? 'horizontal' : 'vertical'}
+            defaultValue={['Bilan']}
+          >
+            <Rails.List railBorders={parallel ? 'parallel' : 'all'}>
+              {['Programmes', 'Bilan', 'Messages', 'Statistiques', 'Notes'].map((section) => (
+                <Rails.Item key={section} value={section}>
+                  <Rails.Header>
+                    <Rails.Rail>{section}</Rails.Rail>
+                  </Rails.Header>
+                  <Rails.Panel>
+                    <div className="p-4">{section}</div>
+                  </Rails.Panel>
+                </Rails.Item>
+              ))}
+            </Rails.List>
+          </Rails.Root>
+        </div>
+      </div>
+    )
+  }
+} satisfies Story

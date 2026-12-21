@@ -18,14 +18,28 @@ export function AvatarMenuPositioner({
   ...props
 }: AvatarMenuPositionerProps): ReactElement {
   const direction = useDirection()
-  const { orientation, positioningAnchor } = useContext(avatarMenuContext) as AvatarMenuContextValue
-  const top = typeof collisionPadding === 'number' ? collisionPadding : (collisionPadding?.top ?? 5)
-  const right =
-    typeof collisionPadding === 'number' ? collisionPadding : (collisionPadding?.right ?? 5)
-  const bottom =
-    typeof collisionPadding === 'number' ? collisionPadding : (collisionPadding?.bottom ?? 5)
-  const left =
-    typeof collisionPadding === 'number' ? collisionPadding : (collisionPadding?.left ?? 5)
+  const { disableTranslation, orientation, positioningAnchor } = useContext(
+    avatarMenuContext
+  ) as AvatarMenuContextValue
+  const side = orientation === 'horizontal' ? 'bottom' : direction === 'rtl' ? 'left' : 'right'
+  const padding =
+    typeof collisionPadding === 'number'
+      ? {
+          bottom: collisionPadding,
+          left: collisionPadding,
+          right: collisionPadding,
+          top: collisionPadding
+        }
+      : {
+          bottom: collisionPadding?.bottom ?? 5,
+          left: collisionPadding?.left ?? 5,
+          right: collisionPadding?.right ?? 5,
+          top: collisionPadding?.top ?? 5
+        }
+
+  if (!disableTranslation) {
+    padding[side] += 10
+  }
 
   return (
     <BaseUiNavigationMenu.Positioner
@@ -48,13 +62,8 @@ export function AvatarMenuPositioner({
           `
         )
       }
-      collisionPadding={{
-        bottom: bottom + (orientation === 'horizontal' ? 10 : 0),
-        left: left + (orientation === 'vertical' && direction === 'rtl' ? 10 : 0),
-        right: right + (orientation === 'vertical' && direction === 'ltr' ? 10 : 0),
-        top
-      }}
-      side={orientation === 'horizontal' ? 'bottom' : direction === 'rtl' ? 'left' : 'right'}
+      collisionPadding={padding}
+      side={side}
       sideOffset={0}
     />
   )

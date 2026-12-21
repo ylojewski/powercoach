@@ -512,7 +512,7 @@ export declare type AvatarMenuPositionerProps = Omit<NavigationMenu.Positioner.P
 
 export declare type AvatarMenuPositionerState = NavigationMenu.Positioner.State;
 
-export declare function AvatarMenuRoot({ children, defaultValue, onOpenChangeComplete, onValueChange, orientation, ref, value, ...props }: AvatarMenuRootProps): ReactElement;
+export declare function AvatarMenuRoot({ children, defaultValue, disableTranslation, onOpenChangeComplete, onValueChange, orientation, ref, value, ...props }: AvatarMenuRootProps): ReactElement;
 
 export declare type AvatarMenuRootActions = NavigationMenu.Root.Actions;
 
@@ -520,7 +520,9 @@ export declare type AvatarMenuRootChangeEventDetails = NavigationMenu.Root.Chang
 
 export declare type AvatarMenuRootChangeEventReason = NavigationMenu.Root.ChangeEventReason;
 
-export declare type AvatarMenuRootProps = Omit<NavigationMenu.Root.Props, 'delay'>;
+export declare interface AvatarMenuRootProps extends Omit<NavigationMenu.Root.Props, 'delay'> {
+    disableTranslation?: boolean;
+}
 
 export declare type AvatarMenuRootState = NavigationMenu.Root.State;
 
@@ -2015,13 +2017,14 @@ export declare interface RailsItemProps extends Omit<AccordionPrimitive.Item.Pro
 
 export declare type RailsItemState = RailsState<AccordionPrimitive.Item.State>;
 
-export declare function RailsList({ className, ...props }: RailsListProps): ReactElement;
+export declare function RailsList({ railBorders, ...props }: RailsListProps): ReactElement;
 
 export declare namespace RailsList {
     export type Props = RailsListProps;
 }
 
 export declare interface RailsListProps extends ComponentPropsWithRef<'div'> {
+    railBorders?: 'all' | 'parallel';
 }
 
 export declare type RailsOrientation = 'vertical' | 'horizontal';
@@ -2550,7 +2553,23 @@ export declare const Tiles: TilesNamespace;
 
 export declare type TilesArea = string;
 
+declare type TilesCheckedTracks<T> = [TilesInvalidTracks<T>] extends [never] ? T : never;
+
 export declare type TilesContainerBreakpoint = '3xs' | '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl' | '7xl';
+
+declare type TilesFillFlags<X extends TilesTrackAxis> = {
+    [I in keyof X]: [X[I]] extends ['fill'] ? true : false;
+};
+
+declare type TilesInvalidAxis<X> = X extends TilesTrackAxis ? number extends X['length'] ? 'fill' extends X[number] ? never : X : true extends TilesFillFlags<X>[number] ? never : X : never;
+
+declare type TilesInvalidSet<S> = S extends TilesTrackSet ? {
+    [A in keyof S]-?: A extends keyof TilesTrackSet ? TilesInvalidAxis<S[A]> : A;
+}[keyof S] : never;
+
+declare type TilesInvalidTracks<T> = T extends TilesTracks ? {
+    [K in keyof T]-?: K extends TilesLayoutKey ? TilesInvalidSet<T[K]> : K;
+}[keyof T] : never;
 
 export declare type TilesLayout<Area extends TilesArea = TilesArea> = Readonly<{
     base: TilesMatrix<Area>;
@@ -2566,13 +2585,17 @@ export declare interface TilesNamespace {
     Tile: typeof TilesTile;
 }
 
-export declare function TilesRoot<Area extends TilesArea = TilesArea>({ border, children, frozen, layout, render, theme, ...props }: TilesRootProps<Area>): ReactElement;
+export declare function TilesRoot<Area extends TilesArea = TilesArea, const T extends TilesTracks = TilesTracks>({ border, children, frozen, hidePerimeter, layout, render, theme, tracks, ...props }: TilesRootProps<Area, T>): ReactElement;
 
-export declare type TilesRootProps<Area extends TilesArea = TilesArea> = useRender.ComponentProps<'div', Record<string, never>> & {
+export declare type TilesRootProps<Area extends TilesArea = TilesArea, T extends TilesTracks = TilesTracks> = useRender.ComponentProps<'div', Record<string, never>> & {
     border?: 0 | 1 | 2 | 4 | 8;
     frozen?: boolean;
+    hidePerimeter?: boolean;
     layout: TilesLayout<Area>;
     theme?: TilesTheme;
+    tracks?: T;
+} & {
+    tracks?: NoInfer<TilesCheckedTracks<T>>;
 };
 
 export declare function TilesScrollableTile<Area extends TilesArea = TilesArea>({ area, children, render, role, stripesProps, theme, ...props }: TilesScrollableTileProps<Area>): ReactElement;
@@ -2590,6 +2613,17 @@ export declare type TilesTileProps<Area extends TilesArea = TilesArea> = useRend
 };
 
 export declare type TilesTileStripesProps = Pick<StripesProps, 'angle' | 'color' | 'gap' | 'width'>;
+
+export declare type TilesTrack = number | 'fill';
+
+export declare type TilesTrackAxis = readonly TilesTrack[];
+
+export declare type TilesTracks = Readonly<Partial<Record<TilesLayoutKey, TilesTrackSet>>>;
+
+export declare type TilesTrackSet = Readonly<{
+    columns?: TilesTrackAxis;
+    rows?: TilesTrackAxis;
+}>;
 
 export declare const toastManager: ReturnType<typeof ToastPrimitive.createToastManager>;
 

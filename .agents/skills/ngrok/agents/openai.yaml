@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ngrok Powercoach"
+  short_description: "Partager Manager et Storybook avec deux URL ngrok"
+  default_prompt: "Utilise $ngrok pour partager Manager et Storybook, relance pnpm dev si nécessaire et donne-moi les deux URL HTTPS."

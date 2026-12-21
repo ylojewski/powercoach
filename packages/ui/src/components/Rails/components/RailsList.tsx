@@ -3,9 +3,11 @@ import { useContext, type ComponentPropsWithRef, type ReactElement } from 'react
 
 import { railsOrientationContext } from '../constants/railsOrientationContext'
 
-export interface RailsListProps extends ComponentPropsWithRef<'div'> {}
+export interface RailsListProps extends ComponentPropsWithRef<'div'> {
+  railBorders?: 'all' | 'parallel'
+}
 
-export function RailsList({ className, ...props }: RailsListProps): ReactElement {
+export function RailsList({ railBorders = 'all', ...props }: RailsListProps): ReactElement {
   const orientation = useContext(railsOrientationContext)
 
   return (
@@ -30,7 +32,10 @@ export function RailsList({ className, ...props }: RailsListProps): ReactElement
                 `
         },
         {
-          className
+          className:
+            railBorders === 'parallel'
+              ? '[--rails-perpendicular-border-width:0px]'
+              : '[--rails-perpendicular-border-width:var(--rails-border-width)]'
         },
         props
       )}

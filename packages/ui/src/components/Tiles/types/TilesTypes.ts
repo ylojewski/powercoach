@@ -25,6 +25,17 @@ export type TilesLayout<Area extends TilesArea = TilesArea> = Readonly<
   { base: TilesMatrix<Area> } & Partial<Record<TilesContainerBreakpoint, TilesMatrix<Area>>>
 >
 
+export type TilesTrack = number | 'fill'
+
+export type TilesTrackAxis = readonly TilesTrack[]
+
+export type TilesTrackSet = Readonly<{
+  columns?: TilesTrackAxis
+  rows?: TilesTrackAxis
+}>
+
+export type TilesTracks = Readonly<Partial<Record<TilesLayoutKey, TilesTrackSet>>>
+
 export type TilesTheme = 'inherit' | 'inverse'
 
 export type TilesTileStripesProps = Pick<StripesProps, 'angle' | 'color' | 'gap' | 'width'>

@@ -1,6 +1,6 @@
 ---
-revision: 11
-date: 2026-12-19
+revision: 12
+date: 2026-12-21
 ---
 
 # AvatarMenu
@@ -28,9 +28,11 @@ AvatarMenu uses one Portal, Positioner, Popup, and Viewport for the whole rail.
 Changing the open Avatar retargets that shared popup and swaps the active
 Content. It does not create one portal per Avatar.
 
-AvatarMenu uses the CSS animation engine. Popup opening and closing come from
-PopupSurface. Trigger and Popup orientation-dependent translation, Positioner
-movement, Popup size interpolation, and Content transition use CSS transitions.
+AvatarMenu utilise le moteur CSS. Par défaut, l’avatar actif ou ouvert et le
+menu se décalent de 10 px selon l’orientation de la barre. Avec
+`<AvatarMenu.Root disableTranslation>`, l’avatar reste en place et le menu
+s’ouvre contre lui. PopupSurface conserve ses animations d’ouverture et de
+fermeture. Le menu continue de suivre les avatars et de s’adapter à leur contenu.
 
 AvatarMenu owns only the effective reveal targets it supplies through the
 public Avatar and PopupSurface APIs. Avatar owns each Trigger's RevealAnimation
@@ -828,13 +830,116 @@ export function AvatarClickMenu() {
 }
 ```
 
+### EX-010 - Ouvrir le menu sans déplacer les avatars
+
+Context: Amina est active et Yann ne l’est pas. Les contours pointillés
+repèrent la position initiale de chaque avatar et la limite de placement
+du menu. Les contrôles permettent de changer l’orientation, le sens de lecture,
+la valeur de `disableTranslation` et l’espace disponible du côté préféré.
+
+Expected behavior: Avec `disableTranslation` à `true`, survoler Amina puis
+Yann ouvre immédiatement le menu sans déplacer les avatars. Un clic sur
+l’avatar augmente le compteur d’une unité. Le menu apparaît contre l’avatar
+et suit le changement d’avatar en adaptant sa taille et son contenu. Réduire
+l’espace disponible permet de vérifier que le menu conserve son côté préféré
+tant qu’il tient avec la marge de collision prévue. À `false`, le décalage
+de 10 px et la réserve correspondante reviennent, comme dans EX-001.
+
+Covers: UC-022, UC-024, UC-025, UC-026
+
+```tsx
+'use client'
+
+import { Avatar, AvatarMenu } from '@powercoach/ui'
+import { CalendarDays, Home } from 'lucide-react'
+import * as React from 'react'
+
+const athletes = [
+  { id: 'amina', name: 'Amina Diallo', initials: 'AM' },
+  { id: 'yann', name: 'Yann Lojewski', initials: 'YA' }
+] as const
+
+type AvatarMenuExampleProps = {
+  disableTranslation?: boolean
+  orientation?: 'vertical' | 'horizontal'
+  direction?: 'ltr' | 'rtl'
+  availableSpace?: number
+}
+
+export function AvatarMenuExample({
+  disableTranslation = true,
+  orientation = 'vertical',
+  direction = 'ltr',
+  availableSpace = 240
+}: AvatarMenuExampleProps) {
+  const [boundary, setBoundary] = React.useState<HTMLDivElement | null>(null)
+  const [clicks, setClicks] = React.useState(0)
+  const position =
+    orientation === 'vertical'
+      ? { insetInlineEnd: availableSpace, top: 32 }
+      : { insetInlineStart: 32, bottom: availableSpace }
+
+  return (
+    <div className="grid gap-4">
+      <output>Clics sur les avatars {clicks}</output>
+      <div
+        ref={setBoundary}
+        dir={direction}
+        className="relative h-80 w-[min(36rem,90vw)] outline-dashed"
+      >
+        <AvatarMenu.Root
+          className="absolute w-fit"
+          style={position}
+          orientation={orientation}
+          disableTranslation={disableTranslation}
+        >
+          <AvatarMenu.List className="gap-2">
+            {athletes.map(({ id, name, initials }) => (
+              <AvatarMenu.Item key={id} value={id} className="outline-dashed">
+                <AvatarMenu.Trigger
+                  active={id === 'amina'}
+                  aria-label={`Ouvrir le menu de ${name}`}
+                  onClick={() => setClicks((count) => count + 1)}
+                >
+                  <Avatar.Fallback>{initials}</Avatar.Fallback>
+                </AvatarMenu.Trigger>
+                <AvatarMenu.Content>
+                  <AvatarMenu.Group>
+                    <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                    <AvatarMenu.Link icon={<Home />} href={`#${id}-accueil`}>
+                      Accueil
+                    </AvatarMenu.Link>
+                    {id === 'yann' && (
+                      <AvatarMenu.Link icon={<CalendarDays />} href="#yann-calendrier">
+                        Calendrier des compétitions
+                      </AvatarMenu.Link>
+                    )}
+                  </AvatarMenu.Group>
+                </AvatarMenu.Content>
+              </AvatarMenu.Item>
+            ))}
+          </AvatarMenu.List>
+          <AvatarMenu.Portal>
+            <AvatarMenu.Positioner collisionBoundary={boundary ?? undefined}>
+              <AvatarMenu.Popup>
+                <AvatarMenu.Viewport />
+              </AvatarMenu.Popup>
+            </AvatarMenu.Positioner>
+          </AvatarMenu.Portal>
+        </AvatarMenu.Root>
+      </div>
+    </div>
+  )
+}
+```
+
 ## Root
 
 ### Props
 
-AvatarMenuRootProps preserves NavigationMenu.Root.Props except delay. Root
-resolves omitted orientation to vertical before passing it to Base UI and
-always supplies delay 0.
+AvatarMenuRootProps reprend NavigationMenu.Root.Props à l’exception de delay
+et ajoute `disableTranslation`. Root transmet à Base UI une orientation
+verticale par défaut et un délai d’ouverture fixe de 0 ms.
 
 | Prop                 | Type                                                             | Default  | Description                                                                                      |
 | -------------------- | ---------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------ |
@@ -843,7 +948,8 @@ always supplies delay 0.
 | onValueChange        | Function receiving value and AvatarMenuRootChangeEventDetails    | None     | Preserves Base UI value requests, reasons, native event, cancellation, propagation, and trigger. |
 | actionsRef           | React.RefObject of AvatarMenuRootActions                         | None     | Exposes Base UI imperative unmount behavior.                                                     |
 | onOpenChangeComplete | Function receiving final open boolean                            | None     | Runs after Base UI detects the active Popup transition.                                          |
-| orientation          | "horizontal" \| "vertical"                                       | vertical | Sets List layout, composite focus, opening arrow, placement, translation, and Content movement.  |
+| orientation          | "horizontal" \| "vertical"                                       | vertical | Définit la disposition, le clavier, le placement, l’axe du décalage et le mouvement de Content.  |
+| disableTranslation   | boolean                                                          | false    | Supprime le décalage de 10 px de tous les avatars et du menu, même pour un avatar actif.         |
 | closeDelay           | number                                                           | 50       | Wait before closing after pointer leaves according to Base UI.                                   |
 | className            | String or function receiving AvatarMenuRootState                 | None     | Composes consumer classes on the Root nav.                                                       |
 | style                | Object or function receiving AvatarMenuRootState                 | None     | Applies consumer style on the Root nav.                                                          |
@@ -938,15 +1044,15 @@ Item defines no public CSS variables.
 AvatarMenuTriggerProps preserves the native-button portion of Navigation Menu
 Trigger, omits render and nativeButton, requires aria-label, and adds active.
 
-| Prop                | Type                                                | Default  | Description                                                                                                  |
-| ------------------- | --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-| aria-label          | non-empty string                                    | Required | Names the Avatar navigation button.                                                                          |
-| active              | boolean                                             | false    | Marks the current athlete for persistent reveal and orientation-dependent translation without changing Root. |
-| children            | React.ReactNode                                     | None     | Avatar.Image and Avatar.Fallback anatomy composed inside the owned Avatar.Root.                              |
-| disabled            | Native button and Base UI Trigger disabled behavior | false    | Prevents interaction according to the preserved button contract.                                             |
-| className           | String or function receiving AvatarMenuTriggerState | None     | Composes consumer classes on the one native Trigger button after the owned Avatar composition.               |
-| style               | Object or function receiving AvatarMenuTriggerState | None     | Merges consumer style on the one native Trigger button.                                                      |
-| native button props | Ref-capable native button props                     | None     | Native attributes, events, ARIA except required label, data attributes, children, and ref pass through.      |
+| Prop                | Type                                                | Default  | Description                                                                                             |
+| ------------------- | --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| aria-label          | non-empty string                                    | Required | Names the Avatar navigation button.                                                                     |
+| active              | boolean                                             | false    | Maintient la révélation et, par défaut, le décalage de l’athlète actuel sans changer la valeur de Root. |
+| children            | React.ReactNode                                     | None     | Avatar.Image and Avatar.Fallback anatomy composed inside the owned Avatar.Root.                         |
+| disabled            | Native button and Base UI Trigger disabled behavior | false    | Prevents interaction according to the preserved button contract.                                        |
+| className           | String or function receiving AvatarMenuTriggerState | None     | Composes consumer classes on the one native Trigger button after the owned Avatar composition.          |
+| style               | Object or function receiving AvatarMenuTriggerState | None     | Merges consumer style on the one native Trigger button.                                                 |
+| native button props | Ref-capable native button props                     | None     | Native attributes, events, ARIA except required label, data attributes, children, and ref pass through. |
 
 Trigger always renders one native button. A consumer cannot replace it or set
 nativeButton false.
@@ -969,20 +1075,18 @@ data-active-unreveal-behavior, the data-reveal structure attributes, and public
 CSS variables. AvatarMenu does not expose unrevealBehavior, direction,
 lifecycle callbacks, or geometry overrides on Trigger.
 
-The complete Avatar visual box rests at zero translation only while neither
-active nor data-popup-open is present. Either state translates it with the
-individual CSS translate property. Vertical orientation uses 10px toward
-logical inline-end: positive x in LTR and negative x in RTL. Horizontal
-orientation uses 10px downward, or positive y, in both text directions. The
-translation vector follows Root orientation and text direction rather than the
-collision-resolved Popup side. It does not alter the Trigger border box used for
-anchor measurement.
+Par défaut, `active` ou `data-popup-open` décale tout l’avatar de 10 px.
+La propriété CSS `translate` le déplace vers la fin de ligne en vertical
+(à droite en LTR, à gauche en RTL) ou vers le bas en horizontal. Lorsque les
+deux états sont absents, le décalage est nul. Le côté retenu après une
+collision ne change pas cette direction. Le survol reste stable dans la bande
+de 10 px libérée entre la position initiale de l’avatar et sa position décalée.
 
-Pointer hover remains stable across the vacated 10px strip between the
-untranslated Trigger geometry and its translated Avatar visual box: the inline
-strip in vertical orientation and the block-axis strip in horizontal
-orientation. This continuity adds no public prop, state field, or data
-attribute.
+Avec `disableTranslation` à `true` sur Root, tous les avatars restent à leur
+position initiale. Trigger n’ajoute aucune bande de survol de 10 px au-delà
+de son bouton. La révélation de l’avatar et le comportement du clic restent
+identiques. Dans les deux modes, l’ancrage utilise la boîte de bordure initiale
+du bouton.
 
 ### Events
 
@@ -1043,14 +1147,14 @@ Popup normally reports the physical side corresponding to inline-end and may
 flip to the physical inline-start side. A horizontal Popup normally reports
 bottom and may flip to top.
 
-Anchor positioning uses the untranslated Trigger border box. The reference x
-and y come from the untranslated Avatar while its width and height remain
-unchanged. Collision geometry adds the translated Popup extent to consumer
-collision padding at the destination edge: 10px at logical inline-end for
-vertical orientation, meaning right in LTR and left in RTL, or 10px at physical
-bottom for horizontal orientation in both text directions. The translated
-extent is not encoded as sideOffset, an enlarged anchor, or Positioner
-coordinates, so placement is not double-counted after a collision flip.
+Positioner mesure la boîte de bordure de Trigger avant tout décalage. Par
+défaut, la marge de collision inclut 10 px en plus du `collisionPadding`
+habituel, vers la fin de ligne en vertical (à droite en LTR, à gauche en RTL)
+ou vers le bas en horizontal. Avec `disableTranslation` à `true`, ces 10 px
+supplémentaires disparaissent. Le `collisionPadding` par défaut ou fourni
+par le consommateur et les ajustements de Base UI continuent de s’appliquer.
+Dans les deux modes, le décalage ne modifie ni `sideOffset`, ni les dimensions
+de l’ancre, ni les coordonnées de Positioner, même après un changement de côté.
 
 ### Events
 
@@ -1111,16 +1215,15 @@ border boxes. Wrapping, complex content, additional rows, or consumer border,
 typography, padding, or minimum-height overrides may grow or replace that
 alignment and become consumer-owned.
 
-Popup rests at the orientation endpoint while open: 10px toward logical
-inline-end in vertical orientation or 10px downward in horizontal orientation.
-The endpoint follows Root orientation and text direction, not the
-collision-resolved side. A horizontal Popup that flips above its Trigger still
-translates downward. When the anchor Trigger is active, data-starting-style and
-data-ending-style keep the same orientation endpoint, so Popup does not
-translate across or overlap the already-translated Avatar during opening or
-closing. For a non-active anchor, those lifecycle endpoints use zero
-translation. The individual CSS translate property composes with PopupSurface
-scale and opacity and with Positioner's independently animated coordinates.
+Par défaut, Popup ouvert suit le décalage de 10 px de son avatar, y compris
+après un changement de côté. Si l’avatar est actif, Popup conserve ce décalage
+pendant l’ouverture et la fermeture pour éviter de chevaucher l’avatar.
+Sinon, il part de zéro à l’ouverture et revient à zéro à la fermeture.
+
+Avec `disableTranslation` à `true`, le décalage de Popup reste nul dès sa
+première image visible et jusqu’à sa fermeture, quel que soit l’état de
+l’avatar. La propriété CSS `translate` de Popup reste indépendante de
+l’échelle et de l’opacité de PopupSurface et des coordonnées de Positioner.
 
 ### Data Attributes
 
@@ -1405,11 +1508,11 @@ There is no nested button, duplicate Avatar Root, second trigger role, or custom
 keyboard handler. Avatar.Image and Avatar.Fallback retain their current public
 semantics inside that button.
 
-active on Trigger is a visual current-athlete signal only. It adds data-active
-plus persistent reveal and orientation-dependent translation but no
-aria-current, pressed state, selected state, or Root value change. Consumers
-provide a separate accessible current-athlete signal when product context
-requires one.
+`active` sur Trigger signale visuellement l’athlète actuel. Cet état ajoute
+`data-active` et maintient la révélation, même lorsque `disableTranslation`
+supprime le décalage. Il n’ajoute ni `aria-current`, ni état pressé ou
+sélectionné et ne modifie pas la valeur de Root. Si le contexte l’exige, le
+consommateur fournit une indication accessible distincte de l’athlète actuel.
 
 Group and GroupLabel are AvatarMenu-owned semantic parts because Base UI
 Navigation Menu provides no equivalent grouping primitives. Group owns role
@@ -1484,29 +1587,20 @@ preserves the complete current RevealAnimation public contract through Avatar
 and PopupSurface while owning only the effective Trigger and Link reveal targets
 described below.
 
-Trigger effective reveal uses active-first and open-first control. active or
-popup-open passes true to Avatar. Otherwise Avatar derives hover and keyboard
-focus. active and open are independent. Either active or popup-open applies the
-orientation endpoint to the complete Avatar visual box: 10px toward logical
-inline-end vertically or 10px downward horizontally. Separate active and open
-Triggers may both occupy that endpoint. Pointer hover remains stable across the
-vacated 10px strip on the selected axis.
+Les états actif et ouvert sont indépendants. Chacun suffit à maintenir la
+révélation de l’avatar. En leur absence, Avatar détermine la révélation selon
+le survol et le focus clavier.
 
-When Popup opens or closes around a Trigger whose active prop remains true, the
-Avatar already occupies its orientation endpoint. Popup therefore uses the same
-endpoint for data-starting-style, rest, and data-ending-style, without movement
-across the Avatar. A Popup anchored to a non-active Trigger keeps zero for its
-starting and ending lifecycle endpoints and moves between zero and the
-orientation endpoint during opening or closing.
+Si `disableTranslation` est omise ou vaut `false`, l’avatar actif et celui
+dont le menu est ouvert peuvent tous deux être décalés de 10 px. Popup suit
+le décalage de l’avatar ouvert. Si la prop vaut `true`, tous les avatars
+restent en place et Popup s’ouvre contre son avatar sans décalage. Aucune
+bande de survol ni marge de collision supplémentaire ne subsiste. L’option
+s’applique à toute la barre, quel que soit le mode d’ouverture du menu.
 
-Positioner prefers logical inline-end for vertical orientation and physical
-bottom for horizontal orientation, always with start alignment and no border-box
-gap. It measures the untranslated Trigger border box. Effective collision
-geometry reserves 10px at logical inline-end vertically or physical bottom
-horizontally without changing sideOffset, anchor size, or Positioner
-coordinates. The translation direction is orientation-dependent rather than
-collision-side-dependent: a flipped vertical Popup still translates toward
-logical inline-end, and a flipped horizontal Popup still translates downward.
+Dans les deux cas, Positioner privilégie la fin de ligne en vertical et le bas
+en horizontal, avec un alignement au début et sans espace entre les bordures.
+Base UI conserve la gestion des collisions.
 
 Popup consumes PopupSurface Root rather than recreating its chrome. The fixed md
 size gives the existing 0.1875rem foreground hard shadow. Trigger Avatar and
@@ -1560,15 +1654,21 @@ and decorative Icon safety retain final precedence.
 
 ## Motion
 
-AvatarMenu uses the CSS animation engine.
+AvatarMenu utilise le moteur CSS dans les deux modes.
 
 PopupSurface owns Popup opening and closing. Popup enters from scale 0.9 and
 opacity 0 over 350ms with cubic-bezier(0.22, 1, 0.36, 1). It exits toward the
 same endpoint over 150ms ease. transform-origin follows Base UI collision-aware
 placement.
 
-The Trigger Avatar and Popup each use the individual CSS translate property for
-their orientation-dependent placement-axis movement.
+Avec `disableTranslation` à `true`, la translation de Trigger et de Popup
+reste nulle à chaque étape, y compris sous `data-starting-style` et
+`data-ending-style` pour Popup. Cette règle vaut pour les deux orientations
+en LTR et en RTL, que l’avatar soit actif ou non. Les transitions d’échelle
+et d’opacité de PopupSurface et la révélation restent inchangées.
+
+Le tableau suivant décrit les valeurs de `translate` de Trigger et de Popup
+lorsque `disableTranslation` est omise ou vaut `false`.
 
 | Root orientation | Text direction | Trigger or Popup rest endpoint | Active-anchor Popup starting and ending | Non-active-anchor Popup starting and ending |
 | ---------------- | -------------- | ------------------------------ | --------------------------------------- | ------------------------------------------- |
@@ -1576,30 +1676,26 @@ their orientation-dependent placement-axis movement.
 | vertical         | RTL            | translate: -10px 0             | translate: -10px 0                      | translate: 0 0                              |
 | horizontal       | LTR or RTL     | translate: 0 10px              | translate: 0 10px                       | translate: 0 0                              |
 
-A Trigger Avatar rests at zero only while neither active nor data-popup-open is
-present. Either state selects the table's orientation endpoint. Popup rests at
-the same endpoint while open. For a non-active anchor, data-starting-style and
-data-ending-style select zero, so Popup moves between zero and its orientation
-endpoint. For an active anchor, both lifecycle attributes retain the orientation
-endpoint, so opening and closing perform no Popup translation and never cross or
-overlap the already-translated Avatar. The vector follows Root orientation and
-text direction rather than collision-resolved side. Every Trigger or Popup
-translation whose endpoints differ lasts 150ms with
-cubic-bezier(0.22, 1, 0.36, 1).
+Dans ce mode par défaut, un avatar reste à zéro tant qu’il n’est ni actif ni
+ouvert. L’un ou l’autre état suffit à atteindre la position du tableau.
+Popup ouvert se place au même niveau. Si son avatar est inactif, Popup
+passe de zéro à cette position à l’ouverture puis revient à zéro à la
+fermeture. S’il est actif, Popup conserve le décalage de l’avatar pendant
+tout le cycle, sans passer sur lui. Un changement de côté lié à une collision
+ne modifie pas ce vecteur. Chaque changement de translation de Trigger ou
+de Popup dure 150 ms avec `cubic-bezier(0.22, 1, 0.36, 1)`.
 
 Quand le menu fermé s’ouvre sur un avatar déjà actif, Popup apparaît à
 l’emplacement déterminé par Base UI pour cet avatar, sans trajet visible
 depuis des coordonnées provisoires. L’animation CSS d’échelle et d’opacité de
-PopupSurface se joue à cet emplacement. La translation prévue pour un avatar
-inactif reste inchangée.
+PopupSurface se joue à cet emplacement.
 
 Lors du passage d’un avatar ouvert à un autre, Positioner anime top, right,
 bottom et left sur 300ms avec cubic-bezier(0.22, 1, 0.36, 1) le long de l’axe
-de la barre. Popup conserve sa translation sur l’axe perpendiculaire. Pour une
-barre verticale, Positioner se déplace verticalement et Popup reste décalé
-vers la fin de ligne sur l’axe x. Pour une barre horizontale, Positioner se
-déplace horizontalement et Popup reste décalé vers le bas sur l’axe y. La
-propriété CSS translate de Popup reste indépendante des coordonnées de Positioner.
+de la barre. Ce mouvement vertical ou horizontal, le redimensionnement de
+Popup et les transitions de Content restent identiques avec ou sans
+`disableTranslation`. Sur l’axe perpendiculaire, Popup conserve son décalage
+de 10 px par défaut, ou de 0 px avec `disableTranslation` à `true`.
 
 Popup transitions width and height through PopupSurface's public layout timing
 at 300ms with cubic-bezier(0.22, 1, 0.36, 1). Scale and opacity retain their
@@ -1685,27 +1781,26 @@ When it renders
 Then one native Navigation Menu button composes Avatar.Root at md size without a
 nested button or duplicated Avatar semantic owner
 
-### UC-005 - Reveal current and open Avatars
+### UC-005 - Maintenir la révélation de l’avatar actif ou ouvert
 
-Given Trigger is active, popup-open, hovered, or keyboard-focused
-When reveal state is resolved
-Then active or popup-open keeps Avatar reveal controlled on, otherwise Avatar
-retains interaction reveal, active alone translates Avatar to the
-orientation-dependent endpoint without opening Popup or changing Root value,
-pointer hover remains stable across the vacated 10px axis strip, and Avatar
-owns the complete current RevealAnimation motion and inspection contract
+Given un avatar actif, ouvert, survolé ou ciblé au clavier
+When AvatarMenu détermine sa révélation
+Then l’état actif ou ouvert maintient la révélation. Sinon, Avatar la pilote
+selon l’interaction. Avatar conserve le contrat public de RevealAnimation.
+L’état actif seul ne modifie pas la valeur de Root et n’ouvre pas le menu.
+Par défaut, il décale l’avatar et le survol reste stable dans la bande de 10 px
+libérée par ce déplacement.
 
-### UC-006 - Position and collide the shared Popup
+### UC-006 - Placer le menu avec le décalage par défaut
 
-Given an Item opens in vertical or horizontal orientation near available
-viewport boundaries in LTR or RTL
-When Positioner resolves placement
-Then vertical orientation prefers logical inline-end and horizontal orientation
-prefers physical bottom, both use start alignment and zero gap before preserved
-collision handling, positioning measures the untranslated Trigger border box,
-and collision geometry reserves 10px at logical inline-end vertically or
-physical bottom horizontally without changing sideOffset, anchor size, or
-Positioner coordinates
+Given une barre verticale ou horizontale en LTR ou en RTL, près d’un bord,
+avec `disableTranslation` omise ou à `false`
+When Positioner détermine le placement du menu
+Then l’ancre est la boîte de bordure initiale de Trigger. Le côté préféré
+est la fin de ligne en vertical et le bas en horizontal, avec un alignement
+au début et sans espace. La gestion des collisions réserve 10 px de plus
+sur ce bord sans modifier `sideOffset`, les dimensions de l’ancre ou les
+coordonnées de Positioner.
 
 ### UC-007 - Size Popup from active Content
 
@@ -1715,19 +1810,18 @@ Then the longest GroupLabel or Link determines intrinsic width within available
 width, overlong text wraps at the cap, and height follows Content within
 available height
 
-### UC-008 - Translate active and open Avatars with Popup by orientation
+### UC-008 - Décaler par défaut les avatars actifs ou ouverts et leur menu
 
-Given Popup opens or closes from an active or non-active Trigger in vertical or
-horizontal orientation and LTR or RTL
-When Trigger and Popup translation targets resolve
-Then active or popup-open moves the complete Avatar visual box 10px toward
-logical inline-end vertically or 10px downward horizontally, an Avatar with
-neither state returns to zero, Popup remains at the same orientation endpoint
-throughout opening and closing when its anchor stays active, otherwise Popup
-moves between zero and that endpoint, collision flips do not reverse the vector,
-and every differing translation uses 150ms with
-cubic-bezier(0.22, 1, 0.36, 1) while preserving independent default borders and
-hard shadows
+Given une barre verticale ou horizontale en LTR ou en RTL, avec
+`disableTranslation` omise ou à `false`
+When le menu s’ouvre ou se ferme sur un avatar actif ou inactif
+Then un avatar actif ou ouvert se décale de 10 px vers la fin de ligne en
+vertical ou vers le bas en horizontal. Les autres reviennent à zéro. Popup
+garde ce décalage de l’ouverture à la fermeture si l’avatar reste actif.
+Sinon, il passe de zéro à 10 px puis revient à zéro. Une collision ne change
+pas la direction. Les translations durent 150 ms avec
+`cubic-bezier(0.22, 1, 0.36, 1)`. Chaque élément conserve sa bordure et
+son ombre.
 
 ### UC-009 - Navigate with active and closing Links
 
@@ -1749,14 +1843,15 @@ overrides the row to a 34px minimum with ps-8 and pe-2.5 and leaves
 Autocomplete geometry independent, without AvatarMenu defining RevealAnimation
 clip-path geometry or exposing a reveal override
 
-### UC-011 - Move and resize between Avatars
+### UC-011 - Déplacer et redimensionner le menu entre deux avatars
 
-Given the open value changes between Items with different rail positions and
-Content dimensions
-When shared geometry retargets
-Then Positioner coordinates, Popup width, and Popup height interpolate for
-300ms with cubic-bezier(0.22, 1, 0.36, 1) along the rendered Trigger axis,
-while Popup retains its perpendicular orientation endpoint
+Given deux avatars à des positions différentes, avec des contenus de tailles
+différentes
+When le menu passe de l’un à l’autre
+Then les coordonnées de Positioner le long de la barre, la largeur et la
+hauteur de Popup évoluent sur 300 ms avec `cubic-bezier(0.22, 1, 0.36, 1)`.
+Sur l’axe perpendiculaire, le décalage de Popup reste de 10 px par défaut
+ou de zéro avec `disableTranslation` à `true`.
 
 ### UC-012 - Transition Content along the orientation axis
 
@@ -1877,3 +1972,32 @@ Then le menu s’ouvre immédiatement sans navigation, à droite de l’avatar e
 aligné sur son bord supérieur dès la première image visible. L’animation
 d’échelle et d’opacité se déroule sur place, sans trajet depuis le coin de la
 page ni passage sur l’avatar ou les éléments situés au-dessus.
+
+### UC-024 - Ouvrir et fermer le menu sans décaler les avatars
+
+Given une barre verticale ou horizontale en LTR ou en RTL avec
+`disableTranslation` à `true`, un avatar actif et un avatar inactif
+When l’utilisateur survole l’un ou l’autre puis ferme son menu
+Then le menu s’ouvre immédiatement et tous les avatars restent en place.
+Popup garde une translation nulle dès la première image visible, pendant
+l’ouverture et jusqu’à la fermeture. La révélation, le clic sur l’avatar et
+les transitions CSS d’échelle et d’opacité du menu sont préservés.
+La cible de survol du bouton ne s’étend pas sur les 10 px voisins.
+
+### UC-025 - Utiliser tout l’espace disponible près d’un bord
+
+Given `disableTranslation` à `true` et assez de place du côté préféré pour
+le menu et son `collisionPadding`, avec moins de 10 px de marge restante
+When le menu s’ouvre près de ce bord
+Then il reste du côté préféré contre l’avatar, sans réserve supplémentaire
+de 10 px. Si l’espace devient insuffisant, Base UI conserve ses ajustements
+avec la marge de collision par défaut ou celle fournie par le consommateur.
+
+### UC-026 - Passer d’un avatar à l’autre sans décalage
+
+Given `disableTranslation` à `true` et le menu ouvert sur un avatar actif
+When l’utilisateur survole un autre avatar dont le contenu est de taille
+différente, puis revient au premier
+Then les avatars restent en place et la translation de Popup reste nulle.
+Positioner suit les avatars le long de la barre, Popup change de taille et
+Content conserve ses transitions de déplacement et d’opacité.

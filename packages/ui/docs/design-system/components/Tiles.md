@@ -1,63 +1,64 @@
 ---
-revision: 5
-date: 2026-12-19
+revision: 7
+date: 2026-12-21
 ---
 
 # Tiles
 
 ## Overview
 
-Tiles arranges content surfaces in responsive named-area matrices. Each matrix
-divides the available Root rectangle into equal fractional cells, while each
-Tile occupies one continuous rectangular area.
+Tiles répartit des tuiles dans une matrice de zones nommées. Chaque tuile
+occupe un rectangle continu. Par défaut, les colonnes ont toutes la même
+largeur et les lignes la même hauteur. Sur chaque axe, `Tiles.Root` permet
+aussi de combiner des dimensions fixes en pixels et des parts égales de
+l’espace restant avec `tracks`.
 
-Every Tiles layout responds to the content-box width of its own Root. A Root at
-page level therefore follows its page allocation, while a Root nested inside a
-Tile follows that Tile rather than the viewport. Nested layouts may reflow at
-the same time as their parent layout.
+Chaque Root choisit sa matrice selon la largeur de sa propre boîte de contenu.
+Un Root imbriqué suit donc la largeur de la tuile qui le contient. Les deux
+niveaux peuvent changer de disposition en même temps.
 
-Tiles uses CSS transitions to move and resize the real Tile boxes when the
-active matrix changes. It transitions `left`, `top`, `width`, and `height`; it
-does not scale pixels or duplicate Tile content. Consumer DOM order, focus, and
-component-local state remain stable across reflows.
+Quand la disposition change, Tiles anime en CSS les propriétés `left`, `top`,
+`width` et `height` des tuiles concernées. Le contenu se réorganise dans les
+rectangles réels sans mise à l’échelle ni duplication. L’ordre du DOM, le
+focus et l’état local sont conservés.
 
-Tiles owns a square, configurable `border-border` perimeter and one copy of
-every internal separator at rest. Root accepts the Tailwind border widths `0`,
-`1`, `2`, `4`, and `8`, with `1` as the default. Root and Tile may inherit or
-invert the effective light or dark theme. Tile may also compose the public
-Stripes component as an optional decorative full-surface layer.
+Par défaut, Root trace au repos un périmètre à angles droits et un seul
+séparateur par frontière interne avec `border-border`. Pour retirer le
+périmètre tout en gardant les séparateurs, utiliser `hidePerimeter` sur
+`Tiles.Root`. Les épaisseurs Tailwind admises sont `0`, `1`, `2`, `4` et `8`,
+avec `1` par défaut. Root et les tuiles peuvent hériter du thème clair ou
+sombre ou l’inverser. Une tuile peut aussi recevoir un fond décoratif
+[Stripes](./Stripes.md).
 
-ScrollableTile is an always-scrollable Tile counterpart backed by the public
-ScrollArea component. It preserves the Tile surface, registration, geometry,
-theme, Stripes, and motion contracts while placing consumer children inside
-ScrollArea's native scrollable viewport. Tiles provides no scrollable Root
-part or Root scrolling prop.
+`Tiles.ScrollableTile` reprend la surface, l’enregistrement, la géométrie,
+le thème, les rayures et le mouvement de `Tiles.Tile`. Elle place toujours
+les enfants dans la zone de défilement natif de
+[ScrollArea](./ScrollArea.md). Root ne propose ni variante ni prop de
+défilement.
 
-Root can freeze breakpoint changes and explicit `layout` replacements at the
-currently engaged matrix. Its percentage geometry continues to follow Root,
-without selecting another matrix or creating motion state. A freeze requested
-during an active transition becomes settled after that transition finishes at
-its existing proportional target. Releasing the freeze catches up to the
-current size and latest valid `layout` when necessary.
+`frozen` maintient la matrice et les règles de taille engagées lors des
+redimensionnements et des remplacements de `layout` ou de `tracks`. Les
+dimensions fixes restent fixes, les parts flexibles suivent Root. Un gel
+demandé pendant une transition la laisse atteindre sa cible. Au dégel, Root
+applique la dernière configuration valide à sa taille courante.
 
-Tiles is a visual layout component, not an interactive grid. It adds no ARIA
-grid semantics or keyboard model.
+Tiles organise la présentation. Il n’ajoute ni sémantique de grille ARIA
+ni navigation au clavier.
 
 ## Anatomy
 
-Tiles exposes three public parts.
+Tiles expose trois parties publiques.
 
-- `Tiles.Root`: owns the responsive matrices, resize freeze, available
-  rectangle, configurable separator network, effective theme, and motion state
-  for its direct Tiles.
-- `Tiles.Tile`: owns one stable named area, its content surface, its effective
-  theme, and its optional Stripes layer.
-- `Tiles.ScrollableTile`: owns the same stable named-area Tile surface with an
-  always-present ScrollArea composition for overflowing consumer content.
+- `Tiles.Root` détermine les matrices adaptatives, les tailles des lignes et
+  colonnes, le gel, le rectangle disponible, les séparateurs, le thème et
+  l’état de mouvement de ses tuiles directes.
+- `Tiles.Tile` représente une zone nommée stable, avec sa surface, son thème
+  et son éventuelle couche Stripes.
+- `Tiles.ScrollableTile` représente la même surface et compose systématiquement
+  ScrollArea pour le contenu qui dépasse.
 
-All three parts render a `div` outer surface by default. In behavioral prose,
-Tile collectively means `Tiles.Tile` and `Tiles.ScrollableTile` unless a
-section distinguishes them.
+Les trois parties rendent un `div` par défaut. Sauf distinction explicite,
+« tuile » désigne aussi bien `Tiles.Tile` que `Tiles.ScrollableTile`.
 
 ```tsx
 <Tiles.Root layout={layout}>
@@ -66,8 +67,8 @@ section distinguishes them.
 </Tiles.Root>
 ```
 
-The family exports the `Tiles` namespace together with the named runtime
-exports `TilesRoot`, `TilesTile`, and `TilesScrollableTile`.
+Le paquet exporte l’espace de noms `Tiles` ainsi que les composants nommés
+`TilesRoot`, `TilesTile` et `TilesScrollableTile`.
 
 ## Examples
 
@@ -146,19 +147,19 @@ export function ResponsiveDashboardTiles() {
 }
 ```
 
-### EX-002 - Nested local reflow
+### EX-002 - Disposition imbriquée selon la largeur locale
 
-Context: A consumer places a second Tiles layout inside the main Tile and
-needs the inner matrix to respond to the width of that parent Tile.
+Context: Un second Root placé dans la tuile principale doit suivre la largeur
+de cette tuile.
 
-Expected behavior: A bordered and padded demonstration wrapper owns the
-horizontal resize handle and scrolling needed by that handle. The outer Root
-fills the wrapper and responds to its available width. The inner Root fills
-`main`, suppresses its outer perimeter, and responds to its own content-box
-width. When the outer `main` width crosses the inner `sm` threshold during
-motion, the inner summary and details Tiles start their local transition
-immediately. The two levels may remain in motion together, while each Root
-reports only motion owned by its direct Tiles.
+Expected behavior: Le cadre de démonstration porte la bordure, la marge
+intérieure, la poignée de redimensionnement horizontal et le défilement
+associé. Le Root extérieur remplit ce cadre et suit sa largeur disponible.
+Le Root intérieur remplit `main`, masque son propre périmètre et suit sa
+largeur intérieure. Dès que la largeur de `main` franchit le seuil `sm`
+intérieur en cours de mouvement, les tuiles de synthèse et de détail amorcent
+leur transition locale. Les deux niveaux peuvent bouger simultanément.
+Chaque Root signale uniquement le mouvement de ses propres tuiles directes.
 
 Covers: UC-003, UC-004, UC-005, UC-006, UC-007, UC-009, UC-014
 
@@ -208,17 +209,18 @@ export function NestedResponsiveTiles() {
 }
 ```
 
-### EX-003 - Theme, separators, and Stripes matrix
+### EX-003 - Thèmes, séparateurs et rayures
 
-Context: A consumer needs to inspect plain, inverted, double-inverted, and
-striped Tiles in both light and dark surroundings.
+Context: Le consommateur compare les tuiles simples, inversées, doublement
+inversées et rayées dans un environnement clair puis sombre.
 
-Expected behavior: Each Root and its complete settled separator network use
-the Root effective theme. The inverse Tile uses the opposite semantic
-background and foreground tokens without changing its shared separator color.
-The nested inverse Root inside that inverse Tile returns to the outside theme.
-The plain Tile has no Stripes, the inverse Tile uses default Stripes, and the
-configured Tile passes the four named values through the public Stripes API.
+Expected behavior: Chaque Root et son réseau de séparateurs au repos utilisent
+le thème effectif du Root. La tuile inversée inverse les couleurs sémantiques
+du fond et du premier plan sans changer la couleur du séparateur commun.
+Le Root inversé imbriqué dans cette tuile retrouve le thème extérieur. La
+tuile simple est sans rayures, la tuile inversée utilise les valeurs par
+défaut de Stripes et la tuile configurée lui transmet les quatre valeurs
+nommées par son API publique.
 
 Covers: UC-009, UC-010, UC-011
 
@@ -257,7 +259,12 @@ function ThemeSample({ label }: { label: string }) {
         </Tiles.Tile>
         <Tiles.Tile
           area="configured"
-          stripesProps={{ angle: '45deg', gap: '6px', width: '2px', color: 'currentColor' }}
+          stripesProps={{
+            angle: '45deg',
+            gap: '6px',
+            width: '2px',
+            color: 'currentColor'
+          }}
           className="p-4"
         >
           Configured Stripes
@@ -281,18 +288,17 @@ export function TilesThemeMatrix() {
 }
 ```
 
-### EX-004 - Semantic render and preserved interaction state
+### EX-004 - Sémantique HTML et conservation de l’état
 
-Context: A consumer needs section and article semantics while preserving focus
-and component-local state when the visual order changes.
+Context: Le consommateur utilise des éléments `section` et `article` et veut
+garder le focus et l’état local lorsque l’ordre visuel change.
 
-Expected behavior: A bordered and padded demonstration wrapper owns the
-horizontal resize handle and scrolling needed by that handle. Root fills the
-wrapper, renders the supplied `section`, and each Tile renders the supplied
-`article`. At `sm`, the action appears visually before the counter, but the
-counter remains first in DOM order. Resizing the wrapper while either button
-is focused preserves focus, and the counter value is not reset. Tiles adds no
-grid role or keyboard behavior.
+Expected behavior: Un cadre bordé avec une marge intérieure porte la poignée
+de redimensionnement horizontal et son défilement. Root le remplit et rend
+la `section` fournie. Chaque tuile rend l’`article` fourni. À partir de `sm`,
+l’action précède visuellement le compteur, qui reste premier dans le DOM.
+Redimensionner le cadre conserve le focus sur le bouton actif et la valeur
+du compteur. Tiles n’ajoute ni rôle de grille ni interaction clavier.
 
 Covers: UC-003, UC-005, UC-008, UC-012, UC-013, UC-014
 
@@ -336,15 +342,15 @@ export function SemanticStatefulTiles() {
 }
 ```
 
-### EX-005 - Invalid matrix error
+### EX-005 - Erreur de matrice
 
-Context: A consumer needs a visible diagnostic when an area is not one
-continuous rectangle.
+Context: Le consommateur veut repérer une zone qui ne forme pas un rectangle
+continu.
 
-Expected behavior: The `main` area is L-shaped in `base`, so Tiles throws a
-descriptive Error before selecting or animating the configuration. The example
-error boundary displays a message that identifies `base` and `main`; Tiles
-does not repair the matrix.
+Expected behavior: La zone `main` forme un L dans `base`. Tiles lève une
+`Error` descriptive avant de sélectionner ou d’animer la configuration.
+Le composant de capture d’erreur affiche un message qui identifie `base` et
+`main`. Tiles ne répare pas la matrice.
 
 Covers: UC-002, UC-015
 
@@ -364,7 +370,9 @@ class ExampleErrorBoundary extends Component<{ children: ReactNode }, { message:
   state = { message: null }
 
   static getDerivedStateFromError(error: unknown) {
-    return { message: error instanceof Error ? error.message : 'Unknown Tiles error' }
+    return {
+      message: error instanceof Error ? error.message : 'Unknown Tiles error'
+    }
   }
 
   render() {
@@ -388,28 +396,27 @@ export function InvalidTilesMatrix() {
 }
 ```
 
-### EX-006 - Frozen responsive reflow
+### EX-006 - Gel d’une disposition adaptative
 
-Context: A consumer needs to hold a dashboard at its current responsive matrix
-while its container is resized or its `layout` prop is replaced, then let it
-catch up to the latest valid configuration and available rectangle.
+Context: Le consommateur maintient la matrice courante pendant un
+redimensionnement ou un remplacement de `layout` puis reprend la dernière
+configuration valide à la taille disponible.
 
-Expected behavior: A bordered and padded demonstration wrapper owns the
-horizontal resize handle and scrolling needed by that handle, while Root fills
-the wrapper. Root selects its initial matrix normally. While frozen, resizing
-the wrapper preserves the engaged matrix and `data-layout`; Tile percentages
-remain unchanged, so their rendered pixels follow Root without a transition,
-motion attributes, geometric overflow, or a scrollbar caused by Tiles.
-Replacing `layout` validates it immediately and keeps only the latest valid
-configuration pending without changing the engaged matrix. Activating the
-freeze while a Tile is moving lets that transition finish at its existing
-percentage target, after which the reached matrix remains frozen without a
-second transition. Releasing the freeze selects from the latest valid layout
-at the current Root width. It uses the normal `200ms` CSS transition only when
-one or more rectangles differ; a changed `data-layout` provenance with
-identical rectangles produces no motion state. Releasing the freeze before an
-active transition finishes cancels the pending freeze and allows normal
-responsive retargeting.
+Expected behavior: Un cadre bordé avec une marge intérieure porte la poignée
+de redimensionnement horizontal et son défilement. Root le remplit et choisit
+sa matrice initiale normalement. Pendant le gel, un redimensionnement conserve
+la matrice et `data-layout`. Dans cet exemple sans `tracks`, les proportions
+restent constantes. Les rectangles suivent Root sans transition, indicateur de
+mouvement, dépassement géométrique ni barre de défilement due à Tiles.
+
+Chaque remplacement de `layout` est validé immédiatement. Seule la dernière
+configuration valide attend. Un gel demandé pendant le mouvement laisse la
+transition atteindre sa cible proportionnelle, puis fige la matrice atteinte
+sans deuxième transition. Le dégel sélectionne la matrice de la dernière
+configuration valide à la largeur courante. La transition CSS de `200ms`
+concerne uniquement les rectangles qui changent. Changer la provenance de
+`data-layout` à géométrie identique ne signale aucun mouvement. Un dégel
+avant la fin de la transition permet de la réorienter.
 
 Covers: UC-003, UC-005, UC-006, UC-007, UC-014, UC-016, UC-018
 
@@ -474,18 +481,18 @@ export function FrozenResponsiveTiles() {
 }
 ```
 
-### EX-007 - Configurable border networks
+### EX-007 - Épaisseur des bordures et des séparateurs
 
-Context: A consumer needs to compare every supported border width, remove one
-network completely, and give a nested Root thicker internal separators than
-its parent Root.
+Context: Le consommateur compare les épaisseurs disponibles, retire un
+réseau entier et donne à un Root imbriqué des séparateurs plus épais que
+ceux du parent.
 
-Expected behavior: The five samples render `border-border` perimeter and
-separator widths of `0px`, `1px`, `2px`, `4px`, and `8px`; the zero-width
-sample has neither perimeter nor separator. The nested sample has a `2px`
-parent perimeter and parent separator, a single `2px` boundary around the
-nested area, and a `4px` separator inside the nested Root without a nested
-`4px` perimeter.
+Expected behavior: Les cinq exemples utilisent `border-border` avec des
+épaisseurs de `0px`, `1px`, `2px`, `4px` et `8px`. À zéro, le périmètre et
+les séparateurs disparaissent. L’exemple imbriqué présente un périmètre et
+un séparateur de `2px` sur le parent. Une seule bordure de `2px` entoure la
+zone imbriquée, qui conserve son séparateur interne de `4px` sans ajouter de
+périmètre de `4px`.
 
 Covers: UC-009, UC-017
 
@@ -547,25 +554,25 @@ export function ConfigurableTilesBorders() {
 }
 ```
 
-### EX-008 - Scrollable Tile surface and remount boundary
+### EX-008 - Défilement et changement de type de tuile
 
-Context: A consumer needs one bounded dashboard area to scroll overflowing
-history in both directions while another Tile remains a normal surface. The
-consumer also needs to understand the lifecycle boundary when choosing between
-the normal and scrollable Tile types.
+Context: Un historique doit défiler sur les deux axes dans sa zone tandis
+que la synthèse reste une tuile ordinaire. Le consommateur compare aussi le
+cycle de vie des deux types de tuiles.
 
-Expected behavior: The `history` area participates in the same matrix,
-separator, theme, and motion contracts as `summary`. While ScrollableTile is
-selected, its shared outer surface exposes `data-area` together with the
-ScrollArea overflow attributes and corner variables. Its internal viewport
-provides native pointer, keyboard, and touch scrolling with the public
-ScrollArea overlay scrollbars, and its Stripes layer remains fixed while the
-history content scrolls. The visible overflow probes follow the ScrollArea
-root attributes without changing Tiles layout or motion state. Selecting the
-normal Tile replaces the runtime component type, removes the ScrollArea
-anatomy, and remounts the history subtree, so its local counter resets and any
-focus, ref identity, or scroll position is not preserved. Selecting
-ScrollableTile again creates a new viewport at its initial scroll position.
+Expected behavior: `history` suit les mêmes règles de matrice, séparateurs,
+thème et mouvement que `summary`. Avec ScrollableTile, la surface commune
+expose `data-area`, les attributs de dépassement et les variables de taille
+du coin de ScrollArea. Le défilement natif à la souris, au clavier ou au
+toucher utilise les barres superposées de ScrollArea. Les rayures restent
+fixes. Les indicateurs de dépassement suivent les attributs de ScrollArea
+sans changer la disposition ni le mouvement de Tiles.
+
+Sélectionner la tuile ordinaire remplace le type de composant, retire
+ScrollArea et remonte les descendants de l’historique. Le compteur local
+revient à zéro. Le focus, l’identité de la ref et la position de défilement
+ne sont pas conservés. Revenir à ScrollableTile crée une nouvelle zone de
+défilement à sa position initiale.
 
 Covers: UC-001, UC-007, UC-008, UC-009, UC-010, UC-011, UC-012, UC-013, UC-014, UC-019
 
@@ -635,10 +642,219 @@ export function ScrollableTilesSurface() {
 }
 ```
 
+### EX-009 - Dimensions fixes et partage de l’espace disponible
+
+Context: Un tableau de bord réserve une largeur au profil et une hauteur
+aux en-têtes. L’historique défilant occupe tout l’espace restant. Les deux
+boutons permettent de modifier les dimensions et de geler la disposition.
+
+Expected behavior: Le cadre initial de `842 × 362px` donne à Root une boîte
+de contenu de `840 × 360px` avec sa bordure par défaut. Dès la première image
+en `lg`, le profil mesure `240 × 64px`. Les deux autres colonnes mesurent
+`300px` chacune. L’historique qui les traverse mesure `600 × 296px`. Le
+séparateur est inclus dans la dimension attribuée. Le contenu de l’historique
+peut défiler sans agrandir sa zone.
+
+La poignée du cadre ajuste les deux axes. À matrice et réglages constants,
+seules les parts flexibles suivent la place disponible, sans mouvement
+signalé. Sous `lg`, `base` garde deux colonnes égales et fixe uniquement la
+hauteur de la première ligne. Les libellés indiquent la matrice active,
+le mouvement de Root et les règles demandées.
+
+À la taille initiale, changer les tailles porte le profil à `180 × 96px` et
+l’historique à `660 × 264px` avec la transition CSS habituelle. Geler puis
+changer les tailles et franchir le seuil conserve la matrice et les tailles
+fixes engagées. Le reste s’ajuste au cadre. Au dégel, les dernières tailles
+demandées s’appliquent à la matrice sélectionnée à la largeur courante.
+
+Covers: UC-003, UC-005, UC-006, UC-007, UC-009, UC-014, UC-016, UC-018, UC-019, UC-020, UC-021
+
+```tsx
+import type { TilesLayout, TilesTracks } from '@powercoach/ui'
+import { Tiles } from '@powercoach/ui'
+import { useState } from 'react'
+
+const layout = {
+  base: [
+    ['profile', 'profile'],
+    ['today', 'week'],
+    ['menu', 'menu'],
+    ['history', 'history']
+  ],
+  lg: [
+    ['profile', 'today', 'week'],
+    ['menu', 'history', 'history']
+  ]
+} as const satisfies TilesLayout
+
+const normal = {
+  base: { rows: [64, 'fill', 'fill', 'fill'] },
+  lg: { columns: [240, 'fill', 'fill'], rows: [64, 'fill'] }
+} as const satisfies TilesTracks
+
+const alternate = {
+  base: { rows: [96, 'fill', 'fill', 'fill'] },
+  lg: { columns: [180, 'fill', 'fill'], rows: [96, 'fill'] }
+} as const satisfies TilesTracks
+
+export function SizedTiles() {
+  const [frozen, setFrozen] = useState(false)
+  const [changed, setChanged] = useState(false)
+
+  return (
+    <div>
+      <button type="button" onClick={() => setFrozen((value) => !value)}>
+        {frozen ? 'Dégeler' : 'Geler'}
+      </button>
+      <button type="button" onClick={() => setChanged((value) => !value)}>
+        Changer les tailles
+      </button>
+      <output>{changed ? 'Tailles alternatives demandées' : 'Tailles initiales demandées'}</output>
+      <div
+        className="resize overflow-auto"
+        style={{ width: 842, height: 362, minWidth: 320, minHeight: 240 }}
+      >
+        <Tiles.Root
+          layout={layout}
+          tracks={changed ? alternate : normal}
+          frozen={frozen}
+          className="group/tiles h-full w-full"
+        >
+          <Tiles.Tile area="profile">
+            Profil · <span className="hidden group-data-[layout=base]/tiles:inline">base</span>
+            <span className="hidden group-data-[layout=lg]/tiles:inline">lg</span>
+            <span className="hidden group-data-[animating]/tiles:inline"> · en mouvement</span>
+          </Tiles.Tile>
+          <Tiles.Tile area="today">Jour</Tiles.Tile>
+          <Tiles.Tile area="week">Semaine</Tiles.Tile>
+          <Tiles.Tile area="menu">Menu</Tiles.Tile>
+          <Tiles.ScrollableTile area="history">
+            <div className="h-[40rem]">Historique</div>
+          </Tiles.ScrollableTile>
+        </Tiles.Root>
+      </div>
+    </div>
+  )
+}
+```
+
+### EX-010 - Axe dynamique sans part flexible
+
+Context: Une configuration construite à l’exécution fournit autant de
+largeurs que de colonnes, mais aucune valeur `'fill'`. Le type du tableau
+autorise cette valeur sans en garantir la présence.
+
+Expected behavior: Avant toute sélection ou transition, Tiles lève une
+`Error`. Le message affiché identifie `base`, `columns` et l’absence de
+`'fill'`. La même erreur dans un tuple littéral directement passé à Root est
+déjà détectée par TypeScript.
+
+Covers: UC-022
+
+```tsx
+import type { TilesTrack } from '@powercoach/ui'
+import { Tiles } from '@powercoach/ui'
+import { Component, type ReactNode } from 'react'
+
+class TrackErrorBoundary extends Component<{ children: ReactNode }, { message: string | null }> {
+  state = { message: null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { message: error.message }
+  }
+
+  render() {
+    return this.state.message ? <output>{this.state.message}</output> : this.props.children
+  }
+}
+
+export function MissingFlexibleColumn() {
+  const columns: TilesTrack[] = [240, 160]
+
+  return (
+    <TrackErrorBoundary>
+      <Tiles.Root
+        layout={{ base: [['menu', 'main']] }}
+        tracks={{ base: { columns } }}
+        className="h-48"
+      >
+        <Tiles.Tile area="menu">Menu</Tiles.Tile>
+        <Tiles.Tile area="main">Contenu</Tiles.Tile>
+      </Tiles.Root>
+    </TrackErrorBoundary>
+  )
+}
+```
+
+### EX-011 - Garder le séparateur sans contour extérieur
+
+Context: Un seul `Tiles.Root` place une barre de `48px` au-dessus du contenu
+ou à sa gauche. Le curseur règle la largeur du composant de part et d’autre
+du seuil `lg` de `32rem`.
+
+Expected behavior: Sous `32rem`, la zone `sidebar` occupe toute la largeur.
+Le séparateur horizontal de `1px` est inclus au bas de ses `48px` de hauteur.
+À `32rem` exactement et au-delà, `sidebar` occupe toute la hauteur. Le
+séparateur vertical de `1px` est inclus à droite de ses `48px` de largeur.
+Dans les deux cas, `content` commence à `48px` et remplit le reste de la
+surface. Aucun contour ni espace réservé n’entoure les deux tuiles.
+
+Franchir le seuil dans les deux sens déclenche la transition CSS habituelle.
+Les tuiles peuvent se chevaucher ou laisser un espace pendant le mouvement.
+Au repos, la frontière entre les deux zones mesure toujours `1px`.
+
+Covers: UC-023
+
+```tsx
+import type { TilesLayout, TilesTracks } from '@powercoach/ui'
+import { Tiles } from '@powercoach/ui'
+import { useState } from 'react'
+
+const layout = {
+  base: [['sidebar'], ['content']],
+  lg: [['sidebar', 'content']]
+} as const satisfies TilesLayout
+
+const tracks = {
+  base: { rows: [48, 'fill'] },
+  lg: { columns: [48, 'fill'] }
+} as const satisfies TilesTracks
+
+export function TilesWithoutPerimeter() {
+  const [width, setWidth] = useState(28)
+
+  return (
+    <div className="grid gap-3">
+      <label>
+        Largeur
+        <input
+          type="range"
+          min={24}
+          max={40}
+          value={width}
+          onChange={(event) => setWidth(event.currentTarget.valueAsNumber)}
+        />
+      </label>
+      <output>{width} rem</output>
+      <Tiles.Root
+        layout={layout}
+        tracks={tracks}
+        hidePerimeter
+        style={{ width: `${width}rem`, height: '20rem' }}
+      >
+        <Tiles.Tile area="sidebar">Barre</Tiles.Tile>
+        <Tiles.Tile area="content">Contenu</Tiles.Tile>
+      </Tiles.Root>
+    </div>
+  )
+}
+```
+
 ## Root
 
-`Tiles.Root` owns one responsive layout and only the direct Tiles registered
-before the next nested Root boundary. It renders a `div` by default.
+`Tiles.Root` gère une disposition adaptative et les tuiles directes
+enregistrées jusqu’à la frontière du prochain Root imbriqué. Il rend un
+`div` par défaut.
 
 ### Props
 
@@ -668,71 +884,129 @@ type TilesLayout<Area extends TilesArea = TilesArea> = Readonly<
   { base: TilesMatrix<Area> } & Partial<Record<TilesContainerBreakpoint, TilesMatrix<Area>>>
 >
 
+type TilesTrack = number | 'fill'
+type TilesTrackAxis = readonly TilesTrack[]
+type TilesTrackSet = Readonly<{
+  columns?: TilesTrackAxis
+  rows?: TilesTrackAxis
+}>
+type TilesTracks = Readonly<Partial<Record<TilesLayoutKey, TilesTrackSet>>>
+
 type TilesTheme = 'inherit' | 'inverse'
 
-interface TilesRootProps<Area extends TilesArea = TilesArea> extends useRender.ComponentProps<
-  'div',
-  Record<string, never>
-> {
+interface TilesRootProps<
+  Area extends TilesArea = TilesArea,
+  T extends TilesTracks = TilesTracks
+> extends useRender.ComponentProps<'div', Record<string, never>> {
   layout: TilesLayout<Area>
+  tracks?: T & TilesCheckedTracks<NoInfer<T>>
   frozen?: boolean
   border?: 0 | 1 | 2 | 4 | 8
+  hidePerimeter?: boolean
   theme?: TilesTheme
 }
 ```
 
-These types are public exports from `@powercoach/ui`.
+Ces types sont exportés par `@powercoach/ui`. La signature suivante précise
+le contrôle de `tracks` sur `Tiles.Root` et `TilesRoot`. Les types auxiliaires
+`TilesFillFlags`, `TilesCheckedAxis`, `TilesCheckedSet` et `TilesCheckedTracks`
+illustrent ce contrôle et ne font pas partie des exports publics.
 
-| Prop               | Type                                                                  | Default     | Description                                                                                                                                                                                                                              |
-| ------------------ | --------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layout`           | `TilesLayout<Area>`                                                   | None        | Required mobile-first named matrices for the direct Tiles. `base` is required; supplied breakpoint matrices replace it at their inclusive container thresholds. A valid replacement received while frozen remains pending until release. |
-| `frozen`           | `boolean`                                                             | `undefined` | `true` holds the engaged matrix, `data-layout`, and proportional Tile geometry across resizes and valid `layout` replacements. `false` and `undefined` keep responsive selection active or catch up when released.                       |
-| `border`           | `0 \| 1 \| 2 \| 4 \| 8`                                               | `1`         | Sets the Tailwind pixel width of the Root-owned perimeter and separator network. `0` removes the complete network.                                                                                                                       |
-| `theme`            | `"inherit" \| "inverse"`                                              | `"inherit"` | Keeps the surrounding effective theme or inverts it for Root and descendants.                                                                                                                                                            |
-| `children`         | `React.ReactNode`                                                     | None        | Direct `Tiles.Tile` or `Tiles.ScrollableTile` children. A nested Root is supported inside either Tile type and begins a separate registration boundary.                                                                                  |
-| `render`           | `ReactElement \| ((props: HTMLProps, state: object) => ReactElement)` | None        | Replaces the default `div` using Base UI `useRender` semantics. Root defines no public render state fields.                                                                                                                              |
-| `className`        | `string`                                                              | None        | Composes consumer classes on Root. Consumers may provide dimensions and overflow, but component-owned positioning, containment, separator, and transition rules remain reserved.                                                         |
-| `style`            | `React.CSSProperties`                                                 | None        | Applies consumer styles to Root and may set the public Tiles CSS variables. Conflicting component-owned geometry and transition declarations are unsupported.                                                                            |
-| native `div` props | `React.ComponentPropsWithRef<"div">`                                  | None        | Native attributes, events, ARIA attributes, consumer data attributes, and ref pass through to Root, except component-owned data attributes take precedence.                                                                              |
+```ts
+type TilesFillFlags<X extends TilesTrackAxis> = {
+  [I in keyof X]: [X[I]] extends ['fill'] ? true : false
+}
 
-The keys of `TilesLayout` omit Tailwind's `@` container-query sigil. For
-example, `md` represents the `@md` container threshold.
+type TilesCheckedAxis<X> = X extends TilesTrackAxis
+  ? number extends X['length']
+    ? 'fill' extends X[number]
+      ? X
+      : never
+    : true extends TilesFillFlags<X>[number]
+      ? X
+      : never
+  : X
 
-The `border` union is the complete supported width set. Tiles does not perform
-runtime validation for values outside that TypeScript contract.
+type TilesCheckedSet<S> = {
+  [A in keyof S]: A extends keyof TilesTrackSet ? TilesCheckedAxis<S[A]> : never
+}
+
+type TilesCheckedTracks<T> = {
+  [K in keyof T]: K extends TilesLayoutKey ? TilesCheckedSet<T[K]> : never
+}
+
+declare function TilesRoot<
+  Area extends TilesArea = TilesArea,
+  const T extends TilesTracks = TilesTracks
+>(props: TilesRootProps<Area, T>): React.ReactElement
+```
+
+| Prop                   | Type                                                                  | Défaut      | Description                                                                                                                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout`               | `TilesLayout<Area>`                                                   | Obligatoire | Matrices de zones des tuiles directes. `base` est obligatoire. Chaque matrice fournie prend effet à son seuil inclusif.                                                                                                                 |
+| `tracks`               | `T & TilesCheckedTracks<NoInfer<T>>`                                  | `undefined` | Largeurs `columns` et hauteurs `rows` par clé de `layout`. Un axe omis se partage en parts égales.                                                                                                                                      |
+| `frozen`               | `boolean`                                                             | `undefined` | `true` conserve la matrice, `data-layout` et les règles de taille engagées malgré les redimensionnements et les remplacements valides de `layout` ou `tracks`. `false` et `undefined` activent ou rétablissent la sélection adaptative. |
+| `border`               | `0 \| 1 \| 2 \| 4 \| 8`                                               | `1`         | Épaisseur Tailwind des séparateurs et du périmètre éventuel en pixels. `0` supprime le réseau entier.                                                                                                                                   |
+| `hidePerimeter`        | `boolean`                                                             | `false`     | Retire les quatre bordures extérieures sans réserver d’espace ni modifier les séparateurs internes.                                                                                                                                     |
+| `theme`                | `"inherit" \| "inverse"`                                              | `"inherit"` | Conserve ou inverse le thème environnant pour Root et ses descendants.                                                                                                                                                                  |
+| `children`             | `React.ReactNode`                                                     | Aucun       | Enfants directs `Tiles.Tile` ou `Tiles.ScrollableTile`. Un Root imbriqué dans l’un ou l’autre type délimite son propre enregistrement.                                                                                                  |
+| `render`               | `ReactElement \| ((props: HTMLProps, state: object) => ReactElement)` | Aucun       | Remplace le `div` selon les règles `useRender` de Base UI. Root ne définit aucun champ d’état public pour `render`.                                                                                                                     |
+| `className`            | `string`                                                              | Aucun       | Ajoute les classes du consommateur, notamment les dimensions et le traitement du dépassement. Tiles se réserve le positionnement, le confinement, les séparateurs et les transitions nécessaires.                                       |
+| `style`                | `React.CSSProperties`                                                 | Aucun       | Applique les styles et permet de définir les variables CSS publiques de Tiles. Les déclarations en conflit avec la géométrie ou les transitions de Tiles ne sont pas prises en charge.                                                  |
+| Props natives de `div` | `React.ComponentPropsWithRef<"div">`                                  | Aucune      | Transmet les attributs natifs, événements, attributs ARIA et `data-*` et la ref. Les attributs gérés par Root restent prioritaires.                                                                                                     |
+
+Les clés de `TilesLayout` et `TilesTracks` omettent le préfixe `@` des
+requêtes de conteneur Tailwind. Par exemple, `md` représente le seuil `@md`.
+L’union de `border` est exhaustive. Tiles ne valide pas à l’exécution les
+valeurs de `border` hors du contrat TypeScript.
+
+Pour bénéficier du contrôle de `'fill'` sur un littéral, passer `tracks`
+directement en JSX ou conserver les tuples avec `as const satisfies TilesTracks`,
+comme dans EX-009. Root infère alors les deux paramètres. Avec des paramètres
+explicites, utiliser `TilesRootProps<Area, typeof tracks>` ou
+`<Tiles.Root<Area, typeof tracks> ... />`. Préciser seulement `Area` garde
+le deuxième paramètre par défaut et la compatibilité des usages existants.
+
+Chaque tuple inféré doit garantir `'fill'` à au moins une position, où
+qu’elle soit, sans limite de longueur propre à Tiles. `[240, 'fill', 80]` et
+`['fill']` conviennent. Un tuple vide, `[240, 80]` ou `[240, valeur]` avec
+`valeur` de type `TilesTrack` ne garantit aucune part flexible. Pour un tableau
+inféré de longueur inconnue, `readonly number[]` est refusé et
+`readonly TilesTrack[]` est accepté. `satisfies TilesTracks` seul vérifie
+la forme. Une annotation élargie à `TilesTracks` perd la preuve de présence.
+La validation à l’exécution s’applique dans tous les cas.
 
 ### Events
 
-Root defines no custom events. Native events pass through to the rendered
-element. Native transition events remain per-property browser events and do
-not form an aggregate Tiles motion lifecycle callback.
+Root ne définit aucun événement personnalisé. Il transmet les événements
+natifs à l’élément rendu. Le navigateur émet un événement de transition par
+propriété. Tiles n’ajoute pas de rappel global de cycle de mouvement.
 
 ### Data Attributes
 
-| Attribute                          | Description                                                                                                                                                                                                    |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-layout="base" \| breakpoint` | Contains the source key of the engaged supplied matrix. When an omitted wider key inherits `md`, the value remains `md`. While frozen, it remains the source key from the engaged configuration until release. |
-| `data-animating`                   | Present while any direct Tile has a component-owned `left`, `top`, `width`, or `height` transition in flight. Nested Root motion does not affect it.                                                           |
+| Attribut                           | Description                                                                                                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-layout="base" \| breakpoint` | Clé source de la matrice engagée. Si une clé plus large omise hérite de `md`, la valeur reste `md`. Pendant le gel, elle conserve sa valeur jusqu’au dégel. |
+| `data-animating`                   | Présent pendant une transition de `left`, `top`, `width` ou `height` gérée par Tiles sur une tuile directe. Un Root imbriqué ne modifie pas cet état.       |
 
-Root owns these values. Consumer values for the same attributes do not replace
-the component values.
+Root garde la priorité sur toute valeur fournie pour ces attributs.
 
 ### CSS Variables
 
-| Variable                  | Default                          | Description                                                                                 |
-| ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `--tiles-layout-duration` | `200ms`                          | Duration inherited by direct Tiles and nested Roots. Accepts a valid non-negative CSS time. |
-| `--tiles-layout-easing`   | `cubic-bezier(0.22, 1, 0.36, 1)` | Easing inherited by direct Tiles and nested Roots. Accepts a valid CSS easing function.     |
+| Variable                  | Défaut                           | Description                                                                                                   |
+| ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `--tiles-layout-duration` | `200ms`                          | Durée héritée par les tuiles directes et les Root imbriqués. Accepte une durée CSS valide positive ou nulle.  |
+| `--tiles-layout-easing`   | `cubic-bezier(0.22, 1, 0.36, 1)` | Courbe héritée par les tuiles directes et les Root imbriqués. Accepte une fonction d’accélération CSS valide. |
 
-The variables may be set through Root `className` or `style`. Reduced motion
-sets the effective component-owned duration to zero regardless of the
-configured normal value.
+Le consommateur peut définir ces variables via `className` ou `style` sur
+Root. La réduction des animations ramène la durée effective à zéro quelle
+que soit la valeur configurée.
 
 ## Tile
 
-`Tiles.Tile` owns one stable area inside its nearest Root, renders its content
-once, and renders a `div` by default. Its allocated rectangle is a semantic
-`background` and `foreground` surface under its effective theme.
+`Tiles.Tile` représente une zone stable du Root le plus proche. Elle rend son
+contenu une seule fois dans un `div` par défaut. Son rectangle utilise les
+couleurs sémantiques `background` et `foreground` de son thème effectif.
 
 ### Props
 
@@ -749,55 +1023,54 @@ interface TilesTileProps<Area extends TilesArea = TilesArea> extends useRender.C
 }
 ```
 
-`TilesTileProps` and `TilesTileStripesProps` are public exports from
-`@powercoach/ui`.
+`@powercoach/ui` exporte `TilesTileProps` et `TilesTileStripesProps`.
 
-| Prop               | Type                                                                  | Default     | Description                                                                                                                                                       |
-| ------------------ | --------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `area`             | `Area`                                                                | None        | Required non-empty, case-sensitive identity matched exactly against every supplied matrix. It must remain stable for the Tile's mounted lifetime.                 |
-| `theme`            | `"inherit" \| "inverse"`                                              | `"inherit"` | Keeps the nearest effective theme or inverts it for the Tile surface, descendants, and optional Stripes layer.                                                    |
-| `stripesProps`     | `boolean \| TilesTileStripesProps`                                    | `undefined` | `undefined` or `false` renders no Stripes, `true` uses public Stripes defaults, and an object passes the supported named visual props to Stripes.                 |
-| `children`         | `React.ReactNode`                                                     | None        | Content rendered once above the optional decorative Stripes layer.                                                                                                |
-| `render`           | `ReactElement \| ((props: HTMLProps, state: object) => ReactElement)` | None        | Replaces the default `div` using Base UI `useRender` semantics. Tile defines no public render state fields.                                                       |
-| `className`        | `string`                                                              | None        | Composes consumer classes on Tile. Component-owned positioning, containment, separator coordination, layer positioning, and geometry transitions remain reserved. |
-| `style`            | `React.CSSProperties`                                                 | None        | Applies consumer styles to Tile. Conflicting component-owned `left`, `top`, `width`, `height`, positioning, or transition declarations are unsupported.           |
-| native `div` props | `React.ComponentPropsWithRef<"div">`                                  | None        | Native attributes, events, ARIA attributes, consumer data attributes, and ref pass through to Tile, except component-owned data attributes take precedence.       |
+| Prop                   | Type                                                                  | Défaut      | Description                                                                                                                                                                         |
+| ---------------------- | --------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `area`                 | `Area`                                                                | Obligatoire | Identité non vide, sensible à la casse, présente à l’identique dans chaque matrice et stable tant que la tuile est montée.                                                          |
+| `theme`                | `"inherit" \| "inverse"`                                              | `"inherit"` | Conserve ou inverse le thème du Root le plus proche pour la surface, ses descendants et les éventuelles rayures.                                                                    |
+| `stripesProps`         | `boolean \| TilesTileStripesProps`                                    | `undefined` | `undefined` et `false` omettent les rayures. `true` utilise les valeurs par défaut de Stripes. Un objet transmet les propriétés visuelles admises.                                  |
+| `children`             | `React.ReactNode`                                                     | Aucun       | Contenu rendu une fois au-dessus des éventuelles rayures.                                                                                                                           |
+| `render`               | `ReactElement \| ((props: HTMLProps, state: object) => ReactElement)` | Aucun       | Remplace le `div` selon les règles `useRender` de Base UI. Tile ne définit aucun champ d’état public pour `render`.                                                                 |
+| `className`            | `string`                                                              | Aucun       | Ajoute les classes du consommateur. Tiles se réserve le positionnement, le confinement, la coordination des séparateurs, les couches et les transitions géométriques.               |
+| `style`                | `React.CSSProperties`                                                 | Aucun       | Applique les styles du consommateur. Les déclarations en conflit avec `left`, `top`, `width`, `height`, le positionnement ou les transitions de Tiles ne sont pas prises en charge. |
+| Props natives de `div` | `React.ComponentPropsWithRef<"div">`                                  | Aucune      | Transmet les attributs natifs, événements, attributs ARIA et `data-*` et la ref. Les attributs gérés par Tile restent prioritaires.                                                 |
 
-Changing the logical identity of a mounted Tile requires rendering it with the
-new `area` and a new React `key` so that React remounts the Tile.
+Pour changer l’identité logique d’une tuile montée, le consommateur fournit
+une nouvelle `area` et une nouvelle `key` React qui provoque son remontage.
 
-The object form of `stripesProps` does not accept Stripes `children`, `render`,
-`className`, `style`, native events, `role`, `tabIndex`, ARIA attributes, ref,
-or data attributes. Tiles owns the decorative layer's structure, geometry,
-interaction, and accessibility.
+La forme objet de `stripesProps` exclut les props Stripes `children`, `render`,
+`className`, `style`, les événements natifs, `role`, `tabIndex`, les attributs
+ARIA, la ref et les attributs `data-*`. Tiles gère la structure, la géométrie,
+les interactions et l’accessibilité de cette couche décorative.
 
 ### Events
 
-Tile defines no custom events. Native events pass through to the rendered
-element. Native transition events remain per-property browser events.
+Tile ne définit aucun événement personnalisé. Elle transmet les événements
+natifs à l’élément rendu. Le navigateur émet les événements de transition
+par propriété.
 
 ### Data Attributes
 
-| Attribute     | Description                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `data-area`   | Always contains the exact public `area` identity.                                                                              |
-| `data-moving` | Present while any component-owned `left`, `top`, `width`, or `height` transition is moving toward the newest target rectangle. |
+| Attribut      | Description                                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `data-area`   | Contient toujours l’identité publique exacte `area`.                                                                  |
+| `data-moving` | Présent pendant une transition de `left`, `top`, `width` ou `height` gérée par Tiles vers le dernier rectangle cible. |
 
-Tile owns these values. Consumer values for the same attributes do not replace
-the component values.
+Tile garde la priorité sur toute valeur fournie pour ces attributs.
 
 ### CSS Variables
 
-Tile defines no additional public Tiles CSS variables. It inherits
-`--tiles-layout-duration` and `--tiles-layout-easing` from Root.
+Tile hérite de `--tiles-layout-duration` et `--tiles-layout-easing` de Root.
+Elle ne définit aucune variable CSS publique supplémentaire.
 
 ## ScrollableTile
 
-`Tiles.ScrollableTile` is a distinct runtime component type that owns one
-stable area inside its nearest Root and always composes the public ScrollArea
-component. Its outer element is simultaneously the positioned Tile surface and
-the ScrollArea outer root. The internal ScrollArea Viewport is the actual
-native scroll container, and its Content contains the consumer children.
+`Tiles.ScrollableTile` est un type de composant distinct. Elle occupe une zone
+stable du Root le plus proche et compose toujours le composant public
+ScrollArea. Son élément extérieur est à la fois la surface positionnée de la
+tuile et la racine de ScrollArea. Le Viewport interne assure le défilement
+natif et son Content reçoit les enfants du consommateur.
 
 ### Props
 
@@ -805,575 +1078,664 @@ native scroll container, and its Content contains the consumer children.
 type TilesScrollableTileProps<Area extends TilesArea = TilesArea> = TilesTileProps<Area>
 ```
 
-`TilesScrollableTileProps` is a public export from `@powercoach/ui`.
+`@powercoach/ui` exporte `TilesScrollableTileProps`.
 
-| Prop               | Type                                                                  | Default     | Description                                                                                                                                                                                                |
-| ------------------ | --------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `area`             | `Area`                                                                | None        | Required non-empty, case-sensitive identity matched exactly against every supplied matrix. It must remain stable for the ScrollableTile's mounted lifetime.                                                |
-| `theme`            | `"inherit" \| "inverse"`                                              | `"inherit"` | Keeps the nearest effective theme or inverts it for the shared surface, ScrollArea descendants, consumer children, and optional Stripes layer.                                                             |
-| `stripesProps`     | `boolean \| TilesTileStripesProps`                                    | `undefined` | Uses the same optional Stripes contract as Tile. The decorative layer remains fixed outside the scrolling Viewport.                                                                                        |
-| `children`         | `React.ReactNode`                                                     | None        | Content rendered once inside the internal ScrollArea Content container.                                                                                                                                    |
-| `render`           | `ReactElement \| ((props: HTMLProps, state: object) => ReactElement)` | None        | Replaces the shared Tile and ScrollArea outer element using Base UI `useRender` semantics. The render state remains the empty Tiles state object.                                                          |
-| `className`        | `string`                                                              | None        | Composes consumer classes on the shared outer surface. Component-owned positioning, containment, separator coordination, layer positioning, geometry transitions, and scrolling structure remain reserved. |
-| `style`            | `React.CSSProperties`                                                 | None        | Applies consumer styles to the shared outer surface. Conflicting component-owned geometry, transition, or scrolling-structure declarations are unsupported.                                                |
-| native `div` props | `React.ComponentPropsWithRef<"div">`                                  | None        | Native attributes, events, ARIA attributes, consumer data attributes, and ref pass through to the shared outer surface, except component-owned data attributes take precedence.                            |
+| Prop                   | Type                                                                  | Défaut      | Description                                                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `area`                 | `Area`                                                                | Obligatoire | Identité non vide, sensible à la casse, présente à l’identique dans chaque matrice et stable tant que ScrollableTile est montée.                                                       |
+| `theme`                | `"inherit" \| "inverse"`                                              | `"inherit"` | Conserve ou inverse le thème du Root le plus proche pour la surface commune, les descendants de ScrollArea, les enfants et les éventuelles rayures.                                    |
+| `stripesProps`         | `boolean \| TilesTileStripesProps`                                    | `undefined` | Même contrat que Tile. La couche décorative reste fixe hors du Viewport défilant.                                                                                                      |
+| `children`             | `React.ReactNode`                                                     | Aucun       | Contenu rendu une fois dans le Content interne de ScrollArea.                                                                                                                          |
+| `render`               | `ReactElement \| ((props: HTMLProps, state: object) => ReactElement)` | Aucun       | Remplace la surface commune à Tiles et ScrollArea selon les règles `useRender` de Base UI. L’état fourni reste l’objet vide de Tiles.                                                  |
+| `className`            | `string`                                                              | Aucun       | Ajoute les classes à la surface commune. Le positionnement, le confinement, les séparateurs, les couches, les transitions géométriques et la structure de défilement restent réservés. |
+| `style`                | `React.CSSProperties`                                                 | Aucun       | Applique les styles à la surface commune. Les déclarations en conflit avec la géométrie, les transitions ou la structure de défilement ne sont pas prises en charge.                   |
+| Props natives de `div` | `React.ComponentPropsWithRef<"div">`                                  | Aucune      | Transmet à la surface commune les attributs natifs, événements, attributs ARIA et `data-*` et la ref. Les attributs gérés par ScrollableTile restent prioritaires.                     |
 
-ScrollableTile does not accept ScrollArea-specific configuration such as
-`overflowEdgeThreshold`, state-function `className` or `style`, internal-part
-props, Viewport props, or a Viewport ref. Changing the logical identity of a
-mounted ScrollableTile requires a new `area` and React `key` under the same
-contract as Tile.
+ScrollableTile exclut les réglages propres à ScrollArea comme
+`overflowEdgeThreshold`, les fonctions d’état pour `className` ou `style`,
+les props des parties internes et les props ou la ref du Viewport.
+Comme pour Tile, changer l’identité logique d’une ScrollableTile montée
+demande une nouvelle `area` et une nouvelle `key` React.
 
-Replacing `Tiles.Tile` with `Tiles.ScrollableTile`, or the reverse, changes the
-React element type. React remounts the surface and its descendants; Tiles does
-not preserve descendant focus, component-local state, ref identity, or scroll
-position across that replacement. A newly mounted ScrollableTile begins at its
-initial native scroll position.
+Passer de `Tiles.Tile` à `Tiles.ScrollableTile` ou inversement change le type
+d’élément React. React remonte la surface et ses descendants. Tiles ne conserve
+alors ni le focus, ni l’état local, ni l’identité de la ref, ni la position de
+défilement. Une nouvelle ScrollableTile part de la position native initiale.
 
 ### Events
 
-ScrollableTile defines no custom events. Native events pass through to the
-shared outer surface. The internal Viewport is not a public event or ref target,
-and ScrollableTile exposes no imperative scrolling API.
+ScrollableTile ne définit aucun événement personnalisé. Elle transmet les
+événements natifs à la surface extérieure commune. Le Viewport interne
+n’est pas une cible publique d’événements ou de ref. ScrollableTile ne
+propose aucune API impérative de défilement.
 
 ### Data Attributes
 
-ScrollableTile exposes the Tile attributes and the composed ScrollArea root
-state attributes on its shared outer surface.
+La surface commune expose les attributs de Tile et ceux de la racine de
+ScrollArea.
 
-| Attribute               | Description                                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `data-area`             | Always contains the exact public `area` identity.                                                                              |
-| `data-moving`           | Present while any component-owned `left`, `top`, `width`, or `height` transition is moving toward the newest target rectangle. |
-| `data-has-overflow-x`   | Present when consumer content is wider than the internal Viewport.                                                             |
-| `data-has-overflow-y`   | Present when consumer content is taller than the internal Viewport.                                                            |
-| `data-overflow-x-start` | Present when horizontal overflow remains at the inline start.                                                                  |
-| `data-overflow-x-end`   | Present when horizontal overflow remains at the inline end.                                                                    |
-| `data-overflow-y-start` | Present when vertical overflow remains at the block start.                                                                     |
-| `data-overflow-y-end`   | Present when vertical overflow remains at the block end.                                                                       |
-| `data-scrolling`        | Present while the user scrolls inside ScrollableTile.                                                                          |
+| Attribut                | Description                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `data-area`             | Contient toujours l’identité publique exacte `area`.                                                                  |
+| `data-moving`           | Présent pendant une transition de `left`, `top`, `width` ou `height` gérée par Tiles vers le dernier rectangle cible. |
+| `data-has-overflow-x`   | Le contenu dépasse la largeur du Viewport interne.                                                                    |
+| `data-has-overflow-y`   | Le contenu dépasse la hauteur du Viewport interne.                                                                    |
+| `data-overflow-x-start` | Du contenu reste hors champ au début de l’axe horizontal.                                                             |
+| `data-overflow-x-end`   | Du contenu reste hors champ à la fin de l’axe horizontal.                                                             |
+| `data-overflow-y-start` | Du contenu reste hors champ au début de l’axe vertical.                                                               |
+| `data-overflow-y-end`   | Du contenu reste hors champ à la fin de l’axe vertical.                                                               |
+| `data-scrolling`        | L’utilisateur fait défiler le contenu dans ScrollableTile.                                                            |
 
-ScrollableTile owns these values. Consumer values for the same attributes do
-not replace the component values. ScrollArea state is not added to the second
-argument of the Tiles `render` function.
+ScrollableTile garde la priorité sur toute valeur fournie pour ces attributs.
+L’état de ScrollArea ne s’ajoute pas au deuxième argument de `render`.
 
 ### CSS Variables
 
-ScrollableTile inherits the Tiles motion variables and exposes the composed
-ScrollArea root corner-size variables on its shared outer surface.
+La surface commune hérite des variables de mouvement de Tiles et expose les
+variables de taille du coin de la racine de ScrollArea.
 
-| Variable                      | Description                               |
-| ----------------------------- | ----------------------------------------- |
-| `--tiles-layout-duration`     | Inherited Tiles geometry-motion duration. |
-| `--tiles-layout-easing`       | Inherited Tiles geometry-motion easing.   |
-| `--scroll-area-corner-height` | The height of the scrollbar intersection. |
-| `--scroll-area-corner-width`  | The width of the scrollbar intersection.  |
+| Variable                      | Description                                           |
+| ----------------------------- | ----------------------------------------------------- |
+| `--tiles-layout-duration`     | Durée héritée des transitions géométriques de Tiles.  |
+| `--tiles-layout-easing`       | Courbe héritée des transitions géométriques de Tiles. |
+| `--scroll-area-corner-height` | Hauteur de l’intersection des barres de défilement.   |
+| `--scroll-area-corner-width`  | Largeur de l’intersection des barres de défilement.   |
 
-ScrollableTile does not expose ScrollArea's Viewport-only overflow-distance
-variables or define another scrolling CSS variable.
+ScrollableTile n’expose pas les variables de distance de dépassement propres
+au Viewport de ScrollArea et ne définit aucune autre variable de défilement.
 
 ## Accessibility
 
-Root and Tile render `div` elements with no role by default. Tiles adds no
-`grid`, `row`, `gridcell`, `list`, or other ARIA composite semantics and adds no
-keyboard behavior.
+Root et les tuiles rendent par défaut des `div` sans rôle. Tiles n’ajoute
+aucun rôle `grid`, `row`, `gridcell`, `list` ou autre sémantique ARIA
+composite, ni comportement clavier.
 
-Native attributes, consumer `data-*` attributes, and ARIA attributes pass
-through to the rendered element, except the documented component-owned Tiles
-attributes. When `render` replaces the default element, the rendered element
-or custom component must forward the received ref and props. Consumers own
-valid element relationships, native semantics, labeling, and HTML content.
+Les attributs natifs, `data-*` et ARIA sont transmis à l’élément rendu, à
+l’exception des attributs réservés à Tiles. Un élément ou composant fourni
+par `render` doit transmettre la ref et les props reçues. Le consommateur
+garantit les relations entre éléments, la sémantique native, les libellés et
+la validité du contenu HTML.
 
-Responsive matrix changes never change DOM or tab order. Consumers must keep
-the direct Tile DOM order meaningful for reading and keyboard navigation in
-every visual matrix. Tiles does not use `tabIndex`, `aria-flowto`, or another
-mechanism to compensate for a contradictory visual order.
+Les changements de matrice préservent l’ordre du DOM et des tabulations.
+Le consommateur garde un ordre de lecture et de navigation cohérent pour
+toutes les matrices. Tiles ne compense pas une contradiction avec l’ordre
+visuel au moyen de `tabIndex`, `aria-flowto` ou d’un autre mécanisme.
 
-Tiles changes geometry on the same mounted elements. Focus, selection, and
-component-local state remain intact during responsive reflow.
+Tiles modifie la géométrie des mêmes éléments montés. Le focus, la sélection
+et l’état local sont conservés.
 
-The internal separator network and Stripes layer are decorative,
-`aria-hidden`, absent from tab order, and pointer-inert. Tile children remain
-outside the hidden Stripes subtree so their semantics stay available.
+Le réseau de séparateurs internes et la couche Stripes sont décoratifs,
+`aria-hidden`, hors de l’ordre de tabulation et insensibles au pointeur. Les
+enfants de la tuile sont en dehors de la couche masquée, ce qui préserve
+leur sémantique.
 
-ScrollableTile preserves the public ScrollArea native scrolling and
-accessibility contract. Its internal Viewport becomes keyboard-focusable when
-content overflows and remains outside the keyboard order when scrolling is not
-needed. The Viewport retains its visible native focus indicator and native
-keyboard, pointer, and touch scrolling. This conditional native scroll target
-does not add grid semantics or a Tiles keyboard model.
+ScrollableTile conserve le défilement natif et l’accessibilité de ScrollArea.
+Le Viewport interne entre dans l’ordre de tabulation uniquement en cas de
+dépassement. Il conserve son indicateur natif de focus visible et le
+défilement natif au clavier, au pointeur et au toucher. Cette cible de
+défilement conditionnelle n’ajoute ni sémantique de grille ni modèle de
+navigation propre à Tiles.
 
 ## Behavior
 
-### Responsive matrix selection
+### Sélection de la matrice selon la largeur disponible
 
-Each Root responds to its own content-box inline size, excluding its configured
-Root border. ScrollableTile scroll position and scroll extent do not affect
-that measurement. Root uses these Tailwind 4 container thresholds:
+Chaque Root suit la largeur de sa propre boîte de contenu, hors bordure.
+La position de défilement et l’étendue du contenu de ScrollableTile
+n’interviennent pas dans cette mesure. Root utilise les seuils de conteneur
+de Tailwind 4.
 
-| Key   | Inclusive minimum width |
-| ----- | ----------------------- |
-| `3xs` | `16rem`                 |
-| `2xs` | `18rem`                 |
-| `xs`  | `20rem`                 |
-| `sm`  | `24rem`                 |
-| `md`  | `28rem`                 |
-| `lg`  | `32rem`                 |
-| `xl`  | `36rem`                 |
-| `2xl` | `42rem`                 |
-| `3xl` | `48rem`                 |
-| `4xl` | `56rem`                 |
-| `5xl` | `64rem`                 |
-| `6xl` | `72rem`                 |
-| `7xl` | `80rem`                 |
+| Clé   | Largeur minimale incluse |
+| ----- | ------------------------ |
+| `3xs` | `16rem`                  |
+| `2xs` | `18rem`                  |
+| `xs`  | `20rem`                  |
+| `sm`  | `24rem`                  |
+| `md`  | `28rem`                  |
+| `lg`  | `32rem`                  |
+| `xl`  | `36rem`                  |
+| `2xl` | `42rem`                  |
+| `3xl` | `48rem`                  |
+| `4xl` | `56rem`                  |
+| `5xl` | `64rem`                  |
+| `6xl` | `72rem`                  |
+| `7xl` | `80rem`                  |
 
-`base` is required and applies below the smallest supplied threshold. At any
-other width, Root selects the supplied matrix with the greatest threshold less
-than or equal to its current inline size. An omitted key inherits the nearest
-supplied smaller matrix; it does not create a distinct `data-layout` value.
-There is no hysteresis at a threshold.
+`base` est obligatoire et s’applique sous le premier seuil fourni. Sinon,
+Root sélectionne la matrice fournie dont le seuil est le plus élevé parmi
+ceux atteints, égalité comprise. Il n’y a pas d’hystérésis. Une clé omise
+hérite de la matrice, des règles de taille et de la valeur `data-layout` de
+la clé fournie immédiatement inférieure.
 
-The active matrix is authoritative. Its row count divides the Root inner
-height into equal fractions, and its column count divides the Root inner width
-into equal fractions. Tile content cannot expand a row or column. At rest,
-every Tile exactly occupies its matrix rectangle and ratio.
+### Largeurs de colonnes et hauteurs de lignes
 
-### Frozen responsive selection
+`tracks` associe des tailles aux clés présentes dans `layout`. Seule
+l’entrée de la matrice sélectionnée s’applique. Si une matrice fournie
+n’a pas d’entrée dans `tracks`, ses colonnes sont de largeur égale et ses
+lignes de hauteur égale, même si une autre matrice a des tailles explicites.
+En l’absence de `tracks`, cette règle s’applique à toutes les matrices.
 
-`frozen={true}` prevents viewport or container resizes from engaging another
-breakpoint matrix. Root holds its engaged matrix, source `data-layout` value,
-and normalized percentage values for each direct Tile's `left`, `top`, `width`,
-and `height`. These percentages remain relative to the Root content box, so the
-rendered pixel rectangles follow both dimensions of Root while preserving the
-engaged matrix. A resize during the freeze changes no percentage target and
-creates no component-owned transition, `data-moving`, or `data-animating`.
+Les axes sont indépendants. `columns` décrit les largeurs dans l’ordre des
+colonnes, `rows` les hauteurs dans l’ordre des lignes. Un axe omis revient
+à fournir `'fill'` partout sur cet axe. Un axe fourni contient exactement
+une valeur par colonne ou ligne, dont au moins une valeur `'fill'`.
 
-Every valid matrix rectangle remains between zero and one hundred percent of
-the Root content box and uses border-box sizing. Frozen Tiles therefore do not
-create geometric overflow or a scrollbar beyond Root. Oversized Tile content
-may still clip, scroll, or overflow according to consumer styling, but Root
-does not impose an overflow or scrolling style.
+- Un nombre fini strictement positif réserve cette dimension en pixels CSS.
+- Chaque `'fill'` reçoit une part égale de la place intérieure disponible
+  sur l’axe après déduction des dimensions fixes.
+- Toutes les cases d’une colonne partagent sa largeur et toutes les cases
+  d’une ligne partagent sa hauteur. Une tuile commence après les colonnes
+  et lignes qui la précèdent et occupe la somme de celles qu’elle couvre.
+  Le contenu ne peut agrandir ni une ligne ni une colonne.
 
-When `frozen` becomes `true` during an active layout transition, the freeze is
-pending until that transition reaches its existing target. The engaged
-percentage target and its `data-layout` do not change. Resizes observed while
-the freeze is pending may change the rendered pixel rectangles passively, but
-they neither select another matrix nor retarget the transition. On settlement,
-the reached matrix and its percentages become the frozen state without a
-second transition or motion state.
+Par exemple, dans une boîte de contenu de `840 × 360px`,
+`columns: [240, 'fill', 'fill']` donne `240px`, `300px` et `300px`, et
+`rows: [64, 'fill']` donne `64px` et `296px`. Sur la deuxième ligne, une
+tuile couvrant les deux dernières colonnes commence à `240px` du bord gauche
+et à `64px` du haut et mesure `600 × 296px`. Ces dimensions incluent les
+séparateurs attribués à la tuile. Aucune largeur de séparateur supplémentaire
+n’est déduite du reste.
 
-The initial measurable layout is always selected normally, including when
-Root mounts with `frozen={true}`; its initial matrix and percentages then become
-frozen without a transition.
+Le consommateur garantit une boîte de contenu suffisante pour les dimensions
+fixes et les séparateurs dans toutes les dispositions utilisées, y compris
+pendant le gel. Un manque de place n’est pas une erreur structurelle de
+`tracks`. Le contrat de confinement des rectangles suppose cette condition
+remplie.
 
-Changing `layout` while frozen does not immediately engage the replacement.
-Tiles still validates each received configuration completely against the
-direct Tiles. An invalid configuration throws the normal descriptive Error
-immediately and is never queued silently. A valid configuration becomes the
-latest pending configuration, replacing any earlier pending value, while the
-previously engaged matrix, `data-layout`, and proportional geometry remain
-public. Other prop, theme, and content updates remain active while responsive
-selection is frozen.
+À matrice et règles engagées constantes, changer la taille de Root conserve
+les pixels fixes et recalcule les parts flexibles sur chaque axe. Ce
+redimensionnement passif ne déclenche ni transition de Tiles ni `data-moving`
+ni `data-animating`. Un remplacement de `tracks` à matrice inchangée suit
+les mêmes règles de transition qu’un remplacement de `layout`.
 
-Changing `frozen` to `false` or `undefined` selects from the latest valid
-configuration at the current Root content-box width. Root immediately engages
-that matrix's source `data-layout` and percentage targets. Any Tile whose
-rectangle differs uses the normal CSS transition and motion lifecycle. When
-every Tile rectangle is already current, release creates no `data-animating`
-or `data-moving`, even if `data-layout` changes because the identical matrix
-comes from another source key or configuration.
+### Gel et reprise de la disposition
 
-If `frozen` returns to `false` or `undefined` before an active transition
-settles, the pending freeze is canceled. Responsive selection resumes normally
-and may retarget the transition from its current computed geometry.
+`frozen={true}` maintient la matrice engagée, sa clé `data-layout` et ses
+règles de taille. Le franchissement d’un seuil ne change aucune de ces valeurs.
+Un redimensionnement de Root continue d’ajuster les rectangles selon les
+règles engagées, sans lancer de mouvement. Ainsi, une colonne fixe de `240px`
+garde cette largeur quand Root passe de `800px` à `600px`. Sur les axes sans
+taille explicite, les pourcentages restent constants.
 
-Each Root freezes and resumes independently. Freezing an outer Root does not
-freeze a nested Root, and freezing a nested Root does not affect its parent.
+Les rectangles valides utilisent la boîte de bordure et restent dans la boîte
+de contenu de Root. Sous la condition de place disponible, le gel ne crée
+aucun dépassement géométrique ni barre de défilement. Le consommateur choisit
+le traitement d’un éventuel dépassement du contenu des tuiles.
 
-Replacing `layout` together with the complete set of direct Tile `area`
-identities during a freeze has no additional atomic-preservation contract.
+Si le gel est demandé en pleine transition, il attend la fin de cette
+transition. La cible engagée, ses règles et `data-layout` restent les mêmes.
+Redimensionner Root peut modifier les rectangles en pixels sans choisir une
+autre matrice ni réorienter la transition. Une fois la cible atteinte, elle
+reste gelée sans nouvelle transition ni nouvel état de mouvement.
 
-### Matrix and child validation
+Même au montage avec `frozen={true}`, Root sélectionne normalement la première
+disposition mesurable. Sa matrice et ses règles sont alors gelées sans
+transition.
 
-Tiles validates every supplied matrix, not only the active matrix, together
-with the direct Tiles inside the nearest Root boundary.
+Pendant le gel, tout changement de `layout` ou de `tracks` entraîne la
+validation immédiate de la configuration complète reçue avec les tuiles
+directes. Une configuration invalide lève immédiatement une `Error`
+descriptive. Seule la dernière combinaison valide de `layout` et `tracks`
+attend le dégel. Les autres props, le thème et le contenu restent actifs.
 
-A valid configuration satisfies all of these requirements:
+Quand `frozen` repasse à `false` ou `undefined`, Root sélectionne la matrice
+à sa largeur intérieure courante dans la dernière configuration valide.
+Il engage immédiatement sa clé et ses règles de taille. Seuls les rectangles
+qui changent à la taille courante suivent la transition CSS habituelle. Si
+les rectangles coïncident, les nouvelles règles s’appliquent sans mouvement,
+même si `data-layout` change.
 
-- `base` is present.
-- Every matrix contains at least one non-empty row.
-- Every row in one matrix has the same positive column count.
-- Every area is a non-empty, case-sensitive string.
-- Every occurrence of one area fills its complete row-and-column bounding
-  rectangle. Disconnected and L-shaped areas are invalid.
-- Every direct Tile or ScrollableTile has a unique `area` across both types.
-- Every supplied matrix contains exactly the set of direct Tile areas.
-- Every direct Tile appears in every supplied matrix.
-- Registration stops at the next nested Root, so nested Tiles never count as
-  direct Tiles of an outer Root.
+Un dégel avant la fin d’une transition annule le gel en attente. La sélection
+reprend et peut réorienter la transition depuis la géométrie atteinte.
+Chaque Root se gèle et reprend indépendamment de ses parents et descendants.
 
-TypeScript requires `base`, restricts breakpoint keys, preserves readonly
-matrix literals, and can share an inferred area union. Rectangularity, equal
-row lengths, non-empty matrices, direct child correspondence, unique direct
-areas, and mounted identity stability remain runtime constraints.
+Le remplacement simultané de `layout` et de toutes les identités `area` des
+tuiles directes pendant le gel ne bénéficie d’aucune garantie supplémentaire
+de préservation atomique.
 
-An invalid configuration is a programmer error. Tiles throws a descriptive
-`Error` in every build before selecting or animating that configuration. The
-message identifies the layout key and area when they apply. Tiles provides no
-recoverable error callback and never repairs, drops, duplicates, or
-automatically places an invalid area.
+### Validation des matrices, des tailles et des enfants
 
-### Geometry, nesting, and consumer sizing
+Tiles valide toute configuration reçue, y compris les matrices inactives et
+les remplacements pendant le gel, avec les tuiles directes du Root concerné.
 
-Root requires a definite, nonzero block size to divide rows and position real
-Tile rectangles. Absolutely positioned Tiles do not give Root an intrinsic
-auto height. Consumers provide height, aspect ratio, or equivalent external
-geometry with `className`, `style`, or surrounding layout.
+- `base` est présente.
+- Chaque matrice contient au moins une ligne non vide. Toutes ses lignes
+  comptent le même nombre strictement positif de colonnes.
+- Chaque zone est une chaîne non vide, sensible à la casse. Les occurrences
+  d’une même zone remplissent son rectangle englobant. Les formes disjointes
+  ou en L sont invalides.
+- Chaque tuile directe a une `area` unique parmi les deux types de tuiles.
+  Chaque matrice contient exactement toutes les zones des tuiles directes.
+  L’enregistrement s’arrête au Root imbriqué suivant.
+- Chaque clé fournie dans `tracks` correspond à une matrice fournie dans
+  `layout`. Une clé qui ne fait qu’hériter d’une autre matrice ne peut pas
+  avoir sa propre entrée dans `tracks`.
+- Chaque axe fourni est une liste de la longueur exacte attendue, avec au
+  moins un `'fill'` et uniquement des `'fill'` ou des nombres finis strictement
+  positifs. Zéro, les nombres négatifs, `NaN`, les infinis et les autres
+  chaînes, y compris `'240px'`, sont invalides.
 
-A Root establishes a local responsive boundary for its direct Tiles. A nested
-Root responds to the available width of its containing Tile and registers only
-its own direct Tiles. When an outer Tile width changes continuously, a nested
-Root crosses its inclusive thresholds at the corresponding real widths and
-may retarget more than once. Parent and nested transitions start according to
-their own threshold crossings and may overlap.
+TypeScript impose `base`, limite les clés de seuil, conserve les matrices
+littérales en lecture seule et permet d’inférer une union commune des zones.
+Le contrôle des tuples de `tracks` complète la validation à l’exécution.
+La forme rectangulaire, la longueur des lignes, les matrices non vides,
+la correspondance et l’unicité des tuiles directes, la stabilité de leur
+identité et les règles de taille restent des contraintes à l’exécution.
 
-Consumers choose whether content clips, scrolls, or remains visible through
-overflow styling. Content may wrap, clip, scroll, or overflow while Tile width
-and height interpolate. Tiles does not promise overflow-free arbitrary
-content. Root sets no overflow or scrolling behavior. Its own valid Tile
-geometry remains inside the content box both responsively and while frozen;
-only consumer content or consumer styling may produce overflow.
+Une configuration invalide est une erreur de programmation. Dans toutes les
+versions, Tiles lève une `Error` descriptive avant de sélectionner ou
+d’animer cette configuration. Le message indique la clé et, selon l’erreur,
+la zone, l’axe (`columns` ou `rows`) et l’indice en cause. Pour un axe sans
+part flexible, il précise l’absence de `'fill'`. Tiles ne propose aucun rappel
+de récupération et ne corrige, supprime, duplique ni place automatiquement
+une zone invalide.
 
-Root and Tile own the positioning, containment, separator, layer, and
-transition properties needed by this contract. Render replacements must accept
-the positioned box geometry. Consumer declarations that replace the required
-position or geometry transitions are unsupported.
+### Géométrie, imbrication et dimensions fournies par le consommateur
 
-### ScrollableTile composition and native overflow
+Pour répartir les lignes et positionner les rectangles, Root a besoin d’une
+hauteur déterminée non nulle. Les tuiles positionnées en absolu ne donnent
+aucune hauteur intrinsèque à Root. Le consommateur fournit une hauteur, un
+rapport de forme ou une géométrie équivalente via `className`, `style` ou
+la disposition environnante.
 
-ScrollableTile consumes ScrollArea through its public API rather than copying
-its styles, markup, or behavior. The positioned Tile and ScrollArea outer root
-are one shared element that owns Tile geometry, containment, theme, separator,
-motion, render replacement, native props, ref, and public state attributes.
-Consumer props are not duplicated onto the internal Viewport.
+Chaque Root délimite la sélection adaptative de ses tuiles directes. Un Root
+imbriqué suit la largeur disponible dans la tuile qui le contient et
+enregistre uniquement ses propres tuiles directes. Pendant une variation
+continue de largeur de la tuile parente, il franchit ses seuils inclusifs
+aux largeurs réelles correspondantes et peut changer plusieurs fois de cible.
+Les transitions des deux niveaux suivent leurs seuils respectifs et peuvent
+se chevaucher.
 
-The internal Viewport fills the allocated Tile surface and remains the actual
-native scroll container. Its Content contains the consumer children. Content
-that exceeds the allocated width or height produces ScrollArea overflow on the
-corresponding axis. ScrollArea always preassembles both axes and displays only
-the axes that overflow, using its documented overlay scrollbar, native input,
-focus, accessibility, visibility-motion, and reduced-motion contracts.
+Le consommateur choisit de masquer, faire défiler ou laisser visible le
+contenu qui déborde. Pendant une transition, il peut revenir à la ligne,
+être coupé, défiler ou déborder. Root n’impose aucun style de dépassement
+ni de défilement. Lorsque le consommateur fournit la place nécessaire, les
+rectangles valides restent dans sa boîte de contenu, y compris pendant le
+gel. Le contenu et les styles du consommateur peuvent néanmoins déborder.
 
-ScrollableTile geometry itself remains within its normalized Root rectangle.
-Its scroll extent does not change the Root matrix, Tile percentages, separator
-ownership, `data-layout`, `data-moving`, or `data-animating`. Scrolling alone
-creates no Tiles motion state. The scrollbars reserve no gutter and do not
-change Root breakpoint selection.
+Root et les tuiles se réservent les propriétés de positionnement, confinement,
+séparateurs, couches et transitions nécessaires. Les éléments fournis par
+`render` doivent accepter la géométrie positionnée. Les déclarations qui la
+remplacent ou modifient ses transitions ne sont pas prises en charge.
 
-An optional Stripes layer remains a full-surface decorative sibling of the
-Viewport, behind it and the consumer content. It does not move with the scroll
-position or become part of the scroll extent. Nested native scroll regions use
-browser-native scroll chaining; Tiles adds no containment or coordination
-protocol.
+### Composition de ScrollableTile et défilement natif
 
-### Themes, Stripes, and separators
+ScrollableTile utilise l’API publique de ScrollArea. Un même élément sert
+de tuile positionnée et de racine à ScrollArea. Il porte la géométrie, le
+confinement, le thème, les séparateurs, le mouvement, le remplacement par
+`render`, les props natives, la ref et les attributs d’état publics. Les
+props du consommateur ne sont pas dupliquées sur le Viewport interne.
 
-`theme="inherit"` uses the effective theme immediately outside the part.
-`theme="inverse"` changes light to dark or dark to light for that part and all
-descendants that do not establish another theme boundary. A Tile resolves
-relative to Root, and a nested Root resolves relative to its containing Tile.
-Two successive inverse boundaries produce the original outside theme.
+Le Viewport remplit la surface attribuée à la tuile et assure le défilement
+natif. Son Content contient les enfants du consommateur. Un dépassement
+horizontal ou vertical active le défilement sur l’axe correspondant.
+ScrollArea assemble toujours les deux axes et affiche uniquement les barres
+des axes qui débordent. Ses règles de barres superposées, d’interaction
+native, de focus, d’accessibilité, d’animation de visibilité et de réduction
+des animations s’appliquent.
 
-Changing a `theme` prop or a surrounding light or dark theme later recomputes
-the effective semantic token mode without remounting Tile content. Tiles
-promises the resulting `background`, `foreground`, and related semantic token
-values, not an implementation class. Tiles defines no server-rendered or
-pre-hydration theme guarantee.
+ScrollableTile occupe le rectangle attribué par la matrice et ses règles de
+taille. L’étendue et la position du défilement ne changent ni la matrice, ni
+les dimensions attribuées, ni la répartition des séparateurs, ni
+`data-layout`, `data-moving` ou `data-animating`. Faire défiler ne crée aucun
+mouvement de Tiles. Les barres ne réservent aucun espace et ne modifient pas
+la sélection du seuil de Root.
 
-Each Tile paints its semantic background and foreground under its effective
-theme. Its optional empty Stripes layer fills the Tile behind children and
-inherits that same theme. `stripesProps={true}` uses the complete public
-Stripes defaults. The object form passes `angle`, `color`, `gap`, and `width`
-through the public Stripes API. `undefined` and `false` render no Stripes layer.
+La couche Stripes facultative décore toute la surface derrière le Viewport
+et le contenu. Sœur du Viewport, elle reste fixe et n’entre pas dans
+l’étendue du défilement. Les zones de défilement imbriquées suivent le
+chaînage natif du navigateur. Tiles n’ajoute ni confinement du défilement
+ni protocole de coordination.
 
-ScrollableTile applies the same semantic surface and Stripes rules to its
-shared outer element. Its internal ScrollArea adds no background, border,
-radius, padding, or content-layout treatment.
+### Thèmes, rayures et séparateurs
 
-At rest, Root owns one square outer perimeter and one square copy of every
-internal area boundary. The public `border` value sets the uniform pixel width
-of this complete network. The default `1` uses Tailwind `border-1` on the
-perimeter and the matching one-pixel side utilities on separator owners. The
-other supported values use the literal Tailwind `border-0`, `border-2`,
-`border-4`, or `border-8` perimeter utility and matching side-width utilities.
-Tiles do not each draw four complete borders.
+`theme="inherit"` reprend le thème effectif juste à l’extérieur de la partie.
+`theme="inverse"` inverse le clair et le sombre pour la partie et ses
+descendants jusqu’à la prochaine frontière de thème. La tuile se réfère à
+Root et un Root imbriqué à sa tuile parente. Deux inversions successives
+rétablissent le thème d’origine.
 
-`border={0}` removes the Root perimeter and every internal separator. For a
-positive width, each direct Tile owns only the block-end and inline-end border
-segments needed for its area, so every shared boundary still has exactly one
-copy. Every network uses `border-border` from its effective Root theme,
-including a separator shared by normal and inverse Tiles.
+Changer `theme` ou le thème clair ou sombre environnant recalcule les couleurs
+sémantiques sans remonter le contenu. Le contrat porte sur les valeurs de
+`background`, `foreground` et des autres couleurs sémantiques, indépendamment
+des classes utilisées.
 
-A nested Root that fills its containing Tile suppresses its own outer
-perimeter. The parent Root network remains the single boundary around that
-Tile, while the nested Root keeps its own internal separators at its own
-configured `border` width. Each Root configures its network independently, and
-a nested Root suppresses its perimeter even when its `border` differs from its
-parent. A nested Root must fill the allocated Tile rectangle for this seamless
-perimeter guarantee.
+Chaque tuile affiche son fond et son premier plan sémantiques. Sa couche
+Stripes facultative, vide, remplit la surface derrière les enfants et hérite
+du même thème. `stripesProps={true}` utilise toutes les valeurs par défaut de
+Stripes. La forme objet transmet `angle`, `color`, `gap` et `width` à son API
+publique. `undefined` et `false` omettent les rayures.
 
-The network uses border-box sizing. Changing `border` does not alter matrix
-ratios, separator ownership, or the `left`, `top`, `width`, and `height`
-geometry contract. A thicker perimeter reduces the content box of a Root with
-a fixed outside size and can therefore change which inclusive container
-threshold applies; Tiles adds no compensating geometry.
+ScrollableTile applique les mêmes règles à sa surface commune. Le ScrollArea
+interne n’ajoute ni fond, ni bordure, ni rayon, ni marge intérieure, ni
+disposition particulière du contenu.
 
-During a topology-changing transition, moving rectangles may temporarily
-overlap or expose gaps and the separator network is not guaranteed to remain a
-perfect configured-width network at every frame. At each resting matrix, the
-network returns to the documented single-copy geometry. DOM order determines
-painting order during temporary overlap.
+Par défaut, Root trace au repos un périmètre à angles droits et un seul
+exemplaire de chaque frontière interne. `border` règle leur épaisseur en pixels.
+La valeur par défaut `1` utilise `border-1` de Tailwind pour le périmètre et
+les utilitaires d’un pixel sur les côtés concernés. Les autres valeurs
+utilisent `border-0`, `border-2`, `border-4` ou `border-8` et les épaisseurs
+latérales correspondantes. Les tuiles ne tracent pas chacune quatre bordures.
+
+`hidePerimeter={true}` retire uniquement le périmètre du Root concerné. Les
+quatre côtés ne réservent aucun espace. Les seuils utilisent toute la largeur
+disponible et les tuiles se répartissent toute la largeur et toute la hauteur.
+À largeur extérieure égale, le retrait du périmètre peut donc faire atteindre
+un seuil supérieur. La valeur `false` ou l’omission de la prop conserve les
+règles habituelles, y compris pour un Root imbriqué.
+
+`border={0}` supprime le périmètre et tous les séparateurs quelle que soit
+la valeur de `hidePerimeter`. À épaisseur positive, chaque tuile directe
+porte uniquement les segments nécessaires en fin de bloc et en fin de ligne.
+Toute frontière partagée est donc unique.
+Le réseau entier utilise `border-border` du thème effectif de son Root, y
+compris entre une tuile normale et une tuile inversée.
+
+Un Root imbriqué qui remplit sa tuile supprime son propre périmètre. Le
+réseau du parent reste l’unique frontière autour de cette tuile. Le Root
+imbriqué conserve ses séparateurs internes à sa propre épaisseur `border`,
+même si celle-ci diffère de celle du parent. Chaque Root règle son réseau
+indépendamment. La continuité du périmètre suppose que le Root imbriqué
+remplisse tout le rectangle attribué.
+
+Le réseau utilise `border-box`. Changer `border` conserve les règles de
+taille de la matrice, la répartition des séparateurs et le contrat géométrique
+de `left`, `top`, `width` et `height`. À taille extérieure fixe, un périmètre
+plus épais réduit la boîte de contenu de Root et peut changer le seuil
+inclusif applicable. Tiles n’ajoute aucune compensation.
+
+Pendant une transition qui modifie les frontières, les rectangles peuvent
+temporairement se chevaucher ou laisser des espaces. Le réseau ne garantit
+pas l’épaisseur configurée à chaque image. Au repos, il retrouve une seule
+copie de chaque frontière. En cas de chevauchement, l’ordre du DOM détermine
+l’ordre de peinture.
 
 ## Motion
 
-Tiles uses CSS transitions. It does not use Motion and does not use transform
-scale.
+Tiles utilise les transitions CSS sans Motion ni mise à l’échelle par
+transformation. Lorsqu’une matrice ou ses règles de taille changent, les
+tuiles dont le rectangle change effectuent simultanément la transition de
+leur géométrie réelle.
 
-When the authoritative matrix target changes, every changed Tile transitions
-its real geometry simultaneously:
+| Propriété | Transition                                                |
+| --------- | --------------------------------------------------------- |
+| `left`    | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
+| `top`     | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
+| `width`   | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
+| `height`  | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
 
-| Property | Transition                                                |
-| -------- | --------------------------------------------------------- |
-| `left`   | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
-| `top`    | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
-| `width`  | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
-| `height` | `var(--tiles-layout-duration) var(--tiles-layout-easing)` |
+La durée par défaut est `200ms` et la courbe par défaut est
+`cubic-bezier(0.22, 1, 0.36, 1)`. Le texte, les images, les dispositions
+imbriquées et les autres contenus se réorganisent selon les dimensions
+intermédiaires réelles, sans étirement visuel.
 
-The default duration is `200ms` and the default easing is
-`cubic-bezier(0.22, 1, 0.36, 1)`. Text, images, nested layout, and other Tile
-content reflow against the real intermediate width and height instead of being
-visually stretched.
+Dès la première image visible, `data-layout` et les rectangles correspondent
+à la matrice sélectionnée pour la largeur intérieure de Root et aux tailles
+de cette matrice. La première géométrie mesurable s’applique sans transition
+ni image intermédiaire, sans passage visible par `base` si un autre seuil
+s’applique et sans étape à parts égales si des tailles fixes sont prévues.
 
-Dès la première image visible, `data-layout` et les rectangles des tuiles
-correspondent à la matrice sélectionnée pour la largeur de la boîte de contenu
-de Root. La première géométrie mesurable s’applique sans transition, sans
-image intermédiaire et sans passage visible par `base` si un autre seuil
-s’applique. Une tuile dont le rectangle cible ne change pas n’entre pas en
-transition.
+La comparaison porte sur les rectangles à la taille courante de Root. Par
+exemple, avec `480px` intérieurs, passer de deux colonnes égales à
+`[240, 'fill']` ne déclenche aucun mouvement. Un redimensionnement ultérieur
+conserve les `240px` de la première colonne et ajuste la seconde.
 
-When a matrix change interrupts an active transition, CSS continues from the
-current computed presentation geometry toward the newest target. A moving
-Tile keeps `data-moving` across an immediate retarget and removes it only when
-the newest component-owned target settles. Root keeps `data-animating` while
-any direct Tile is moving.
+Si une nouvelle cible interrompt une transition, CSS repart de la géométrie
+courante vers la dernière cible. Une tuile en mouvement garde `data-moving`
+pendant une réorientation immédiate et le retire quand sa dernière cible
+est atteinte. Root garde `data-animating` tant qu’une tuile directe bouge.
 
-Freezing does not pause, cancel, or shorten a transition already in flight.
-That transition reaches its existing percentage target with the normal
-lifecycle. Existing `data-moving` attributes remain until the normal completion
-or cancellation of their component-owned properties, and `data-animating`
-remains while at least one direct Tile is moving. While the freeze is pending,
-the percentage endpoints remain relative to Root, so their rendered pixel
-rectangles may follow a resizing Root. An ignored resize or valid pending
-`layout` replacement does not select a new matrix, start a transition, or
-retarget the active one. When the transition settles, its target percentages
-become frozen without another transition or motion state.
+Le gel ne suspend, n’annule et ne raccourcit aucune transition en cours.
+Elle atteint sa cible selon le cycle normal. Les attributs `data-moving`
+restent présents jusqu’à la fin ou l’annulation normale des transitions
+gérées par Tiles. `data-animating` reste présent tant qu’au moins une tuile
+directe bouge. Les parts flexibles de la cible continuent de suivre Root.
+Un redimensionnement ou un remplacement valide de `layout` ou de `tracks` en
+attente ne sélectionne aucune nouvelle cible, ne lance aucune transition et
+ne réoriente pas la transition active. Une fois la transition terminée, les
+règles atteintes restent gelées sans autre mouvement.
 
-A resize after the freeze settles passively changes rendered pixel rectangles
-from the unchanged percentages. It does not start a geometry transition or
-motion state. On release, any required catch-up to the current-width target in
-the latest valid configuration uses this same CSS transition and lifecycle
-contract. Identical rectangle targets create no motion even when their source
-`data-layout` value changes. Releasing before an active transition settles
-cancels the pending freeze and permits the normal responsive cycle to retarget
-from the current computed geometry.
+Un redimensionnement après le gel modifie passivement les rectangles selon
+les règles conservées. Au dégel, les rectangles qui changent pour rejoindre
+la dernière configuration valide à la taille courante suivent le même cycle
+de transition CSS. Un changement de `data-layout` à rectangles identiques ne
+crée aucun mouvement. Un dégel anticipé annule le gel en attente et permet
+de réorienter la transition depuis la géométrie atteinte.
 
-The lifecycle attributes do not appear for initial layout, unchanged geometry,
-a zero effective duration, or reduced motion. Under
-`prefers-reduced-motion: reduce`, every requested target applies immediately
-and the configured normal duration is ignored.
+Les indicateurs de mouvement sont absents au premier affichage, à géométrie
+inchangée, pour une durée effective nulle ou en cas de réduction des
+animations. Avec `prefers-reduced-motion: reduce`, chaque cible s’applique
+immédiatement quelle que soit la durée normale configurée.
 
-Geometry changes caused only by an animating containing block do not
-necessarily create a Tile-owned transition. `data-moving` describes a
-component-owned matrix retarget, not every passive resize inherited from an
-ancestor.
+Le mouvement d’un conteneur peut modifier passivement la géométrie d’une
+tuile. `data-moving` signale uniquement les transitions que Tiles engage vers
+un nouveau rectangle.
 
-Transitions of `left`, `top`, `width`, and `height` use the browser layout and
-paint path rather than a compositor-only transform path. Consumers should keep
-matrix size and descendant rendering cost appropriate for a fast `200ms`
-layout transition.
+Les transitions de `left`, `top`, `width` et `height` sollicitent la mise en
+page et la peinture du navigateur. Le consommateur adapte la taille de la
+matrice et le coût de rendu des descendants à une transition de `200ms`.
 
-ScrollableTile uses the same Tiles CSS geometry transition and lifecycle as
-Tile while its composed ScrollArea independently uses the CSS scrollbar
-visibility motion defined by the ScrollArea specification. Scrolling or
-scrollbar visibility does not start, stop, or retarget Tiles geometry motion.
+ScrollableTile suit le même cycle de transition géométrique CSS que Tile.
+ScrollArea conserve son animation CSS indépendante de visibilité des barres.
+Le défilement et la visibilité des barres ne déclenchent, n’arrêtent et ne
+réorientent aucun mouvement géométrique de Tiles.
 
 ## Use Cases
 
-### UC-001 - Render named Tiles in an equal-cell matrix
+### UC-001 - Répartir les tuiles dans une matrice à cases égales
 
-Given a consumer renders Root with one valid base matrix and one direct Tile
-for every area
-When Tiles is displayed at rest
-Then Root divides its inner rectangle into equal fractional rows and columns
-and each Tile occupies its complete named rectangular area
+Given un Root avec une matrice `base` valide sans tailles explicites et une
+tuile directe par zone
+When la disposition est au repos
+Then Root divise son rectangle intérieur en lignes de même hauteur et en
+colonnes de même largeur, chaque tuile occupant toute sa zone rectangulaire
 
-### UC-002 - Validate the complete configuration
+### UC-002 - Valider la configuration complète
 
-Given a supplied matrix is empty, ragged, disconnected, L-shaped, missing a
-direct Tile, contains an area without a direct Tile, or Root has duplicate
-direct areas
-When Tiles validates the configuration
-Then it throws a descriptive Error in every build before selecting or
-animating that configuration and does not repair or automatically place areas
+Given une matrice vide, des lignes inégales, une zone disjointe ou en L, une
+tuile directe manquante, une zone absente ou des identités directes en double
+When Tiles valide la configuration
+Then dans toutes les versions, il lève une `Error` descriptive avant de
+sélectionner ou d’animer cette configuration, sans réparation ni placement
+automatique
 
-### UC-003 - Select and inherit container layouts
+### UC-003 - Sélectionner la disposition et hériter des seuils omis
 
-Given Root has base and any subset of the documented container breakpoint
-matrices
-When its content-box inline size changes
-Then it selects the supplied matrix at the greatest inclusive threshold, uses
-base below the first supplied threshold, and inherits across omitted keys
+Given un Root avec `base` et une partie des matrices de seuil disponibles
+When la largeur de sa boîte de contenu change
+Then il sélectionne la matrice du plus grand seuil fourni atteint, inclusivement,
+ou `base` sous le premier seuil fourni. Les clés omises héritent ensemble de
+la matrice et des tailles de la clé source.
 
-### UC-004 - Reflow a nested Root from local width
+### UC-004 - Adapter un Root imbriqué à sa largeur locale
 
-Given a Root fills a Tile inside another Root
-When the containing Tile's real width crosses one or more inner thresholds
-Then the nested Root retargets from its own local content-box width, tracks only
-its direct Tiles, and may move simultaneously with the outer layout
+Given un Root qui remplit une tuile d’un autre Root
+When la largeur réelle de la tuile franchit un ou plusieurs seuils intérieurs
+Then le Root imbriqué choisit sa cible selon sa propre largeur intérieure,
+suit uniquement ses tuiles directes et peut bouger en même temps que le parent
 
-### UC-005 - Move and resize real Tile boxes
+### UC-005 - Déplacer et redimensionner les rectangles réels
 
-Given the active matrix changes and a Tile's target rectangle changes
-When layout motion runs
-Then the same mounted Tile simultaneously transitions left, top, width, and
-height with CSS while its content reflows and no transform scale is applied
+Given un changement de matrice ou de tailles qui modifie le rectangle cible
+d’une tuile
+When la transition de disposition s’exécute
+Then la même tuile montée anime simultanément ses propriétés `left`, `top`,
+`width` et `height` modifiées en CSS et son contenu se réorganise sans mise
+à l’échelle
 
 ### UC-006 - Afficher la matrice initiale puis animer les changements de disposition
 
 Given un Root mesurable avec plusieurs matrices et une largeur intérieure donnée
 When on observe le premier affichage image par image puis on franchit un seuil
 Then dès la première image visible, `data-layout` et les rectangles correspondent
-à la matrice applicable, sans étape intermédiaire, `data-animating` ni `data-moving`.
+à la matrice et à ses tailles, sans étape intermédiaire, `data-animating` ni `data-moving`.
 Le franchissement ultérieur du seuil anime les rectangles qui changent. Une
 transition interrompue repart de la géométrie atteinte vers la dernière cible.
 Une durée effective nulle ou la réduction des animations rend le changement
 immédiat.
 
-### UC-007 - Expose layout and motion state
+### UC-007 - Exposer la disposition et le mouvement
 
-Given Root has selected a supplied matrix and one or more direct Tiles may be
-moving
-When consumers inspect the family attributes
-Then Root exposes the source matrix key through data-layout, Root exposes
-data-animating only for direct Tile motion, every Tile exposes its exact
-data-area, and moving Tiles expose data-moving until their newest targets settle
+Given un Root avec une matrice engagée et des tuiles directes susceptibles de bouger
+When le consommateur consulte les attributs de la famille
+Then `data-layout` indique la clé source, `data-animating` suit uniquement
+les tuiles directes en mouvement, chaque tuile expose son `data-area` exact
+et garde `data-moving` pendant sa transition jusqu’à sa dernière cible
 
-### UC-008 - Preserve DOM order, focus, and local state
+### UC-008 - Préserver l’ordre du DOM, le focus et l’état local
 
-Given Tiles contain focused or stateful descendants
-When a responsive matrix visually rearranges their Tiles
-Then Tiles keep the same Tile elements mounted in consumer DOM order without
-cloning, replacing, portaling, or moving their content in the DOM, so focus and
-component-local state remain intact
+Given des tuiles avec des descendants qui ont le focus ou un état local
+When une matrice adaptative les réorganise visuellement
+Then les mêmes éléments restent montés dans l’ordre du DOM du consommateur,
+sans clonage, remplacement, portail ni déplacement du contenu dans le DOM.
+Le focus et l’état local restent intacts.
 
-### UC-009 - Draw one settled separator network
+### UC-009 - Tracer un seul réseau de séparateurs au repos
 
-Given Root uses its default border and contains adjacent areas or a nested Root
-fills a Tile
-When each layout is at rest
-Then Root owns one one-pixel border-border perimeter and one copy of each
-internal separator, while the nested Root suppresses its perimeter and retains
-its internal separators
+Given un Root avec la bordure par défaut et des zones adjacentes ou un Root
+imbriqué qui remplit une tuile
+When les dispositions sont au repos
+Then Root trace un périmètre `border-border` d’un pixel et un exemplaire de
+chaque séparateur interne. Le Root imbriqué supprime son périmètre et garde
+ses séparateurs internes.
 
-### UC-010 - Inherit and invert effective theme
+### UC-010 - Hériter du thème ou l’inverser
 
-Given Root or Tile uses inherit or inverse in light or dark surroundings
-When the local prop or surrounding theme changes
-Then inherit keeps the outside effective theme, inverse toggles it reactively,
-two successive inversions return to the outside theme, and shared separators
-continue to use their owning Root theme
+Given un Root ou une tuile en mode `inherit` ou `inverse` dans un environnement
+clair ou sombre
+When la prop locale ou le thème environnant change
+Then `inherit` conserve le thème extérieur, `inverse` l’inverse dynamiquement,
+deux inversions rétablissent le thème d’origine et les séparateurs communs
+gardent le thème de leur Root
 
-### UC-011 - Omit or configure decorative Stripes
+### UC-011 - Omettre ou configurer les rayures décoratives
 
-Given Tile receives undefined, false, true, or an object through stripesProps
-When Tile renders
-Then it renders no Stripes, no Stripes, default Stripes, or configured Stripes
-respectively as a full-surface decorative pointer-inert layer behind children
+Given une tuile recevant `undefined`, `false`, `true` ou un objet via `stripesProps`
+When elle s’affiche
+Then les deux premières valeurs omettent les rayures, `true` utilise les
+valeurs par défaut et l’objet configure la couche Stripes qui remplit la
+surface derrière les enfants sans réagir au pointeur
 
-### UC-012 - Replace rendered elements
+### UC-012 - Remplacer les éléments rendus
 
-Given a consumer provides render to Root or Tile
-When Tiles renders
-Then the replacement element or component receives the merged native props and
-ref while component-owned geometry, data attributes, and behavior remain active
+Given un consommateur qui fournit `render` à Root ou à une tuile
+When Tiles s’affiche
+Then l’élément ou le composant de remplacement reçoit les props natives
+fusionnées et la ref. La géométrie, les attributs et le comportement de
+Tiles restent actifs.
 
-### UC-013 - Preserve consumer semantics without grid behavior
+### UC-013 - Conserver la sémantique du consommateur
 
-Given a consumer provides meaningful DOM order, rendered elements, native
-attributes, or ARIA attributes
-When assistive technology and keyboard users encounter Tiles
-Then those consumer semantics and tab order remain available while Tiles adds
-no grid role, composite semantics, keyboard model, tabindex correction, or
-aria-flowto correction
+Given un consommateur qui détermine l’ordre du DOM, les éléments rendus et
+les attributs natifs ou ARIA
+When une personne utilise le clavier ou une technologie d’assistance
+Then cette sémantique et cet ordre de tabulation restent disponibles sans
+ajout de rôle de grille, de sémantique composite, de modèle clavier ni de
+correction par `tabIndex` ou `aria-flowto`
 
-### UC-014 - Leave external geometry and overflow to the consumer
+### UC-014 - Confier au consommateur les dimensions extérieures et le dépassement
 
-Given Root receives a definite nonzero block size and consumer overflow styles
-When Tiles divide the Root, content reflows during motion, or Root resizes while
-frozen
-Then Root uses the supplied geometry, sets no overflow behavior, keeps its own
-valid Tile rectangles inside its content box, leaves rows independent of
-content, and lets content clip, scroll, or remain visible according to consumer
-styling
+Given un Root avec une hauteur déterminée non nulle, assez de place pour les
+dimensions fixes et les séparateurs, et les styles de dépassement du consommateur
+When Tiles répartit la surface, que le contenu se réorganise pendant le
+mouvement ou que Root change de taille pendant le gel
+Then Root utilise la géométrie fournie sans imposer de traitement du
+dépassement. Les rectangles valides restent dans sa boîte de contenu.
+Le contenu, indépendant du dimensionnement des lignes, peut être coupé,
+défiler ou rester visible selon les styles du consommateur.
 
-### UC-015 - Keep area identity stable
+### UC-015 - Garder une identité stable pour chaque zone
 
-Given a consumer needs to change the logical identity of a mounted Tile
-When the consumer supplies a new area
-Then the consumer also supplies a new React key so React remounts that Tile,
-rather than mutating the stable identity of the existing mounted Tile
+Given un consommateur qui souhaite changer l’identité logique d’une tuile montée
+When il fournit une nouvelle `area`
+Then il fournit aussi une nouvelle `key` React qui provoque le remontage de
+la tuile avec sa nouvelle identité
 
-### UC-016 - Freeze and resume breakpoint reflow
+### UC-016 - Geler puis reprendre la sélection des seuils
 
-Given Root has selected a valid layout and frozen may change before, during, or
-after a resize-driven transition
-When frozen becomes true, its viewport or container continues resizing, and
-frozen later becomes false or undefined before or after settlement
-Then the engaged percentage target accepts no later resize target, an existing
-transition continues normally, release before settlement cancels only the
-pending freeze and permits responsive retargeting, the settled matrix and
-data-layout otherwise freeze while unchanged percentages continue to follow
-Root without new motion state, and release transitions to the current
-content-box target only when rectangles differ
+Given une disposition valide et un gel demandé avant, pendant ou après une
+transition déclenchée par un changement de seuil
+When `frozen` passe à `true`, le conteneur change de taille puis `frozen`
+repasse à `false` ou `undefined` avant ou après la fin de la transition
+Then la transition éventuelle continue vers la cible engagée. Un dégel
+anticipé autorise sa réorientation. Sinon, la matrice, `data-layout` et les
+règles de taille restent gelés. Les dimensions fixes restent en pixels, les
+parts flexibles suivent Root sans nouveau mouvement et le dégel anime
+uniquement les rectangles qui changent à la taille courante.
 
-### UC-017 - Configure the Root border network
+### UC-017 - Régler le réseau de bordures de Root
 
-Given a Root receives border 0, 1, 2, 4, or 8 and may fill a Tile inside a Root
-with a different border value
-When the layouts are at rest
-Then each Root uses that Tailwind pixel width for its perimeter and single-copy
-internal separators, border 0 removes its complete network, and a nested Root
-keeps its configured internal separators while always suppressing its perimeter
+Given un Root avec `border` à `0`, `1`, `2`, `4` ou `8`, éventuellement imbriqué
+dans une tuile dont le Root parent a une autre épaisseur
+When les dispositions sont au repos
+Then chaque Root applique cette épaisseur Tailwind à chaque séparateur et au
+périmètre éventuel. Zéro retire tout son réseau. Un Root imbriqué qui remplit
+la tuile masque son périmètre et conserve ses propres séparateurs.
 
-### UC-018 - Hold and release layout replacements
+### UC-018 - Différer les remplacements de disposition
 
-Given Root is frozen and receives one or more valid replacement layout values
-When those configurations arrive and frozen later becomes false or undefined
-Then Tiles validates every replacement immediately, keeps only the latest one
-pending while preserving the engaged matrix and data-layout, selects the
-current-width matrix from that latest configuration on release, and creates
-motion state only for Tile rectangles that actually differ
+Given un Root gelé qui reçoit un ou plusieurs remplacements valides de
+`layout` ou de `tracks`
+When ces configurations arrivent puis que `frozen` repasse à `false` ou `undefined`
+Then Tiles valide chaque combinaison immédiatement, garde uniquement la dernière
+en attente et conserve entre-temps la matrice, `data-layout` et les règles de
+taille engagées. Au dégel, il choisit la matrice et les tailles de la dernière
+configuration à la largeur courante et anime uniquement les rectangles modifiés.
 
-### UC-019 - Scroll overflowing content in a stable Tile type
+### UC-019 - Faire défiler le contenu dans un type de tuile stable
 
-Given a Root contains a ScrollableTile whose consumer content exceeds its
-allocated rectangle and may also contain a normal Tile
-When users interact through pointer, keyboard, or touch, inspect public state,
-or the consumer replaces one Tile runtime type with the other
-Then ScrollableTile participates in the complete Tile registration, geometry,
-separator, theme, Stripes, and motion contracts, its internal Viewport provides
-the public ScrollArea native scrolling and overlay scrollbar behavior, its
-shared outer surface exposes the Tile and ScrollArea root states, its fixed
-Stripes layer remains outside the scrolling subtree, and replacing Tile with
-ScrollableTile or the reverse remounts the surface and descendants without
-preserving focus, local state, ref identity, or scroll position
+Given un Root avec une ScrollableTile dont le contenu dépasse le rectangle
+attribué et éventuellement une tuile ordinaire
+When une personne utilise le pointeur, le clavier ou le toucher, consulte
+l’état public ou remplace un type de tuile par l’autre
+Then ScrollableTile suit les règles d’enregistrement, de géométrie, de
+séparateurs, de thème, de rayures et de mouvement de Tile. Son Viewport assure
+le défilement natif et ses barres superposées suivent ScrollArea. La surface
+commune expose les états de Tile et de la racine de ScrollArea. Les rayures
+restent fixes hors du contenu défilant. Remplacer un type par l’autre remonte
+la surface et ses descendants sans conserver le focus, l’état local, la ref
+ni la position de défilement.
+
+### UC-020 - Combiner dimensions fixes et parts flexibles sur les deux axes
+
+Given une matrice avec des colonnes et lignes fixes ou flexibles, des tuiles
+ordinaires et défilantes et une zone couvrant plusieurs cases
+When Root affiche cette matrice puis change de largeur ou de hauteur sans
+changer de configuration engagée
+Then chaque dimension fixe garde sa valeur en pixels CSS, séparateur compris.
+Les `'fill'` se partagent également le reste de chaque axe. Un axe omis se
+partage en parts égales. Chaque tuile occupe la somme des colonnes et des
+lignes couvertes, sans mouvement lors du redimensionnement passif.
+
+### UC-021 - Changer les tailles de la matrice active
+
+Given un Root avec des tailles propres à chaque matrice
+When le consommateur remplace `tracks` à matrice constante ou franchit un
+seuil qui change la matrice
+Then les tailles de la clé sélectionnée s’appliquent aux deux axes. Une
+matrice sans entrée utilise des parts égales. Seules les tuiles dont le
+rectangle change à la taille courante suivent la transition CSS habituelle.
+À rectangles identiques, les nouvelles règles s’appliquent au prochain
+redimensionnement sans créer de mouvement.
+
+### UC-022 - Refuser une configuration de tailles invalide
+
+Given un axe sans `'fill'`, une clé sans matrice correspondante, une longueur
+incorrecte ou une valeur de taille invalide
+When le consommateur fournit la configuration, même sur une matrice inactive
+ou pendant le gel
+Then TypeScript refuse les tuples inférés sans position garantissant `'fill'`.
+À l’exécution, Tiles lève une `Error` descriptive avant sélection ou transition.
+Elle identifie la clé, l’axe et l’indice selon le cas. Un axe dynamique
+entièrement fixe signale l’absence de `'fill'`.
+
+### UC-023 - Retirer le périmètre en conservant les séparateurs
+
+Given un seul Root avec `hidePerimeter`, une zone `sidebar` de `48px` et une
+zone `content` flexible comme dans EX-011
+When la largeur de Root franchit le seuil de `32rem` dans les deux sens
+Then les tuiles disposent de toute la surface sans contour ni espace réservé.
+La transition CSS habituelle s’applique. Au repos, le séparateur unique de
+`1px` occupe le dernier pixel des `48px` de `sidebar`, en bas sous le seuil
+et à droite dès le seuil atteint. La zone `content` reçoit le reste de la
+hauteur ou de la largeur, sans déduction supplémentaire.

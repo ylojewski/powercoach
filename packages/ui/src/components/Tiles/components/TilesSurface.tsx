@@ -14,6 +14,7 @@ import { TILES_GEOMETRY_PROPERTIES, type TilesGeometryProperty } from '../consta
 import {
   tilesRootContext,
   type TilesGeometry,
+  type TilesLength,
   type TilesRootContextValue
 } from '../constants/tilesRootContext'
 import { useTilesTheme } from '../hooks/useTilesTheme'
@@ -47,8 +48,15 @@ export function TilesSurface<Area extends TilesArea = TilesArea>({
 
   const geometry = (context.layoutState.geometries.get(area) ??
     context.baseGeometries.get(area)) as TilesGeometry
-  const moving = context.layoutState.movingProperties.has(area)
+  const movingProperties = context.layoutState.movingProperties.get(area)
   const targetVersions = context.layoutState.targetVersions.get(area)
+
+  function cssLength({ fraction, pixels }: TilesLength) {
+    if (pixels === 0) return `${fraction * 100}%`
+    if (fraction === 0) return `${pixels}px`
+
+    return `calc(${fraction * 100}% ${pixels < 0 ? '-' : '+'} ${Math.abs(pixels)}px)`
+  }
 
   useLayoutEffect(() => {
     for (const [property, target] of transitionTargets.current) {
@@ -107,7 +115,7 @@ export function TilesSurface<Area extends TilesArea = TilesArea>({
           }
         ).className,
         'data-area': area,
-        'data-moving': moving ? '' : undefined,
+        'data-moving': movingProperties ? '' : undefined,
         onTransitionCancel: (event: TransitionEvent<HTMLElement>) => {
           const propertyName = event.nativeEvent.propertyName
           const property = propertyName as TilesGeometryProperty
@@ -158,16 +166,16 @@ export function TilesSurface<Area extends TilesArea = TilesArea>({
         style: {
           borderColor: context.separatorColor,
           boxSizing: 'border-box',
-          height: `${geometry.height}%`,
-          left: `${geometry.left}%`,
+          height: cssLength(geometry.height),
+          left: cssLength(geometry.left),
           position: 'absolute',
-          top: `${geometry.top}%`,
+          top: cssLength(geometry.top),
           transitionDuration: context.layoutState.transitionsSuppressed
             ? '0ms'
             : 'var(--tiles-layout-duration, 200ms)',
-          transitionProperty: 'left, top, width, height',
+          transitionProperty: movingProperties ? [...movingProperties].join(', ') : 'none',
           transitionTimingFunction: 'var(--tiles-layout-easing, cubic-bezier(0.22, 1, 0.36, 1))',
-          width: `${geometry.width}%`
+          width: cssLength(geometry.width)
         } satisfies CSSProperties
       } as useRender.ElementProps<'div'>
     ),

@@ -1,5 +1,4 @@
 export interface HomeNavigation {
-  homeDrawer: () => string
   homeIndex: () => string
 }
 

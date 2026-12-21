@@ -36,6 +36,7 @@ import {
   type RailsRootValue,
   Tiles
 } from '../..'
+import { Rails as ConsumerRails } from './Rails'
 
 interface RailsPackageContract {
   Components: typeof PackageExports.Components & {
@@ -1422,6 +1423,108 @@ describe('Rails', () => {
     const messages = screen.getByRole('region', { name: 'Messages' })
     expect(messages).toHaveAttribute('data-starting-style')
     expect(hasSuppressedSizeTransition(messages)).toBe(false)
+  })
+
+  describe('when comparing Rail borders', () => {
+    const SECTIONS = ['Programmes', 'Bilan', 'Messages', 'Statistiques', 'Notes'] as const
+
+    function RailBorders({
+      orientation,
+      ...listProps
+    }: { orientation: RailsOrientation } & RailsListProps) {
+      return (
+        <ConsumerRails.Root
+          orientation={orientation}
+          defaultValue={['Bilan']}
+          data-testid="rail-root"
+        >
+          <ConsumerRails.List data-testid="rail-list" {...listProps}>
+            {SECTIONS.map((section) => (
+              <ConsumerRails.Item key={section} value={section}>
+                <ConsumerRails.Header data-testid={section}>
+                  <ConsumerRails.Rail>{section}</ConsumerRails.Rail>
+                </ConsumerRails.Header>
+                <ConsumerRails.Panel>{section}</ConsumerRails.Panel>
+              </ConsumerRails.Item>
+            ))}
+          </ConsumerRails.List>
+        </ConsumerRails.Root>
+      )
+    }
+
+    beforeEach(() => {
+      const box = { height: 400, left: 0, width: 420 }
+      mockRailsRects({
+        'rail-list': box,
+        'rail-root': box,
+        ...Object.fromEntries(
+          SECTIONS.map((section) => [section, { height: 40, left: 0, width: 40 }])
+        )
+      })
+    })
+
+    // Vitest omits the package stylesheet. Rendered QA measures the four sides and shared borders.
+    function expectRailSurfaces() {
+      const rails = screen.getAllByRole('button')
+      expect(rails.map((rail) => rail.textContent)).toEqual(SECTIONS)
+      expect(rails.map((rail) => getRevealOverlaySurface(rail).textContent)).toEqual(SECTIONS)
+    }
+
+    it('UC-023 - exposes only the two documented optional List border modes', () => {
+      expectTypeOf<RailsListProps['railBorders']>().toEqualTypeOf<'all' | 'parallel' | undefined>()
+    })
+
+    it.each(['vertical', 'horizontal'] as const)(
+      'UC-023 / EX-013 - preserves the %s Panel allowance when switching List border modes',
+      (orientation) => {
+        const style = { '--rails-border-width': '3px' } as CSSProperties
+        const { rerender } = render(<RailBorders orientation={orientation} style={style} />)
+
+        for (const props of [{ railBorders: 'parallel' }, { railBorders: 'all' }, {}] as const) {
+          rerender(<RailBorders orientation={orientation} style={style} {...props} />)
+          const list = screen.getByTestId('rail-list')
+          const panel = screen.getByRole('region', { name: 'Bilan' })
+
+          expectRailSurfaces()
+          expect(getCssVariable(list, '--rails-border-width')).toBe('3px')
+          expect(getEffectivePanelMotionSize(panel, orientation)).toBe(
+            orientation === 'vertical' ? '232px' : '212px'
+          )
+          expect(list).not.toHaveAttribute('railBorders')
+        }
+      }
+    )
+
+    it('UC-023 / EX-013 - keeps the active Panel open through both orientation changes with parallel borders', async () => {
+      const { rerender } = render(<RailBorders orientation="vertical" railBorders="parallel" />)
+      for (const [name, orientation] of [
+        ['Messages', 'horizontal'],
+        ['Bilan', 'vertical']
+      ] as const) {
+        const previous = screen.getByRole('region')
+        const rail = screen.getByRole('button', { name })
+        expectRailSurfaces()
+        fireEvent.mouseEnter(rail)
+        expectClipPath(getRevealOverlay(rail), REVEALED_CLIP_PATH)
+        expectRailSurfaces()
+        fireEvent.click(rail)
+        const panel = screen.getByRole('region', { name })
+        expect(panel).toHaveAttribute('data-starting-style')
+        await waitFor(() => expect(previous).toHaveAttribute('data-ending-style'))
+        expectRailSurfaces()
+        fireEvent.mouseLeave(rail)
+        await waitFor(() => expect(panel).not.toHaveAttribute('data-starting-style'))
+        rerender(<RailBorders orientation={orientation} railBorders="parallel" />)
+        expect(screen.getByRole('region', { name })).toBe(panel)
+        expect(panel).toHaveAttribute('data-open')
+        expect(panel).toHaveAttribute('data-orientation', orientation)
+        expect(panel).not.toHaveAttribute('data-starting-style')
+        expect(panel).not.toHaveAttribute('data-ending-style')
+        expect(getEffectivePanelMotionSize(panel, orientation)).toBe(
+          orientation === 'vertical' ? '224px' : '204px'
+        )
+      }
+    })
   })
 
   it('UC-001 - exposes the Rails presentation orientation to every stateful part', () => {

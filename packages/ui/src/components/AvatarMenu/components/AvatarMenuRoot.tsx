@@ -39,11 +39,15 @@ export type AvatarMenuRootActions = BaseUiNavigationMenu.Root.Actions
 export type AvatarMenuRootChangeEventReason = BaseUiNavigationMenu.Root.ChangeEventReason
 export type AvatarMenuRootChangeEventDetails = BaseUiNavigationMenu.Root.ChangeEventDetails
 export type AvatarMenuRootState = BaseUiNavigationMenu.Root.State
-export type AvatarMenuRootProps = Omit<BaseUiNavigationMenu.Root.Props, 'delay'>
+
+export interface AvatarMenuRootProps extends Omit<BaseUiNavigationMenu.Root.Props, 'delay'> {
+  disableTranslation?: boolean
+}
 
 export function AvatarMenuRoot({
   children,
   defaultValue,
+  disableTranslation = false,
   onOpenChangeComplete,
   onValueChange,
   orientation = 'vertical',
@@ -197,6 +201,7 @@ export function AvatarMenuRoot({
     () => ({
       activationDirection: activationDirectionRef.current,
       controlled,
+      disableTranslation,
       orientation,
       positioningAnchor,
       positioningTriggerActive: resolvedPositioningTriggerActive,
@@ -205,6 +210,7 @@ export function AvatarMenuRoot({
     }),
     [
       controlled,
+      disableTranslation,
       orientation,
       positioningAnchor,
       resolvedPositioningTriggerActive,

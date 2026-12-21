@@ -1,255 +1,98 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import {
-  cloneElement,
-  createContext,
-  isValidElement,
-  type ButtonHTMLAttributes,
-  type HTMLAttributes,
-  type ReactElement,
-  type ReactNode,
-  useContext
-} from 'react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { type ReactElement } from 'react'
 import { Provider } from 'react-redux'
 
-import { createTestStore } from '@/test/utils/store'
+import { BackgroundLink, type ModuleRouteObject } from '@/core'
 
-import { Router } from './Router'
+vi.mock('@/features/home', async (importOriginal) => {
+  const home = await importOriginal<typeof import('@/features/home')>()
 
-const mocks = vi.hoisted(() => ({
-  bottomSheetRoot: vi.fn(),
-  legacyDrawer: vi.fn()
-}))
-
-vi.mock('@powercoach/ui', () => {
-  const BottomSheetOpenChangeContext = createContext<(open: boolean) => void>(() => undefined)
-
-  function Passthrough({ children }: { children?: ReactNode }): ReactElement {
-    return <>{children}</>
-  }
-
-  function BottomSheetRoot({
-    children,
-    disablePointerDismissal,
-    onOpenChange = () => undefined,
-    open = false
+  function TestDrawer({
+    onOpenChange,
+    open
   }: {
-    children?: ReactNode
-    disablePointerDismissal?: boolean
     onOpenChange?: (open: boolean) => void
     open?: boolean
   }): ReactElement | null {
-    mocks.bottomSheetRoot({ disablePointerDismissal, open })
-
-    if (!open) {
-      return null
-    }
-
-    return (
-      <BottomSheetOpenChangeContext.Provider value={onOpenChange}>
-        {children}
-      </BottomSheetOpenChangeContext.Provider>
-    )
-  }
-
-  function BottomSheetSurface({ children }: { children?: ReactNode }): ReactElement {
-    return <section aria-label="Bottom sheet surface">{children}</section>
-  }
-
-  function BottomSheetPopup({ children }: { children?: ReactNode }): ReactElement {
-    return (
-      <div
-        aria-describedby="bottom-sheet-description"
-        aria-labelledby="bottom-sheet-title"
-        aria-modal="true"
-        role="dialog"
-      >
-        {children}
+    return open ? (
+      <div role="dialog">
+        <button onClick={() => onOpenChange?.(false)}>Close</button>
       </div>
-    )
+    ) : null
   }
 
-  function BottomSheetTitle({ children }: { children?: ReactNode }): ReactElement {
-    return <h2 id="bottom-sheet-title">{children}</h2>
-  }
-
-  function BottomSheetDescription({ children }: { children?: ReactNode }): ReactElement {
-    return <p id="bottom-sheet-description">{children}</p>
-  }
-
-  function BottomSheetClose({
-    children,
-    render
-  }: {
-    children?: ReactNode
-    render?: ReactElement<ButtonHTMLAttributes<HTMLButtonElement>>
-  }): ReactElement {
-    const onOpenChange = useContext(BottomSheetOpenChangeContext)
-    const closeProps = { onClick: (): void => onOpenChange(false) }
-
-    if (render && isValidElement(render)) {
-      return cloneElement(render, closeProps, children)
-    }
-
-    return <button {...closeProps}>{children}</button>
-  }
-
-  function Button({
-    children,
-    revealAnimation = false,
-    size = 'lg',
-    variant = 'default',
-    ...props
-  }: ButtonHTMLAttributes<HTMLButtonElement> & {
-    revealAnimation?: boolean
-    size?: string
-    variant?: string
-  }): ReactElement {
-    return (
-      <button
-        data-reveal-animation={String(revealAnimation)}
-        data-size={size}
-        data-variant={variant}
-        {...props}
-      >
-        {children}
-      </button>
-    )
-  }
-
-  function LegacyDrawer({
-    children,
-    open = false
-  }: {
-    children?: ReactNode
-    open?: boolean
-  }): ReactElement | null {
-    mocks.legacyDrawer({ open })
-    return open ? <>{children}</> : null
-  }
-
-  function LegacyDrawerPopup({ children }: { children?: ReactNode }): ReactElement {
-    return <div role="dialog">{children}</div>
-  }
-
-  function LegacyDrawerTitle({ children }: { children?: ReactNode }): ReactElement {
-    return <h2>{children}</h2>
-  }
-
-  function LegacyDrawerDescription({ children }: { children?: ReactNode }): ReactElement {
-    return <p>{children}</p>
-  }
-
-  function LegacyDrawerPanel({ children }: HTMLAttributes<HTMLDivElement>): ReactElement {
-    return <div>{children}</div>
-  }
-
-  return {
-    BottomSheet: {
-      Backdrop: Passthrough,
-      Close: BottomSheetClose,
-      Content: Passthrough,
-      Description: BottomSheetDescription,
-      Popup: BottomSheetPopup,
-      Portal: Passthrough,
-      Root: BottomSheetRoot,
-      Surface: BottomSheetSurface,
-      Title: BottomSheetTitle,
-      Viewport: Passthrough
+  const testRoutes = [
+    {
+      children: [{ drawer: <TestDrawer />, fallback: '/fallback', path: 'details' }],
+      element: <BackgroundLink to="details">Open details</BackgroundLink>,
+      path: 'items'
     },
-    Button,
-    Drawer: LegacyDrawer,
-    DrawerDescription: LegacyDrawerDescription,
-    DrawerHeader: Passthrough,
-    DrawerIndent: Passthrough,
-    DrawerPanel: LegacyDrawerPanel,
-    DrawerPopup: LegacyDrawerPopup,
-    DrawerProvider: Passthrough,
-    DrawerTitle: LegacyDrawerTitle
-  }
+    { element: <p>Fallback page</p>, path: 'fallback' },
+    { element: <p>Unknown page</p>, path: '*' }
+  ] satisfies ModuleRouteObject[]
+
+  return { ...home, homeRoutes: [...home.homeRoutes, ...testRoutes] }
 })
 
-function expectBefore(first: HTMLElement, second: HTMLElement): void {
-  expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+async function visit(path: string): Promise<void> {
+  await act(async () => {
+    window.history.replaceState({}, '', path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
 }
 
 describe('Router', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    window.history.pushState({}, '', '/')
-  })
+  beforeEach(async () => {
+    const { Router } = await import('./Router')
+    const { createTestStore } = await import('@/test/utils/store')
 
-  it('presents the routed Home overlay with the approved BottomSheet contract', async () => {
+    await visit('/')
     render(
       <Provider store={createTestStore()}>
         <Router />
       </Provider>
     )
+  })
 
-    const home = screen.getByRole('main')
-    const surface = screen.getByRole('region', { name: 'Bottom sheet surface' })
-
-    expect(surface).toContainElement(home)
-
-    fireEvent.click(screen.getByRole('link', { name: 'Hello world' }))
-
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/drawer')
-    })
-
-    const dialog = await screen.findByRole('dialog', {
-      description: 'This drawer is mounted by the home module route.',
-      name: 'Hello drawer'
-    })
-    const sheet = within(dialog)
-    const title = sheet.getByRole('heading', { name: 'Hello drawer' })
-    const description = sheet.getByText('This drawer is mounted by the home module route.')
-    const close = sheet.getByRole('button', { name: 'close' })
-    const content = sheet.getByText('Hello world')
-
-    expect(screen.getByRole('main')).toBeInTheDocument()
-    expect(close).toHaveAttribute('data-size', 'lg')
-    expect(close).toHaveAttribute('data-variant', 'default')
-    expect(close).toHaveAttribute('data-reveal-animation', 'true')
-    expectBefore(title, description)
-    expectBefore(description, close)
-    expectBefore(close, content)
-    expect(mocks.bottomSheetRoot).toHaveBeenLastCalledWith({
-      disablePointerDismissal: undefined,
-      open: true
-    })
-    expect(mocks.legacyDrawer).not.toHaveBeenCalled()
-
-    fireEvent.click(close)
-
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/')
-    })
+  it('removes the demo link and its text from Home', () => {
+    expect(screen.queryByText('Hello world')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { hidden: true })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('keeps the routed BottomSheet open on a descendant URL', async () => {
-    render(
-      <Provider store={createTestStore()}>
-        <Router />
-      </Provider>
-    )
+  it.each(['/drawer', '/drawer/descendant'])('treats %s like any unknown URL', async (path) => {
+    await visit(path)
 
-    act(() => {
-      window.history.pushState({}, '', '/drawer/descendant')
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    })
+    expect(window.location.pathname).toBe(path)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Unknown page')).toBeInTheDocument()
+  })
 
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/drawer/descendant')
-    })
+  it('keeps the original page behind a declared drawer and closes it through history', async () => {
+    await visit('/items?filter=recent')
+    const pageLink = screen.getByRole('link', { name: 'Open details' })
 
-    const dialog = await screen.findByRole('dialog', { name: 'Hello drawer' })
+    fireEvent.click(pageLink)
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'close' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/items/details')
+    expect(pageLink).toBeInTheDocument()
 
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/')
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(window.location.pathname).toBe('/items'))
+    expect(window.location.search).toBe('?filter=recent')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('closes a directly opened drawer to the declared fallback', async () => {
+    await visit('/items/details')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(await screen.findByText('Fallback page')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/fallback')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

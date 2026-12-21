@@ -1,6 +1,6 @@
 ---
-revision: 13
-date: 2026-12-19
+revision: 14
+date: 2026-12-21
 ---
 
 # Rails
@@ -21,6 +21,10 @@ all-collapsed state by passing an empty value array.
 `orientation` accepts `vertical` and `horizontal` and defaults to `vertical`.
 Vertical preserves the revision 9 visual layout. Horizontal is its complete
 axis-transposed equivalent.
+
+Chaque rail a quatre bordures par défaut. Avec `railBorders="parallel"` sur
+`Rails.List`, seuls les côtés parallèles à l’orientation des rails gardent
+leur bordure. Les jointures conservent leur épaisseur.
 
 Rails uses CSS transitions. Vertical Panel motion transposes the Base UI
 Accordion Panel animation model from height to width. Horizontal Panel motion
@@ -797,6 +801,72 @@ export function ResizableRails() {
 }
 ```
 
+### EX-013 - Comparer les bordures des cinq rails dans les deux orientations
+
+Context: Une liste de cinq rails présente le panneau « Bilan » ouvert. Deux
+cases à cocher permettent de changer l’orientation et de comparer les bordures
+parallèles avec les quatre bordures par défaut.
+
+Expected behavior: Au départ, chaque rail conserve ses bordures gauche et
+droite. Survoler « Messages », puis l’activer. Les bords haut et bas restent
+sans bordure pendant le survol, la fermeture de « Bilan » et l’ouverture de
+« Messages ». Cocher « Rails horizontaux » conserve uniquement les bordures
+haute et basse. Refaire le survol et l’activation sur « Bilan », puis revenir
+aux rails verticaux. À chaque changement d’orientation, le panneau actif reste
+déployé. Chaque jointure mesure `1px`. Décocher « Bordures parallèles
+uniquement » rétablit les quatre bordures dans les deux orientations.
+
+Covers: UC-023
+
+```tsx
+import { Rails } from '@powercoach/ui'
+import { useState } from 'react'
+
+const sections = ['Programmes', 'Bilan', 'Messages', 'Statistiques', 'Notes']
+
+export function RailBorders() {
+  const [horizontal, setHorizontal] = useState(false)
+  const [parallel, setParallel] = useState(true)
+
+  return (
+    <div className="grid gap-3">
+      <label>
+        <input
+          type="checkbox"
+          checked={horizontal}
+          onChange={(event) => setHorizontal(event.currentTarget.checked)}
+        />
+        Rails horizontaux
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={parallel}
+          onChange={(event) => setParallel(event.currentTarget.checked)}
+        />
+        Bordures parallèles uniquement
+      </label>
+      <div className="h-100 w-100">
+        <Rails.Root orientation={horizontal ? 'horizontal' : 'vertical'} defaultValue={['Bilan']}>
+          <Rails.List railBorders={parallel ? 'parallel' : 'all'}>
+            {sections.map((section) => (
+              <Rails.Item key={section} value={section}>
+                <Rails.Header>
+                  <Rails.Rail>{section}</Rails.Rail>
+                </Rails.Header>
+                <Rails.Panel>
+                  <div className="p-4">{section}</div>
+                </Rails.Panel>
+              </Rails.Item>
+            ))}
+          </Rails.List>
+        </Rails.Root>
+      </div>
+    </div>
+  )
+}
+```
+
 ## Root
 
 ### Props
@@ -863,6 +933,7 @@ Root defines no public CSS variables.
 
 | Prop               | Type                                    | Default | Description                                                                                |
 | ------------------ | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `railBorders`      | `"all" \| "parallel"`                   | `"all"` | Conserve les quatre bordures ou seulement celles parallèles à l’orientation des rails.     |
 | `className`        | `string`                                | None    | CSS class applied to the List element.                                                     |
 | `style`            | `React.CSSProperties`                   | None    | Style applied to the List element.                                                         |
 | native `div` props | `React.ComponentPropsWithoutRef<"div">` | None    | Native attributes, events, `aria-*`, `data-*`, and `ref` pass through to the List element. |
@@ -880,12 +951,12 @@ List element.
 
 ### CSS Variables
 
-List owns the uniform border input inherited by every real and overlay Rail
-surface.
+La liste fixe une épaisseur commune aux côtés conservés de chaque rail et
+de sa copie décorative.
 
-| Variable               | Default | Description                                                                                                                                                                           |
-| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--rails-border-width` | `1px`   | Uniform Rail border width used for the static Item overlap and coincident shared Rail jointure. Accepts a non-negative absolute CSS length smaller than the rendered Rail dimensions. |
+| Variable               | Default | Description                                                                                                                                                         |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--rails-border-width` | `1px`   | Épaisseur des bordures conservées, du recouvrement statique et des jointures. Accepte une longueur CSS absolue positive ou nulle inférieure aux dimensions du rail. |
 
 The variable is set once on List. A local border width or
 `--rails-border-width` override on one Rail, a positive List gap, CSS reordering,
@@ -1171,13 +1242,25 @@ uses the existing rotated label. Horizontal Rail spans the available width,
 defaults to `h-10`, allows a className-overridden unequal but stable height,
 and keeps its title unrotated on one line.
 
-Let `B` be the uniform resolved `--rails-border-width`. The first Item has no
-Rails-owned start margin. Every following Item has a static orientation-start
-margin of `-B`: `margin-inline-start` in vertical orientation and
-`margin-block-start` in horizontal orientation. Each real and overlay Rail
-surface keeps its complete border widths, padding, and border-box dimensions in
-every state; Rails performs no state-driven border removal, padding
-compensation, or zero-size ownership switch.
+La prop `railBorders` de `Rails.List` s’applique à tous les rails, y compris
+aux bords extérieurs du premier et du dernier. Si elle est omise ou vaut
+`"all"`, chaque rail conserve ses quatre bordures. Avec `"parallel"`, chaque
+rail conserve uniquement les bordures gauche et droite en orientation
+verticale, haute et basse en orientation horizontale. Le choix suit
+automatiquement l’orientation de `Rails.Root` dans les deux sens. Le panneau actif
+reste déployé sans rejouer sa transition d’ouverture.
+
+Sur le rail et sa copie décorative, les côtés conservés ont l’épaisseur
+`B` définie par `--rails-border-width`. Les autres ont une épaisseur nulle.
+Ces épaisseurs, les marges intérieures et les dimensions extérieures restent
+stables au repos, au survol et pendant l’ouverture ou la fermeture d’un
+panneau. Les deux surfaces gardent la même géométrie.
+
+Dans les deux modes, Rails n’ajoute aucune marge de début au premier élément.
+Chaque élément suivant conserve une marge statique de `-B` sur
+`margin-inline-start` en vertical et `margin-block-start` en horizontal.
+La jointure de deux rails adjacents mesure donc toujours `B`, sans
+compensation ni transfert de bordure quand la taille du panneau atteint zéro.
 
 When a Panel is larger than `B`, the following Rail's start border supplies the
 Panel-to-Rail boundary inside the final `B` of the preceding Item's occupied
@@ -1460,3 +1543,17 @@ When la largeur augmente puis diminue en continu sans changer d’orientation
 Then à chaque image, le panneau Reviews occupe toute la largeur restante
 entre son rail et Messages. Programs reste au bord gauche et Notes au bord
 droit, sans décalage, dépassement, titre rogné ni regroupement des cinq rails.
+
+### UC-023 - Conserver les bordures parallèles et les jointures
+
+Given les cinq rails de l’exemple EX-013 avec `railBorders="parallel"` et
+un panneau actif
+When on survole et active un autre rail dans chaque orientation, puis on
+compare les deux orientations avec le réglage par défaut
+Then sur chaque rail et sa copie décorative, seules les bordures gauche et
+droite en vertical, haute et basse en horizontal, gardent l’épaisseur de
+`--rails-border-width`. Les autres restent à zéro au repos, au survol et
+pendant les transitions CSS des panneaux. Chaque jointure garde une seule
+épaisseur. Changer d’orientation dans les deux sens conserve le panneau actif
+déployé sans rejouer son ouverture. Avec `"all"` ou sans `railBorders`, les
+quatre bordures sont conservées.
