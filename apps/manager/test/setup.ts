@@ -21,3 +21,10 @@ globalThis.ResizeObserver = TestResizeObserver
 Element.prototype.getAnimations = function getAnimations(): Animation[] {
   return []
 }
+
+// jsdom has no matchMedia. Tests can override this light default with vi.stubGlobal.
+Object.defineProperty(window, 'matchMedia', {
+  configurable: true,
+  value: (media: string) => Object.assign(new EventTarget(), { matches: false, media }),
+  writable: true
+})

@@ -1,5 +1,5 @@
 ---
-revision: 4
+revision: 5
 date: 2026-12-22
 ---
 
@@ -19,10 +19,13 @@ les panneaux sont repliés. Les noms des deux tuiles ne sont pas affichés.
 ## Lien de retour à l’accueil
 
 Sur `/` et les cinq routes des rubriques, le lien porte le nom accessible
-« Accueil Powercoach ». Seul le P de Powercoach UI (`LogoIcon`) est visible,
-en couleur Foreground, dans un carré de `24 × 24px`.
+« Accueil Powercoach ». Seul le P de Powercoach UI
+([LogoIcon](../../../../packages/ui/docs/design-system/components/LogoIcon.md))
+est visible. Il mesure `3rem` de côté, soit `48px` avec une taille de police
+racine de `16px`. Home affiche la variante `glossy-on-white` par défaut et
+`glossy-on-black` en mode sombre.
 
-Le lien occupe le premier emplacement de `48 × 48px` dans le flux de
+Le lien occupe le premier emplacement de `72 × 72px` dans le flux de
 `sidebar`, à gauche de la barre horizontale ou en haut de la barre
 verticale. Le P est centré sur les deux axes de cet emplacement. Le reste
 de la barre est vide et inactif.
@@ -71,16 +74,16 @@ La largeur intérieure de `Tiles.Root` détermine la disposition. Le seuil
 `3xl` de Tiles vaut `48rem`, soit `768px` avec une taille de police racine
 de `16px`.
 
-- Sous `48rem`, `sidebar` occupe toute la largeur en haut et mesure `48px` de
+- Sous `48rem`, `sidebar` occupe toute la largeur en haut et mesure `72px` de
   haut. En dessous, `content` prend toute la largeur et la hauteur restante.
   Les cinq rails sont horizontaux et gardent uniquement leurs bordures
   haute et basse.
 - À partir de `48rem` inclus, `sidebar` occupe toute la hauteur à gauche et
-  mesure `48px` de large. À droite, `content` prend toute la hauteur et la
+  mesure `72px` de large. À droite, `content` prend toute la hauteur et la
   largeur restante. Les cinq rails sont verticaux, leur orientation par
   défaut, et gardent uniquement leurs bordures gauche et droite.
 
-Les `48px` sont des pixels CSS fixes et comprennent le séparateur de `1px`
+Les `72px` sont des pixels CSS fixes et comprennent le séparateur de `1px`
 entre `sidebar` et `content`. Les bordures de chaque rail suivent son
 orientation (`railBorders="parallel"` sur `Rails.List`). Les jointures entre
 rails conservent leur épaisseur habituelle. Home garde les transitions par
@@ -91,16 +94,18 @@ défaut de Tiles et de Rails.
 ### EX-001 - Home étroite
 
 Pour une surface disponible de `390 × 800px` sous le seuil, `sidebar` mesure
-`390 × 48px`. Le P est centré dans les `48px` à gauche de la barre.
-Rails remplit les `390 × 752px` de `content` en dessous.
+`390 × 72px`. Le P `glossy-on-white` est centré dans le premier
+carré de `72px` à gauche en mode clair.
+Rails remplit les `390 × 728px` de `content` en dessous.
 Sur `/`, les cinq rails horizontaux sont repliés, sans bordure à gauche
 ni à droite.
 
 ### EX-002 - Home large
 
 Pour une surface disponible de `1200 × 800px` au-dessus du seuil, `sidebar`
-mesure `48 × 800px`. Le P est centré dans les `48px` en haut de la barre.
-Rails remplit les `1152 × 800px` de `content` à droite.
+mesure `72 × 800px`. En mode sombre, le P `glossy-on-black` est centré
+dans le premier carré de `72px` en haut de la barre.
+Rails remplit les `1128 × 800px` de `content` à droite.
 Sur `/reviews`, le panneau vide de `reviews` est ouvert entre les rails
 verticaux `reviews` et `messages`. Aucun rail n’a de bordure en haut ou en bas.
 
@@ -128,7 +133,7 @@ présente les cinq rails repliés dans l’ordre prévu.
 ### UC-002 - Redimensionner Home sous le seuil
 
 Tant que la largeur intérieure reste inférieure à `48rem`, la tuile du haut
-garde une hauteur de `48px`. Les deux tuiles suivent toute la largeur et
+garde une hauteur de `72px`. Les deux tuiles suivent toute la largeur et
 `content` absorbe toute variation de hauteur disponible. Rails reste
 horizontal et remplit `content` sur les deux axes. Le séparateur horizontal
 de `1px` reste compris dans la hauteur de `sidebar`. Chaque rail garde ses
@@ -137,7 +142,7 @@ bordures haute et basse, sans bordure à gauche ni à droite.
 ### UC-003 - Redimensionner Home au seuil ou au-dessus
 
 Dès que la largeur intérieure atteint `48rem`, la tuile de gauche mesure
-`48px` de large. Elle conserve cette largeur au-delà du seuil. Les deux
+`72px` de large. Elle conserve cette largeur au-delà du seuil. Les deux
 tuiles suivent toute la hauteur et `content` absorbe toute variation de
 largeur disponible. Rails reste vertical et remplit `content` sur les deux
 axes. Le séparateur vertical de `1px` reste compris dans la largeur de
@@ -179,9 +184,9 @@ passage par une sélection provisoire.
 ### UC-008 - Repérer le lien dans les deux orientations
 
 Sur `/` et dans chaque rubrique, le lien « Accueil Powercoach » occupe les
-`48px` à gauche de la barre du haut sous `48rem`, puis les `48px` en haut
-de la barre de gauche dès `48rem`. Le P de `24 × 24px` en
-couleur Foreground reste centré dans ce premier emplacement quand on
+`72px` à gauche de la barre du haut sous `48rem`, puis les `72px` en haut
+de la barre de gauche dès `48rem`. Le P de `3rem` de côté reste centré sur les
+deux axes dans ce premier emplacement quand on
 franchit le seuil dans les deux sens. Cliquer ailleurs dans la barre
 laisse l’URL et la sélection inchangées.
 
@@ -193,6 +198,13 @@ sans rechargement. Les paramètres de recherche et le fragment disparaissent,
 y compris depuis une adresse telle que `/?periode=7#detail`. Une nouvelle
 activation sur `/` ne crée aucune étape d’historique. Après un retour depuis
 une rubrique, Précédent rétablit son adresse et son panneau ouvert.
+
+### UC-010 - Changer de thème
+
+Dans les deux orientations, sur `/` comme dans chaque rubrique, le P
+s’affiche en `glossy-on-white` par défaut. Activer le mode sombre affiche
+`glossy-on-black`. Revenir au mode clair rétablit `glossy-on-white`.
+Le P conserve sa taille et son centrage dans le lien « Accueil Powercoach ».
 
 ## Hors périmètre
 
