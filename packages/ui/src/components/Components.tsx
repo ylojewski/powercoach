@@ -11,6 +11,8 @@ import { Heading } from './Heading'
 import { Hint } from './Hint'
 import { Input } from './Input'
 import { LoadingCover } from './LoadingCover'
+import { Logo } from './Logo'
+import { LogoIcon } from './LogoIcon'
 import { PopupSurface } from './PopupSurface'
 import { Rails } from './Rails'
 import { ScrollArea } from './ScrollArea'
@@ -32,6 +34,8 @@ export * from './Heading'
 export * from './Hint'
 export * from './Input'
 export * from './LoadingCover'
+export * from './Logo'
+export * from './LogoIcon'
 export * from './PopupSurface'
 export * from './Rails'
 export * from './ScrollArea'
@@ -54,6 +58,8 @@ export interface ComponentsNamespace {
   Hint: typeof Hint
   Input: typeof Input
   LoadingCover: typeof LoadingCover
+  Logo: typeof Logo
+  LogoIcon: typeof LogoIcon
   PopupSurface: typeof PopupSurface
   Rails: typeof Rails
   ScrollArea: typeof ScrollArea
@@ -77,6 +83,8 @@ export const Components: ComponentsNamespace = {
   Hint,
   Input,
   LoadingCover,
+  Logo,
+  LogoIcon,
   PopupSurface,
   Rails,
   ScrollArea,

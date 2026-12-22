@@ -3,7 +3,9 @@ import { type ComponentPropsWithRef, type ReactElement } from 'react'
 
 import { LogoIcon, type LogoIconProps } from '../../LogoIcon'
 
-export interface LoadingCoverLogoProps extends LogoIconProps {}
+export interface LoadingCoverLogoProps extends LogoIconProps {
+  variant?: 'foreground' | 'background' | null | undefined
+}
 
 export type LoadingCoverLogoState = Record<string, never>
 
