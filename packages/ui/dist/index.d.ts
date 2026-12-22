@@ -46,6 +46,7 @@ import { ScrollArea as ScrollAreaPrimitive } from '@base-ui/react/scroll-area';
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import { Separator as SeparatorPrimitive } from '@base-ui/react/separator';
 import { Slider as SliderPrimitive } from '@base-ui/react/slider';
+import { SVGProps } from 'react';
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { Toast as ToastPrimitive } from '@base-ui/react/toast';
@@ -1079,6 +1080,8 @@ export declare interface ComponentsNamespace {
     Hint: typeof Hint;
     Input: typeof Input;
     LoadingCover: typeof LoadingCover;
+    Logo: typeof Logo;
+    LogoIcon: typeof LogoIcon;
     PopupSurface: typeof PopupSurface;
     Rails: typeof Rails;
     ScrollArea: typeof ScrollArea;
@@ -1619,6 +1622,7 @@ export declare namespace LoadingCoverLogo {
 }
 
 export declare interface LoadingCoverLogoProps extends LogoIconProps {
+    variant?: 'foreground' | 'background' | null | undefined;
 }
 
 export declare type LoadingCoverLogoState = Record<string, never>;
@@ -1658,22 +1662,22 @@ export declare interface LoadingCoverRootState {
 
 export declare type LoadingCoverVisualState = 'hidden' | 'revealing' | 'revealed' | 'unrevealing';
 
-export declare function Logo({ className, variant, ...props }: LogoProps): default_2.ReactElement;
+export declare function Logo({ variant, ...props }: LogoProps): ReactElement;
 
-export declare function LogoIcon({ className, variant, ...props }: LogoIconProps): default_2.ReactElement;
+export declare function LogoIcon({ variant, ...props }: LogoIconProps): ReactElement;
 
-export declare interface LogoIconProps extends VariantProps<typeof logoIconVariants>, default_2.SVGProps<SVGSVGElement> {
+export declare interface LogoIconProps extends VariantProps<typeof logoIconVariants>, SVGProps<SVGSVGElement> {
 }
 
 export declare const logoIconVariants: (props?: ({
-    variant?: "background" | "foreground" | null | undefined;
+    variant?: "background" | "amber-on-black" | "black-on-amber" | "black-on-white" | "current-color" | "flat-outlined" | "glossy" | "glossy-on-black" | "glossy-on-white" | "mono-amber" | "mono-black" | "mono-white" | "white-on-black" | "foreground" | null | undefined;
 } & ClassProp) | undefined) => string;
 
-export declare interface LogoProps extends VariantProps<typeof logoVariants>, default_2.SVGProps<SVGSVGElement> {
+export declare interface LogoProps extends VariantProps<typeof logoVariants>, SVGProps<SVGSVGElement> {
 }
 
 export declare const logoVariants: (props?: ({
-    variant?: "black" | "white" | null | undefined;
+    variant?: "black" | "white" | "amber-on-black" | "black-on-amber" | "black-on-white" | "current-color" | "flat-outlined" | "glossy" | "glossy-on-black" | "glossy-on-white" | "mono-amber" | "mono-black" | "mono-white" | "white-on-black" | null | undefined;
 } & ClassProp) | undefined) => string;
 
 export declare interface MediaQueryInput {
