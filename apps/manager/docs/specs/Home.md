@@ -1,6 +1,6 @@
 ---
-revision: 3
-date: 2026-12-21
+revision: 4
+date: 2026-12-22
 ---
 
 # Home
@@ -10,11 +10,27 @@ date: 2026-12-21
 Home occupe toute la surface disponible du Manager sur `/` et sur les cinq
 routes des rubriques. Un seul
 [Tiles](../../../../packages/ui/docs/design-system/components/Tiles.md)
-de Powercoach UI contient exactement deux tuiles. La tuile `sidebar` reste
-vide et sans interaction. Un seul
+de Powercoach UI contient exactement deux tuiles. La tuile `sidebar` contient
+uniquement le lien de retour à l’accueil. Un seul
 [Rails](../../../../packages/ui/docs/design-system/components/Rails.md)
 remplit toute la largeur et toute la hauteur de `content`, même quand tous
 les panneaux sont repliés. Les noms des deux tuiles ne sont pas affichés.
+
+## Lien de retour à l’accueil
+
+Sur `/` et les cinq routes des rubriques, le lien porte le nom accessible
+« Accueil Powercoach ». Seul le P de Powercoach UI (`LogoIcon`) est visible,
+en couleur Foreground, dans un carré de `24 × 24px`.
+
+Le lien occupe le premier emplacement de `48 × 48px` dans le flux de
+`sidebar`, à gauche de la barre horizontale ou en haut de la barre
+verticale. Le P est centré sur les deux axes de cet emplacement. Le reste
+de la barre est vide et inactif.
+
+Au clic ou au clavier, le lien mène à `/` sans paramètres de recherche ni
+fragment. Les cinq rails se replient sans rechargement. Précédent permet
+de retrouver la rubrique quittée. Si l’adresse est déjà
+exactement `/`, l’activation laisse l’adresse et l’historique inchangés.
 
 ## Rubriques et navigation
 
@@ -75,14 +91,16 @@ défaut de Tiles et de Rails.
 ### EX-001 - Home étroite
 
 Pour une surface disponible de `390 × 800px` sous le seuil, `sidebar` mesure
-`390 × 48px`. Rails remplit les `390 × 752px` de `content` en dessous.
+`390 × 48px`. Le P est centré dans les `48px` à gauche de la barre.
+Rails remplit les `390 × 752px` de `content` en dessous.
 Sur `/`, les cinq rails horizontaux sont repliés, sans bordure à gauche
 ni à droite.
 
 ### EX-002 - Home large
 
 Pour une surface disponible de `1200 × 800px` au-dessus du seuil, `sidebar`
-mesure `48 × 800px`. Rails remplit les `1152 × 800px` de `content` à droite.
+mesure `48 × 800px`. Le P est centré dans les `48px` en haut de la barre.
+Rails remplit les `1152 × 800px` de `content` à droite.
 Sur `/reviews`, le panneau vide de `reviews` est ouvert entre les rails
 verticaux `reviews` et `messages`. Aucun rail n’a de bordure en haut ou en bas.
 
@@ -92,13 +110,19 @@ Depuis `/`, activer `messages` puis `notes` mène à `/messages` puis à
 `/notes`. Précédent rouvre `messages`. Un second retour retrouve `/` avec
 tous les rails repliés. Suivant rouvre `messages`.
 
+### EX-004 - Revenir à l’accueil par le P
+
+Depuis `/stats?periode=7#detail`, cliquer sur le P mène à `/` et replie
+`stats`. Même après un second clic sur le P, Précédent rétablit directement
+`/stats?periode=7#detail` avec `stats` ouvert.
+
 ## Cas d’utilisation
 
 ### UC-001 - Ouvrir Home
 
 À l’ouverture de `/`, les deux tuiles couvrent ensemble la surface disponible
 sans contour extérieur de Tiles. L’adresse reste `/`. La tuile `sidebar`
-est vide et sans interaction. Dès la première image visible, `content`
+affiche uniquement le P. Dès la première image visible, `content`
 présente les cinq rails repliés dans l’ordre prévu.
 
 ### UC-002 - Redimensionner Home sous le seuil
@@ -152,9 +176,27 @@ le rail de chaque URL ou les cinq rails repliés sur `/`. Pendant tout le
 parcours, le même Rails reste affiché sans rechargement, clignotement ni
 passage par une sélection provisoire.
 
+### UC-008 - Repérer le lien dans les deux orientations
+
+Sur `/` et dans chaque rubrique, le lien « Accueil Powercoach » occupe les
+`48px` à gauche de la barre du haut sous `48rem`, puis les `48px` en haut
+de la barre de gauche dès `48rem`. Le P de `24 × 24px` en
+couleur Foreground reste centré dans ce premier emplacement quand on
+franchit le seuil dans les deux sens. Cliquer ailleurs dans la barre
+laisse l’URL et la sélection inchangées.
+
+### UC-009 - Activer le P au pointeur ou au clavier
+
+Depuis chacune des cinq rubriques, cliquer sur le lien ou le sélectionner
+au clavier puis appuyer sur Entrée ramène à `/` et replie tous les rails
+sans rechargement. Les paramètres de recherche et le fragment disparaissent,
+y compris depuis une adresse telle que `/?periode=7#detail`. Une nouvelle
+activation sur `/` ne crée aucune étape d’historique. Après un retour depuis
+une rubrique, Précédent rétablit son adresse et son panneau ouvert.
+
 ## Hors périmètre
 
-- Ajouter du contenu aux panneaux ou à `sidebar`.
+- Ajouter du contenu aux panneaux ou un autre élément dans `sidebar`.
 - Modifier l’épaisseur des séparateurs ou les animations de Tiles et de Rails.
 - Modifier le traitement des routes inconnues ou la navigation des drawers
   définie dans [BottomSheetMigration](./BottomSheetMigration.md).

@@ -1,4 +1,4 @@
-import { Rails, Tiles } from '@powercoach/ui'
+import { type LogoIconProps, Rails, Tiles } from '@powercoach/ui'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -15,6 +15,11 @@ vi.mock('@powercoach/ui', async (importOriginal) => {
 
   return {
     ...ui,
+    LogoIcon: (props: LogoIconProps) => (
+      <span data-testid="powercoach-mark" data-variant={props.variant}>
+        <ui.LogoIcon {...props} />
+      </span>
+    ),
     Rails: { ...ui.Rails, List },
     RailsList: List,
     Tiles: { ...ui.Tiles, Root },
@@ -62,22 +67,44 @@ function expectSelection(selected?: Section): void {
   }
 }
 
-async function clickRail(section: Section): Promise<void> {
+function getSidebar(container: HTMLElement): HTMLElement {
+  return container.querySelectorAll<HTMLElement>('[data-area="sidebar"]').item(0)
+}
+
+function expectHomeLink(sidebar: HTMLElement): void {
+  const link = within(sidebar).getByRole('link')
+  expect(link).toHaveAccessibleName('Accueil Powercoach')
+  expect(link).toHaveAttribute('href', '/')
+  expect(link.tabIndex).toBeGreaterThanOrEqual(0)
+  const mark = within(link).getByTestId('powercoach-mark')
+  expect(mark).toBeVisible()
+  expect(mark).not.toBeEmptyDOMElement()
+  expect(mark).toHaveAttribute('data-variant', 'foreground')
+  for (const label of within(sidebar).queryAllByText(/\S/)) {
+    if (!mark.contains(label)) expect(label).not.toBeVisible()
+  }
+}
+
+function getRail(section: Section): HTMLElement {
+  return screen.getByRole('button', { name: section })
+}
+
+async function click(target: HTMLElement): Promise<void> {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: section }), { detail: 1 })
+    fireEvent.click(target, { detail: 1 })
   })
 }
 
-async function pressEnter(section: Section): Promise<void> {
-  const rail = screen.getByRole('button', { name: section })
+async function pressEnter(target: HTMLElement): Promise<void> {
   await act(async () => {
-    rail.focus()
+    target.focus()
+    expect(target).toHaveFocus()
     const key = { code: 'Enter', key: 'Enter' }
     // jsdom does not dispatch the browser's default click on Enter.
-    if (fireEvent.keyDown(rail, key)) {
-      fireEvent.click(rail, { detail: 0 })
+    if (fireEvent.keyDown(target, key)) {
+      fireEvent.click(target, { detail: 0 })
     }
-    fireEvent.keyUp(rail, key)
+    fireEvent.keyUp(target, key)
   })
 }
 
@@ -129,7 +156,7 @@ describe('Home', () => {
     vi.unstubAllGlobals()
   })
 
-  it('keeps the sidebar empty and shows one collapsed Rails without a Tiles perimeter on /', async () => {
+  it('shows the home link and one collapsed Rails without a Tiles perimeter on /', async () => {
     const resize = observeTilesSize()
     const { container, router } = renderHome()
     const roots = container.querySelectorAll('[data-layout]')
@@ -140,9 +167,9 @@ describe('Home', () => {
       'content',
       'sidebar'
     ])
-    const sidebar = container.querySelectorAll<HTMLElement>('[data-area="sidebar"]').item(0)
+    const sidebar = getSidebar(container)
     const content = container.querySelectorAll<HTMLElement>('[data-area="content"]').item(0)
-    expect(sidebar).toBeEmptyDOMElement()
+    expectHomeLink(sidebar)
     expect(sidebar.tabIndex).toBeLessThan(0)
     expect(container.querySelectorAll('[data-rails-list]')).toHaveLength(1)
     const list = content.querySelector('[data-rails-list]')
@@ -154,7 +181,7 @@ describe('Home', () => {
     expectSelection()
 
     const location = router.state.location
-    fireEvent.click(sidebar)
+    await click(sidebar)
     expect(router.state.location).toEqual(location)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expectSelection()
@@ -193,7 +220,7 @@ describe('Home', () => {
 
     await resize(tiles, 430, 735)
     expectSelection()
-    await clickRail('reviews')
+    await click(getRail('reviews'))
     await resize(tiles, 430, 932)
     expectSelection('reviews')
     await act(() => router.navigate(-1))
@@ -205,7 +232,7 @@ describe('Home', () => {
     expectSelection()
   })
 
-  it('keeps borders parallel on the same open Rails across 48rem in both directions', async () => {
+  it('keeps the home link and parallel borders on the same Rails across 48rem both ways', async () => {
     const resize = observeTilesSize()
     const { container, router } = renderHome('/reviews')
     const location = router.state.location
@@ -222,11 +249,51 @@ describe('Home', () => {
       expect(list).toBeInTheDocument()
       expect(list.closest('[data-orientation]')).toHaveAttribute('data-orientation', orientation)
       expectHomeBorders()
+      const sidebar = getSidebar(container)
+      expectHomeLink(sidebar)
+      await click(sidebar)
       expect(panel).toBeInTheDocument()
       expectSelection('reviews')
       expect(router.state.location).toEqual(location)
     }
   })
+
+  describe.each([
+    { activate: click, input: 'click', suffix: '?periode=7#detail' },
+    { activate: pressEnter, input: 'Enter', suffix: '' }
+  ])('when activating Accueil Powercoach with $input', ({ activate, suffix }) => {
+    it.each(sections)('returns from %s in one step even after reactivation', async (section) => {
+      const { container, router } = renderHome('/' + section + suffix)
+      const initial = router.state.location
+      const list = container.querySelector('[data-rails-list]')
+      expectSelection(section)
+      expectHomeLink(getSidebar(container))
+      await activate(screen.getByRole('link', { name: 'Accueil Powercoach' }))
+
+      const home = router.state.location
+      expect(home).toMatchObject({ hash: '', pathname: '/', search: '' })
+      expect(list).toBeInTheDocument()
+      expectSelection()
+      await activate(screen.getByRole('link', { name: 'Accueil Powercoach' }))
+      expect(router.state.location).toEqual(home)
+      expectSelection()
+
+      await act(() => router.navigate(-1))
+      expect(router.state.location).toEqual(initial)
+      expect(list).toBeInTheDocument()
+      expectSelection(section)
+    })
+  })
+
+  it.each(['/?periode=7', '/#detail', '/?periode=7#detail'])(
+    'clears search and hash from %s through the home link',
+    async (path) => {
+      const { router } = renderHome(path)
+      await click(screen.getByRole('link', { name: 'Accueil Powercoach' }))
+      expect(router.state.location).toMatchObject({ hash: '', pathname: '/', search: '' })
+      expectSelection()
+    }
+  )
 
   it.each(sections)('opens just the empty %s panel on direct entry', (section) => {
     const { router } = renderHome('/' + section)
@@ -243,10 +310,10 @@ describe('Home', () => {
       search: '?periode=7'
     })
     expectSelection(section)
-    await clickRail(section)
+    await click(getRail(section))
     expect(router.state.location).toEqual(location)
     expectSelection(section)
-    await pressEnter(section)
+    await pressEnter(getRail(section))
     expect(router.state.location).toEqual(location)
     expectSelection(section)
   })
@@ -261,7 +328,7 @@ describe('Home', () => {
   it.each(sections)('opens %s from / in a single click and history step', async (section) => {
     const { router } = renderHome()
     const home = router.state.location
-    await clickRail(section)
+    await click(getRail(section))
     expect(router.state.location.pathname).toBe('/' + section)
     expectSelection(section)
     await act(() => router.navigate(-1))
@@ -275,7 +342,7 @@ describe('Home', () => {
       const previous = section === 'messages' ? 'reviews' : 'messages'
       const { router } = renderHome('/' + previous)
       const initial = router.state.location
-      await pressEnter(section)
+      await pressEnter(getRail(section))
       expect(router.state.location.pathname).toBe('/' + section)
       expectSelection(section)
       await act(() => router.navigate(-1))
@@ -288,13 +355,13 @@ describe('Home', () => {
     const { container, router } = renderHome()
     const list = container.querySelector('[data-rails-list]')
     const home = router.state.location
-    await clickRail('messages')
+    await click(getRail('messages'))
     expect(list).toBeInTheDocument()
     expectSelection('messages')
     const messages = router.state.location
     expect(messages.pathname).toBe('/messages')
 
-    await clickRail('notes')
+    await click(getRail('notes'))
     expect(list).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/notes')
     expectSelection('notes')
