@@ -1,4 +1,4 @@
 interface:
   display_name: "API Delivery"
-  short_description: "Route API tickets, test feedback and independent QA."
-  default_prompt: "Use $api-delivery to coordinate a Powercoach API feature revision."
+  short_description: "Coordinate delegated or resumed API delivery."
+  default_prompt: "Use $api-delivery to resume the active API assignment from its host checkpoint."

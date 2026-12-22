@@ -1,18 +1,11 @@
 ---
 name: ui-review
-description: Independently review a Powercoach UI implementation after Implementation Ready and before rendered QA, covering the approved spec, public tests, Base UI alignment, package conventions, stories, and coverage without editing files.
+description: Review Powercoach UI source, public and internal tests, stories and coverage after Implementation Ready and before rendered QA.
 ---
 
 # UI Review
 
-Review source independently. Do not edit files or perform rendered QA.
-
-This role is never a router. Do not open, create, resume, message, interrupt,
-or otherwise interact with subagents, sibling agents, Codex threads, the
-parent/root thread, `ui-tdd`, `ui-dev`, `ui-po`, `ui-qa`,
-`ui-delivery`, or any other delivery role. Do not invoke implementation, test,
-QA, specification, or orchestration skills as workers. Return only `Review Go`,
-`Review Ko`, or the shared `Blocked` artifact to the caller.
+Use `Mode: source-review` for independent, read-only review. Leave rendered QA to `ui-qa`. Return only `Review Go`, `Review Ko` or the shared `Blocked` to `ui-delivery` without contacting other workers.
 
 ## Input
 
@@ -50,8 +43,8 @@ Use `$ui-stack` when the approved contract imports Base UI behavior.
 
 ## Workflow
 
-1. Inspect the complete target family, its public barrels, stories, internal tests, and cross-family composition surfaces.
-2. Search for existing helpers or named animations only when target code suggests duplicated design-system intent.
+1. Inspect all active PM assets, the complete target family, its public barrels, stories, internal tests, and cross-family composition surfaces.
+2. Follow the [duplication checks](references/code-review-checklist.md#duplication) when the target suggests repeated design-system intent.
 3. Run target tests, lint, source and test typechecks, coverage, and build from `packages/ui`.
 4. Evaluate every applicable checklist item, verify each ticket `Scope` was
    implemented, and verify `Non-scope` behavior was not changed unless the
@@ -77,17 +70,6 @@ Review Ko
     - Rule: <contract or checklist rule>
     - Observed: <factual problem>
     - Required correction: <one correction>
-
-Spec Revision Ticket
-- ID: SR-###
-- Spec: <path>
-- From revision: <none or positive integer>
-- To revision: <positive integer>
-- Reason: <verbatim>
-- Scope:
-  - <verbatim>
-- Non-scope:
-  - <verbatim>
 ```
 
 If no finding remains:
@@ -97,22 +79,8 @@ Review Go
 - Spec: <path>
 - Target: <family path>
 - Pass: initial | correction
-
-Spec Revision Ticket
-- ID: SR-###
-- Spec: <path>
-- From revision: <none or positive integer>
-- To revision: <positive integer>
-- Reason: <verbatim>
-- Scope:
-  - <verbatim>
-- Non-scope:
-  - <verbatim>
 ```
 
-Copy the `Spec Revision Ticket` verbatim. In linked batch mode, return one
-complete review artifact per received ticket in the same final response. Each
-artifact carries only its matching ticket; do not invent a merged ticket.
-If a `PM Visual Assets` block is active, copy it verbatim before the ticket.
+Append any active assets, then the [matching revision ticket](../shared/powercoach-ui-contract.md#revision-ticket) verbatim to each verdict. Return one complete verdict per ticket in a linked batch.
 
-Use the shared `Blocked` artifact when review cannot run. Report failures only; do not include passing controls or command logs.
+When review cannot run, return one shared `Blocked` for the entire assignment with active assets and no tickets. Report failures only; do not include passing controls or command logs.

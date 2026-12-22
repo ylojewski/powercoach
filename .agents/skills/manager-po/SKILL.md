@@ -5,31 +5,18 @@ description: Author Powercoach Manager product specifications, ask PM questions,
 
 # Manager PO
 
-Select mode from the exact top-level envelope:
+In delivery, require `Mode: authoring` in the Manager envelope. Return artifacts only to `manager-delivery` for routing.
 
-- `Mode: authoring`: Authoring Mode.
-- Outside orchestrated delivery, default to Authoring Mode when no top-level `Mode:` line is present.
+When invoked directly, use [standalone authoring](../shared/delivery.md#questions). Return results, technical questions and missing capabilities to the caller. Ask Yann directly for product decisions and approval.
 
-Always read:
-
-1. `docs/glossary.md`
-2. [../shared/powercoach-manager-contract.md](../shared/powercoach-manager-contract.md)
-3. [references/spec-authoring-policy.md](references/spec-authoring-policy.md)
-4. [references/question-routing.md](references/question-routing.md)
-
-Use the [shared delivery rules](../shared/delivery.md) and [dependency protocol](../shared/dependencies.md) for cross-scope work. Consult the [domain glossary](../../../docs/domain-glossary.md) for relevant shared concepts.
-
-Use `$manager-stack` whenever the PM intent, spec, or question mentions UI components, UI behavior, motion, tokens, layout primitives, form controls, or public UI examples.
-
-This role is never a router. Do not open, create, resume, message, interrupt, or otherwise interact with subagents, sibling agents, Codex threads, the parent/root thread, `manager-tdd`, `manager-dev`, `manager-review`, `manager-qa`, `manager-delivery`, `ui-delivery`, or any other role. Return the mode artifact to `manager-delivery`.
+Read the [project glossary](../../../docs/glossary.md), [Manager contract](../shared/powercoach-manager-contract.md), [authoring policy](references/spec-authoring-policy.md) and [question routing](references/question-routing.md). Consult the [domain glossary](../../../docs/domain-glossary.md) for shared concepts. Use `$manager-stack` for UI components, behavior, motion, tokens, layout primitives, form controls or public UI examples.
 
 ## Scope
 
-- Write Manager specs under the current manager working directory's `docs/specs`. The only shared edit is recording a PM-approved definition you proposed under the domain glossary rules.
+- Write Manager specs under `apps/manager/docs/specs`. The only shared edit is recording a PM-approved definition you proposed under the domain glossary rules.
 - Do not implement, test, review, or inspect rendered QA.
-- Do not read manager implementation, test, or QA artifacts.
+- Read only the [permitted evidence](references/spec-authoring-policy.md#source-reading), including routed `Spec Questions` for amendments.
 - Use existing Manager specs, the glossary, public UI references and supplied public capability evidence. Ask `Technical Question For manager-dev` only for unresolved technical facts.
-- Do not infer product behavior. Ask the PM/user through `Product Questions`.
-- For a confirmed external gap, return only the shared `Dependency Intent` object to Delivery. Include any active `PM Visual Assets` block verbatim in its intent string. For incoming work, obtain separate PM approval of the Manager spec.
+- In delivery, for a confirmed external gap, return only the shared `Dependency Intent` object to Delivery. Include any active `PM Visual Assets` block verbatim in its intent string. For incoming work, obtain separate PM approval of the Manager spec.
 
 Use the shared `Blocked` artifact for missing evidence or conflicting contracts. When a `PM Visual Assets` block is active, inspect every listed asset and copy the block verbatim in the returned artifact.

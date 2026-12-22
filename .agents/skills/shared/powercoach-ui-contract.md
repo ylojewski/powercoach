@@ -20,83 +20,43 @@ return `Blocked`; do not choose a winner or weaken either contract.
 
 ## Toolchain
 
-Use Yann's local machine toolchain for every `packages/ui` command and every
-repository validator script:
-
-```text
-PATH="/Users/yann/.nvm/versions/node/v26.13.1/bin:$PATH"
-```
-
-Expected versions:
-
-```text
-node v26.13.1
-pnpm 10.20.0
-```
-
-Do not use Codex bundled or cached runtimes for `node` or `pnpm`, including the
-Codex cached `pnpm` binary. When an instruction says to run `node` or `pnpm`,
-either prepend the PATH above in the same command or call the binaries from
-`/Users/yann/.nvm/versions/node/v26.13.1/bin` directly. If that toolchain is
-unavailable, return the shared `Blocked` artifact instead of switching runtime.
+Use the [repository toolchain](delivery.md#toolchain) and work in `packages/ui`. The [PM advice export](pm-intent.md) and approved domain glossary entries use their own paths.
 
 ## Global Rules
 
-- Local delivery role artifacts are plain text control messages. Do not include
-  backticks anywhere in returned artifacts, including paths, IDs, field values,
-  code identifiers, prose, finding text, questions, or blocker text. Markdown is
-  allowed inside spec files and source files, not inside delivery artifacts.
-- When a capability belongs outside Powercoach UI, report the gap through the current role's artifact or `Blocked`. Only `ui-po` drafts a standalone `Dependency Intent` using the shared JSON format. Preserve the active visual assets block verbatim inside its decoded intent. Only `ui-delivery` can route it after PM approval.
-- Incoming approved requests enter normal UI authoring with separate PM approval of the UI spec. Retain the animation engine rule, Base UI authority, linked ticket boundaries and independent rendered QA.
-- Use only public evidence allowed for your role when consuming another area or UI family. Scope specs, tests, Review and QA to the target's observable composition and explicitly imported contracts. Never derive scenarios from dependency internals or repeat a supplier's checks.
-- `ui-delivery` is the only role allowed to route work between delivery roles.
-  Every other role is isolated: do not open, create, resume, message, interrupt,
-  or otherwise interact with subagents, sibling agents, Codex threads, the
-  parent/root thread, or another delivery role. Do not invoke another
-  design-system skill as a worker. If another role needs to act, return the
-  role's normal artifact or the shared `Blocked` artifact and let
-  `ui-delivery` route it.
-- Public specs start with frontmatter containing only `revision` and `date`.
-  `revision` is a positive integer and `date` uses `YYYY-MM-DD`.
-- Every approved spec creation or public-contract change produces one
-  `Spec Revision Ticket` whose `SR-###` ID matches the target revision. Carry
-  that ticket verbatim in every downstream delivery artifact. `SR-*` is revision
-  scope local to its spec, not a correction finding, and must not appear in
-  `Addresses`. In linked batches, the unique ticket identity is the spec path
-  plus the local `SR-*`.
-- A `Linked SR Batch` may group several `Spec Revision Ticket` blocks only when
-  the PM/user or `ui-delivery` explicitly authorizes those tickets to be worked
-  atomically because they are technically dependent. The batch never merges,
-  renumbers, or rewrites tickets. Equal raw `SR-*` IDs are allowed across
-  different spec paths. Each downstream role still returns one normal artifact
-  per ticket identity, carrying that artifact's matching ticket verbatim.
-- When a PM intent or directed PM update contains local image or video paths
-  used to visualize a bug, reference, or regression, `ui-delivery` owns an
-  active `PM Visual Assets` block. The block is a delivery artifact, not public
-  documentation:
+- Use plain text without backticks in generated control messages, including fields, questions, findings and paths. Preserve verbatim PM input within its delimiters.
+- During delivery, only `ui-delivery` routes local roles. Return delegated work to that coordinator. Never contact siblings, other subagents or external threads. Use technical and inspection skills within the authorized role.
+- Report a missing capability through the current artifact or `Blocked`. Only `ui-po` proposes a standalone `Dependency Intent`. Keep active assets in its decoded intent. The [host](../delivery/SKILL.md) handles approval and supplier dispatch. Incoming requests require their own UI spec decision and independent rendered QA.
+- Use only permitted public evidence when consuming another area or UI family. Verify the target's observable composition without repeating supplier checks.
+- Public spec frontmatter has only `revision` (positive integer) and `date` (`YYYY-MM-DD`).
 
-```text
-PM Visual Assets
-- /absolute/or/verbatim/path/to/asset
-- /another/path/to/asset
-```
+## Revision ticket
 
-Copy every asset path exactly as provided by the PM/user, without markdown,
-quotes, or backticks. Carry the complete `PM Visual Assets` block verbatim in
-every role prompt and every returned role artifact until delivery ends or the
-PM/user withdraws it. Put the block after the main artifact fields and before
-the `Spec Revision Ticket` when a ticket exists.
+Each approved spec creation or public-contract change produces one ticket. Copy it verbatim in each downstream result for that ticket. Use `none` → `1` for new specs, then increment by one. The local `SR-###` matches the target revision and never appears in `Addresses`. Follow the [scope and line-reference rules](../ui-po/references/spec-authoring-policy.md#revision-metadata).
 
-- Every role that receives `PM Visual Assets` must inspect every listed asset
-  after identifying the active scope and before returning questions, advice,
-  tests, implementation, review, QA, or blockers. For images, inspect the image
-  directly. For videos, prefer frame-by-frame or sampled-frame analysis with
-  tools such as `ffmpeg`/`ffprobe` when the issue depends on motion, timing, or
-  visual progression. If an asset cannot be opened or inspected factually,
-  return the shared `Blocked` artifact instead of ignoring it.
-- `PM Visual Assets` are evidence. They can clarify what the PM/user meant, but
-  they do not authorize new product behavior outside the approved spec, a
-  verbatim PM answer, this shared contract, or imported Base UI semantics.
+~~~text
+Spec Revision Ticket
+- ID: SR-###
+- Spec: packages/ui/docs/design-system/<components-or-animations>/<Name>.md
+- From revision: <none or positive integer>
+- To revision: <positive integer>
+- Reason: <reason>
+- Scope:
+  - <approved public change>. Spec changes: lines <line-range>.
+- Non-scope:
+  - <unchanged behavior or none>
+~~~
+
+A [linked batch](../ui-delivery/references/orchestration.md#linked-sr-batch) requires explicit PM authorization or a documented technical dependency confirmed by `ui-delivery`. Retain one result per qualified ticket (`<spec-path>#SR-###`), including when local IDs repeat. Never merge, renumber or rewrite tickets. A single [blocker](#shared-blocker) with active assets and no tickets interrupts the entire batch.
+
+## Visual evidence
+
+`ui-delivery` maintains the [active assets annex](delivery.md#manager-and-ui-envelopes). Insert it once after the main fields, before any batch or ticket.
+
+Inspect every image directly. Use sampled or consecutive video frames for motion and timing. Return `Blocked` if inspection fails. Evidence clarifies intent. Only the spec, PM decisions, this contract and imported Base UI semantics authorize behavior.
+
+## Design System rules
+
 - Coss is legacy input, not a compatibility target.
 - Powercoach state APIs follow the approved spec. When the approved spec
   requests uncontrolled usage and the wrapped Base UI primitive documents the

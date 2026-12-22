@@ -1,15 +1,13 @@
 # API code review checklist
 
-Apply each section to the active ticket. Use the [shared contract](../../shared/powercoach-api-contract.md) and [current contract and decision record](../../api-stack/references/current-contract.md) to distinguish a durable convention from an example in V1. Report concrete violations of the approved contract or an applicable convention within the required scope.
+Apply the checklist to the active ticket. Use the [shared contract](../../shared/powercoach-api-contract.md) and [current contract and decision record](../../api-stack/references/current-contract.md) to distinguish a durable convention from an example in V1.
 
 ## Mandatory TDD review
-
-Issue `Review Ko` for each evidenced violation, even when coverage is 100% and every test passes.
 
 - Reconstruct the impact independently across app assembly, features, plugins, services, repositories, SQL, HTTP integrations and the data client. Check additions, changes and removals against route/slash/plugin tables, adjacent operations and retired exports. Reject a missed layer, including a green inventory that omits an operation.
 - Verify that TDD established meaningful evidence before implementation. Compare the pre-Dev state with the delivered files, including untracked tests and test support. Reject Dev-authored test edits, weaker assertions, stale snapshots, exclusions, skipped tests or changed coverage/discovery controls. Distinguish an ownership violation from the repair, which belongs to TDD.
 - Check every TF against the original evidence, ruling if any and final outcome. Reject ignored feedback, an unsupported refusal or an unverified correction. A valid test failure requires a production fix.
-- Check both integrity reports and the complete diff against the [six generic suites](../../shared/powercoach-api-contract.md#business-and-generic-suites). Issue `Review Ko` for a business edit, addition, rename or removal, a bypass of protection or a missing integrity check. For transverse changes verify explicit PM approval, ticket scope, authorized paths and ownership in Test Ready, including linked corrections.
+- Check both integrity reports and the complete diff against the [six generic suites](../../shared/powercoach-api-contract.md#business-and-generic-suites). Reject any business edit, addition, rename or removal, any bypass of protection or a missing integrity check. For transverse changes verify explicit PM approval, ticket scope, authorized paths and ownership in Test Ready, including linked corrections.
 - Reject any feature UC/EX ID, fixture, name, count, route or payload hard-coded in a generic suite. Reject inventories moved to new files. Check real endpoint and wrapper associations dynamically and generator behavior with controlled definitions. Leave individual compiled-client observations to independent QA.
 
 ## Mandatory feature layout review
@@ -21,8 +19,6 @@ Check the [feature directory layout](../../shared/powercoach-api-contract.md#fea
 - Trace exports and imports through each responsibility's barrel, including `features/index.ts` for direct children. Reject cross-directory shortcuts, cycles, imports from the feature's own root barrel and stale callers. Verify registration order and public exports survive a move.
 - Verify standalone PascalCase types and interfaces in `types/`, `export type` in its barrel and `import type` for type-only imports. Check the nearest common ancestor for shared feature types and the global location of `Repository`. Reject displaced or manually duplicated `Static<typeof schema>` types. Check that they remain with their TypeBox schemas.
 - Verify colocated tests match their source names, mocks and spies resolve the intended modules, and TDD covered moves before Dev. Keep HTTP integrations in `apps/api/test/integrations/<version>/`.
-
-Any applicable violation requires `Review Ko` even if all tests pass with 100% coverage. Assign production findings to `api-dev` and test findings to `api-tdd`. Use separate `CR-*` findings when both need corrections.
 
 ## Contract, versions and route tree
 

@@ -4,13 +4,13 @@ Start from the verbatim intent, applicable approved specs, [domain glossary](../
 
 For an incoming dependency, use permitted context to identify the persisted states, relationships, preservation or TypeBox guarantees needed. Keep settled decisions and delivered guarantees. Leave HTTP policy and consumer workflows to their owners.
 
-Ask a `PQ-*` for a consequential DB unknown, such as what happens to existing assignments with no valid destination. Route a focused `TQ-*` through Delivery to `db-dev-advice` for feasibility or evidence. If another owner must deliver something, use the [dependency protocol](../../shared/dependencies.md) and let the PM revise, approve or decline the proposed intent. An implementation gap within DB belongs to this delivery.
+Use `PQ-*` for outcomes such as the fate of existing assignments with no valid destination. During delivery request feasibility evidence from `db-dev-advice` through a routed `TQ-*`. An implementation gap within DB belongs to this delivery.
 
 ## File and scope
 
 Use `packages/db/docs/specifications/<domain>.md` with lowercase kebab-case segments, optionally nested by domain. Use `transverse/<topic>.md` for cross-cutting consumer guarantees such as TypeBox generation. Keep one coherent contract per file. Use a single H1 after the opening metadata, with only `revision: 1` and `date: YYYY-MM-DD` between `---` delimiters. Use the actual approval date and advance an existing revision by one for an approved contract change. Editorial corrections retain their revision. A schema migration number, API version and package version each have a separate purpose.
 
-Write new and revised specifications in French, including the title, examples and use cases. Keep identifiers, literal contracts, metadata and the validator's exact section headings and labels below. Use these sections once, in order.
+Follow the [French specification rules](../../shared/delivery.md#specification-language). Use these sections once, in order.
 
 1. `## Overview` names the consumers, outcome and scope. Link relevant approved definitions.
 2. `## Public Contract` describes durable outcomes. Start separate lines with the labels below and put a concrete guarantee on each line. Expand beneath them only where needed.
@@ -25,12 +25,12 @@ For example, distinguish “each assignment requires an existing coach and organ
 
 ## Decision and handoff
 
-Present the final behavior, examples, preservation, planned revision and ticket scope to the PM for an explicit decision. Keep unresolved proposals outside the approved spec. A prior decision applies only to its precise scope. On an accepted `SQ-*` revise only the accepted scope and retain the original decision. Keep SR, delivery artifacts, test details and implementation paths outside the spec.
+Request explicit PM approval of the behavior, examples, preservation and revision. In delivery include the proposed ticket in `Product Questions`. Prepare the content privately so the line references in `proposal` will match the final file. Preserve that approved object exactly as `ticket`. Keep unresolved proposals outside the approved spec. A prior decision applies only to its precise scope. On an accepted `SQ-*` revise only the accepted scope and retain the original decision. Keep SR, delivery artifacts, test details and implementation paths outside the spec.
 
-After approval write the bounded document and run from the root with Node 26.
+After approval write the bounded document and validate it from the root using the [repository toolchain](../../shared/delivery.md#toolchain).
 
 ~~~sh
 node .agents/skills/db-po/scripts/spec/validate.ts packages/db/docs/specifications/<domain>.md
 ~~~
 
-Replace the path with the approved file. Check the substance separately. Return `Specification Ready` with the scoped ticket as described in [DB artifacts](../../db-delivery/references/artifacts.md).
+Replace the path with the approved file. Check the substance separately. In delivery, return `Specification Ready` with the scoped ticket as described in [DB artifacts](../../db-delivery/references/artifacts.md).

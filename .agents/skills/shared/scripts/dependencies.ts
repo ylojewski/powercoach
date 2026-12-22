@@ -2,15 +2,11 @@ import assert from 'node:assert/strict'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { specs } from './spec.ts'
+
 export const dependencyId = /^DEP-(?!000)\d{3}$/
 
-const specRoots = {
-  api: 'apps/api/docs/specifications/',
-  db: 'packages/db/docs/specifications/',
-  manager: 'apps/manager/docs/specs/',
-  ui: 'packages/ui/docs/design-system/'
-}
-type Area = keyof typeof specRoots
+type Area = keyof typeof specs
 type Fields = Record<string, unknown>
 const packages: Record<Area, string[]> = {
   api: ['@powercoach/api', '@powercoach/data-react'],
@@ -60,7 +56,7 @@ function decision(value: unknown, decisions: Set<string>) {
 function area(value: unknown): Area {
   // Use one identity for new requests and journals predating the UI skill rename.
   if (value === 'design-system') return 'ui'
-  assert(typeof value === 'string' && Object.hasOwn(specRoots, value), 'Unknown area')
+  assert(typeof value === 'string' && Object.hasOwn(specs, value), 'Unknown area')
   return value as Area
 }
 
@@ -104,10 +100,22 @@ interface Need extends Partial<ChangesetApproval> {
   blocked?: string
   evidence?: string
   consumerEvidence?: string
+  consumer?: string
 }
 
 function open(need: Need) {
   return need.state !== 'withdrawn' && (need.state !== 'resumed' || !!need.blocked)
+}
+
+// A shared supplier keeps its original parent for history. A new consumer may
+// carry a correction if the original requester was explicitly withdrawn.
+function checkAncestors(ledger: Map<string, Need>, parent: Need, provider: Area) {
+  assert(ledger.values().next().value?.request.requester !== provider, 'Dependency cycle at root')
+  let ancestor: Need | undefined = parent
+  while (ancestor) {
+    assert(ancestor.request.provider !== provider, 'Dependency cycle at ' + ancestor.id)
+    ancestor = ledger.get(ancestor.consumer ?? ancestor.parent ?? '')
+  }
 }
 
 function propose(ledger: Map<string, Need>, id: string, entry: Fields) {
@@ -123,13 +131,7 @@ function propose(ledger: Map<string, Need>, id: string, entry: Fields) {
     const owner = ledger.get(parent)
     assert(owner && owner.state === 'working' && !owner.blocked, 'Inactive parent')
     assert.equal(request.requester, owner.request.provider, 'Unexpected requester')
-    for (
-      let ancestor: Need | undefined = owner;
-      ancestor;
-      ancestor = ledger.get(ancestor.parent ?? '')
-    ) {
-      assert(ancestor.request.requester !== request.provider, 'Dependency cycle at ' + ancestor.id)
-    }
+    checkAncestors(ledger, owner, request.provider)
   }
   for (const need of ledger.values()) {
     if (
@@ -152,13 +154,14 @@ function propose(ledger: Map<string, Need>, id: string, entry: Fields) {
 
 function waiting(ledger: Map<string, Need>, parent: string) {
   return [...ledger.values()]
-    .filter((need) => need.parent === parent && open(need))
+    .filter((need) => (need.consumer ?? need.parent) === parent && open(need))
     .map((need) => need.id)
 }
 
 function checkTickets(
   scope: Area,
   tickets: unknown,
+  historical: boolean,
   current: string[] = []
 ): asserts tickets is string[] {
   assert(Array.isArray(tickets) && tickets.length, 'Missing approved tickets')
@@ -167,7 +170,8 @@ function checkTickets(
     const [path, number] = text(ticket, 'ticket').split('#SR-')
     assert(
       path &&
-        path.startsWith(specRoots[scope]) &&
+        path.startsWith(specs[scope].root + '/') &&
+        (historical || current.includes(ticket) || specs[scope].path.test(path)) &&
         /^(?:[\w-]+\/)+[\w-]+\.md#SR-(?!000)\d{3}$/.test(ticket),
       'Invalid delivery ticket'
     )
@@ -221,7 +225,12 @@ function approveVersions(
         : decision(choice.pm, decisions)
     versions[name] = { pm, type }
   }
-  assert(Object.keys(versions).length, 'Missing package decisions')
+  assert(
+    Object.keys(versions).length,
+    previous?.versions
+      ? 'Reassess scope before removing the last package'
+      : 'Missing package decisions'
+  )
   return { build, changeset, versions }
 }
 
@@ -277,6 +286,7 @@ function apply(ledger: Map<string, Need>, journal: Journal, entry: Fields, histo
     fields('pm')
     need.decision = decision(entry.pm, decisions)
     need.state = 'withdrawn'
+    delete need.consumer
     delete need.blocked
     return
   }
@@ -328,7 +338,7 @@ function apply(ledger: Map<string, Need>, journal: Journal, entry: Fields, histo
       fields('pm', 'tickets')
       assert.equal(need.state, 'working')
       const approval = decision(entry.pm, decisions)
-      checkTickets(need.request.provider, entry.tickets, need.tickets)
+      checkTickets(need.request.provider, entry.tickets, historical, need.tickets)
       assert(
         entry.tickets.some((ticket) => !need.tickets?.includes(ticket)),
         'Unchanged spec revision'
@@ -355,21 +365,31 @@ function apply(ledger: Map<string, Need>, journal: Journal, entry: Fields, histo
       assert.equal(entry.review, 'Review Go')
       assert.equal(entry.qa, 'QA Go')
       need.evidence = text(entry.evidence, 'supplier evidence')
+      delete need.consumer
       delete need.consumerEvidence
       need.state = 'resumed'
       break
     }
-    case 'rework':
-      fields('evidence')
-      assert.equal(need.state, 'resumed')
-      if (need.parent) {
-        const parent = ledger.get(need.parent)
-        assert(parent?.state === 'working' && !parent.blocked, 'Reopen the requester first')
+    case 'rework': {
+      const parent = ledger.get(need.parent ?? '')
+      const shared = parent?.state === 'withdrawn' && !need.consumer
+      fields('evidence', ...(shared ? ['consumer'] : []))
+      assert(
+        need.state === 'resumed' || need.state === 'versions-approved',
+        'Rework requires an approved build or completed delivery'
+      )
+      if (shared) need.consumer = text(entry.consumer, 'active consumer')
+      const requester = need.consumer ?? need.parent
+      if (requester && requester !== 'root') {
+        const active = ledger.get(requester)
+        assert(active?.state === 'working' && !active.blocked, 'Reopen the requester first')
+        checkAncestors(ledger, active, need.request.provider)
       }
-      need.consumerEvidence = text(entry.evidence, 'integration failure')
+      need.consumerEvidence = text(entry.evidence, 'rework evidence')
       delete need.evidence
       need.state = 'working'
       break
+    }
     case 'resume':
       fields('evidence')
       assert(historical && need.state === 'resumed', 'Delivery already resumes the requester')
@@ -383,7 +403,7 @@ function apply(ledger: Map<string, Need>, journal: Journal, entry: Fields, histo
 // Rebuild the validated state from the original decisions on every restart.
 export function replayRun(events: unknown[], pending?: unknown) {
   const ledger = new Map<string, Need>()
-  const journal: Journal = { decisions: new Set(), builds: new Set(), paths: new Set() }
+  const journal: Journal = { builds: new Set(), decisions: new Set(), paths: new Set() }
   let root: RootDelivery | undefined
 
   function record(entry: unknown, historical: boolean) {
@@ -416,7 +436,7 @@ export function replayRun(events: unknown[], pending?: unknown) {
     const scope = area(entry.area)
     const owner = root?.area ?? ledger.values().next().value?.request.requester
     if (owner) assert.equal(scope, owner, 'Different root delivery')
-    checkTickets(scope, entry.tickets, root?.tickets)
+    checkTickets(scope, entry.tickets, historical, root?.tickets)
     assert.equal(entry.review, 'Review Go')
     assert.equal(entry.qa, 'QA Go')
     root = {

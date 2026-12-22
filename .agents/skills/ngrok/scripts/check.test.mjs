@@ -6,15 +6,15 @@ import { check, matchTunnels } from './check.mjs'
 const manager = 'test-manager.ngrok-free.dev'
 const storybook = 'test-storybook.ngrok-free.app'
 const tunnels = [
-  { proto: 'https', public_url: 'https://' + storybook, config: { addr: 'http://127.0.0.1:6006' } },
-  { proto: 'https', public_url: 'https://' + manager, config: { addr: 'http://localhost:3000' } }
+  { config: { addr: 'http://127.0.0.1:6006' }, proto: 'https', public_url: 'https://' + storybook },
+  { config: { addr: 'http://localhost:3000' }, proto: 'https', public_url: 'https://' + manager }
 ]
 
 function local(port, path, host) {
   if (port === 4040) {
     assert.equal(path, '/api/tunnels')
     assert.equal(host, undefined)
-    return { status: 200, type: 'application/json', body: JSON.stringify({ tunnels }) }
+    return { body: JSON.stringify({ tunnels }), status: 200, type: 'application/json' }
   }
   assert.ok([3000, 6006].includes(port))
   const allowed = !host || host === (port === 3000 ? manager : storybook)
@@ -106,4 +106,38 @@ test('an outage, redirect, HTML fallback or overly broad allowlist never trigger
     check((p, u) => local(p, u)),
     /other tunnel hostname/
   )
+})
+
+test('the other hostname must be rejected on each checked route', async () => {
+  for (const [port, path, other] of [
+    [3000, '/@vite/client', storybook],
+    [6006, '/@vite/client', manager],
+    [6006, '/iframe.html', manager]
+  ]) {
+    await assert.rejects(
+      check((p, u, h) => local(p, u, p === port && u === path && h === other ? undefined : h)),
+      /other tunnel hostname/
+    )
+  }
+})
+
+test('media types must match exactly, ignoring case and parameters', async () => {
+  for (const [port, path, type] of [
+    [4040, '/api/tunnels', 'application/jsonp'],
+    [3000, '/', 'text/html-preview'],
+    [6006, '/@vite/client', 'text/javascript+json']
+  ]) {
+    await assert.rejects(
+      check((p, u, h) => {
+        const response = local(p, u, h)
+        return p === port && u === path ? { ...response, type } : response
+      }),
+      /unexpected response|local service/
+    )
+  }
+  const result = await check((...args) => {
+    const response = local(...args)
+    return { ...response, type: response.type.toUpperCase() }
+  })
+  assert.equal(result.code, 0)
 })

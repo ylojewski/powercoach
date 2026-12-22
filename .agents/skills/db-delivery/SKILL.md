@@ -1,22 +1,20 @@
 ---
 name: db-delivery
-description: Coordinate a Powercoach DB or data-typebox delivery from intent through specification, tests, implementation, independent review and QA, with dependency and correction handoffs.
+description: Coordinate delegated or resumed Powercoach persistence, migrations and TypeBox work with isolated QA. Requires an active delivery assignment.
 ---
 
-# DB delivery
+# DB Delivery
 
-Use for a DB revision or an active delivery correction. Read [shared delivery](../shared/delivery.md), [dependencies](../shared/dependencies.md), [DB authority](../shared/powercoach-db-contract.md) and [DB artifacts and validation](references/artifacts.md).
+Require a [host handoff or saved assignment](../shared/delivery.md#area-handoff) for `db`. For a direct new start, return `Blocked` and indicate `$delivery <issue-number>`. Reuse the host checkpoint. Route PM decisions and cross-area requests through `$delivery`.
 
-As host, complete the [startup sequence](../shared/environment.md) once per root intent before product dispatch. Confirm `pnpm dev` readiness first, then Brave CDP. Return `Blocked` immediately on failure. For nested deliveries, corrections and resumes, reuse the host checkpoint without repeating either check.
+Follow the [DB contract](../shared/powercoach-db-contract.md) and [shared role rules](../shared/delivery.md#one-delivery-independent-roles). Use the [DB JSON exchanges and validators](references/artifacts.md). Keep a private checkpoint per ticket.
 
-Delivery owns routing and status. Assign separate workers for authoring, technical advice, TDD, implementation, review and QA without inherited conversation. Maintain the active spec, original messages, approvals and validated results for each ticket. Workers return to Delivery. Avoid self-review and self-approval.
-
-1. Route the original PM intent or approved dependency, acceptance and permitted context to `db-po`. Technical questions go through `db-dev-advice`. Product questions and the finished DB specification proposal go to the PM for a separate decision. Validate the approved document and matching ticket with the two DB validators.
-2. Reuse an existing dependency for an equivalent need. For a new one, route the PO's standalone `Dependency Intent` through the shared process. Let the PM revise, approve or refuse each proposal. Dispatch on approval and suspend only dependent work. Accept `deliver` with the supplier's qualified tickets, Review Go, QA Go and public evidence. Restore the checkpoint as soon as all required deliveries arrive. Skip a separate acceptance test. Report later mismatches to root Delivery for `rework` on the same dependency.
+1. Pass the original intent or approved request and acceptance to `db-po`. Route technical questions to `db-dev-advice`. Obtain separate DB spec approval through the host and verify the spec and ticket with both DB validators.
+2. Forward standalone PO proposals under the [dependency protocol](../shared/dependencies.md). Save the interrupted pass and follow the host’s [resume rules](../shared/dependencies.md#supply-and-resume) for deliveries and withdrawals.
 3. Validate each dispatch and receipt. Apply a fresh private snapshot before every TDD and Dev pass, including corrections. Verify it even on a blocker. Check initial red evidence, grant scope and test ownership. Review the full diff beyond inventory coverage. Stop on tampering, preserve evidence and route restoration to TDD. Never accept a replacement snapshot to excuse a change.
 4. Send Test Ready to Dev. Send Test Feedback first to TDD and a persistent disagreement to Review for arbitration. Return the ruling to TDD before implementation resumes. Preserve every decision. Give Review both ready artifacts and the full history and integrity evidence. For source findings, project the complete items to their owners, TDD before Dev. Revalidate the combined correction in Review.
 5. Send the reviewed candidate to independent QA. Retain the matrix, open IDs and triggering report. QA findings go through TDD, Dev, Review and back to QA. A rejected SQ resumes QA under the current spec. Accepted scope goes through the PO and separate spec approval before testing the revised ticket. Preserve pending QA findings through nested review corrections.
 6. After independent QA Go for all active tickets, complete the [post-QA steps](../shared/delivery.md#after-final-qa-go) as root or supplier. Build DB and TypeBox before [local synchronization](references/local-development.md), then obtain version decisions and verify the changeset. Preserve the isolated QA verdict if synchronization is blocked.
-7. Apply [shared reporting](../shared/delivery.md#reporting-and-recovery). When supplying another area, send the complete `deliver` evidence to the root Delivery for the journal. Keep delivery local unless the PM explicitly requests further action.
+7. Send the verified evidence to the host for `complete` or `deliver`. Apply [shared reporting](../shared/delivery.md#reporting-and-recovery).
 
 Recover a malformed exchange with its original worker, exact input and diagnostic. Stop repeating the same failed step when no new evidence or correction is available. Preserve completed gates during recovery and repeat invalidated checks. In a linked batch validate each ticket separately, serialize protected write passes and hold the batch until all members pass against the same candidate.

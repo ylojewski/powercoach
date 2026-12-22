@@ -13,15 +13,12 @@ Author a public Powercoach UI contract in a Base UI-like documentation style.
    only when the target belongs to a category it names.
 6. Inspect similar consumed behavior through `$manager-inspect` only when the PM/user identifies it as a reference. Ask for the route when it is unknown.
 
-Evidence confirms decisions; it does not create them.
-
 ## Decisions
 
 - Every user-observable claim in the spec must trace to the PM intent, a verbatim
   PM answer, the shared contract, or semantics explicitly owned by Base UI.
   Evidence and analogous components never create product decisions.
-- Ask the PM/user whenever a missing or ambiguous decision affects the public
-  contract. Group related questions.
+- Route missing or ambiguous public decisions through [Product Questions](question-routing.md#product-questions). Group related decisions.
 - If unspecified behavior can be omitted without choosing on the PM/user's behalf, omit it.
 - Do not specify SSR, server rendering, hydration, pre-hydration, or
   server/client mismatch behavior. Do not create `UC-*` or `EX-*` for those
@@ -33,19 +30,14 @@ Evidence confirms decisions; it does not create them.
 - When the PM/user says the target uses an existing Powercoach UI component,
   preserve that as a public composition requirement. Do not translate it into
   copied styles, copied markup, or a visual resemblance requirement. If the
-  requested component composition is technically unclear, emit a `Technical
-Question For ui-dev` artifact and stop. `ui-delivery` owns
-  the route to `ui-dev-advice`.
+  requested composition is technically unclear, return a [technical question](question-routing.md#technical-questions) and stop.
 - When the PM/user requests uncontrolled usage for a Base UI-aligned stateful
   component, allow it only when Base UI documents the corresponding
   uncontrolled API. Document controlled and uncontrolled props with Base UI
   names and semantics. If the PM/user does not specify controlled or
   uncontrolled behavior for a stateful component, ask a Product Question instead
   of inferring.
-- For public anatomy, API, events, attributes, accessibility mapping, motion
-  lifecycle, and feasibility questions, emit a `Technical Question For ui-dev`
-  artifact and stop. Do not contact `ui-dev` yourself.
-- Keep product and technical questions separate.
+- Route technical uncertainty separately through the [technical question procedure](question-routing.md#technical-questions).
 - If the PM intent creates or changes animation behavior, it must explicitly
   name the animation engine as `CSS` or `Motion`. Otherwise return `Blocked`.
   Do not infer the engine, choose one from technical evidence, or ask a Product
@@ -54,7 +46,7 @@ Question For ui-dev` artifact and stop. `ui-delivery` owns
 
 ## Spec Shape
 
-Write new and revised specs in French, including descriptions, example titles, field values and use-case steps. Preserve the validator's section headings, field labels and step keywords, public identifiers, code and approved UI copy. Follow this order.
+Apply the [French specification rules](../../shared/delivery.md#specification-language) to the template below, including descriptive field values and use-case steps. Keep this order.
 
 ````md
 ---
@@ -107,7 +99,7 @@ When <action>
 Then <résultat attendu>
 ````
 
-Omit a part subsection when it is not public or not applicable. Every `UC-*` must be exercised by at least one `EX-*`.
+Omit a part subsection when it is not public or not applicable. Each `UC-*` under `Use Cases` must appear in the `Covers` list of at least one `EX-*` under `Examples`. Use one `Covers` list per example with distinct IDs. Long lists may wrap at commas. Keep the labels outside code fences.
 
 Component specs and lifecycle files use the public PascalCase name. Reusable animation names end with `Animation`.
 
@@ -154,24 +146,6 @@ Do not repeat the from/to revision numbers in a scope bullet; the ticket already
 carries them. If one scope point changes several spec sections, put every line
 range on that same bullet.
 
-The ticket shape is:
-
-```text
-Spec Revision Ticket
-- ID: SR-###
-- Spec: packages/ui/docs/design-system/<components-or-animations>/<Name>.md
-- From revision: <none or positive integer>
-- To revision: <positive integer>
-- Reason: <why this revision exists>
-- Scope:
-  - <bounded public change required by this revision. Spec changes: lines <line-range>.>
-- Non-scope:
-  - <nearby behavior that must not be changed unless it conflicts with Scope>
-```
-
-`SR-###` must match `To revision`, for example `SR-002` for `To revision: 2`.
-Do not include backticks in the ticket.
-
 ## Workflow
 
 1. Establish the target name, path, and explicit PM intent.
@@ -198,20 +172,9 @@ Specification Ready
 - Spec: packages/ui/docs/design-system/<components-or-animations>/<Name>.md
 - Approval: explicit PM/user go
 - Addresses: <none or complete accepted SQ-* IDs>
-
-Spec Revision Ticket
-- ID: SR-###
-- Spec: packages/ui/docs/design-system/<components-or-animations>/<Name>.md
-- From revision: <none or positive integer>
-- To revision: <positive integer>
-- Reason: <why this revision exists>
-- Scope:
-  - <bounded public change required by this revision. Spec changes: lines <line-range>.>
-- Non-scope:
-  - <nearby behavior that must not be changed unless it conflicts with Scope>
 ```
 
-Do not return `Specification Ready` while a question is unresolved or validation is blocked.
+Append any active assets, then the complete matching [revision ticket](../../shared/powercoach-ui-contract.md#revision-ticket) with final line references. Do not return `Specification Ready` while a question is unresolved or validation is blocked.
 
 When updating a spec after accepted QA `Spec Questions`, read the complete
 questions and verbatim PM answers. Change only the accepted public-contract

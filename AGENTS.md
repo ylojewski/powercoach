@@ -6,13 +6,13 @@ Project capabilities live in `.agents/skills`.
 
 All Powercoach skills follow [the shared role boundaries](.agents/skills/shared/delivery.md#role-boundaries) and their own area contract. Use the evidence needed for your assigned decision. Treat other owners' validated work as a public dependency.
 
-For delivery across Powercoach, Yann is the PM unless he explicitly delegates that role. Follow [the dependency protocol](.agents/skills/shared/dependencies.md) whenever one area needs work from another. The requesting PO proposes the intent. Ask Yann about each proposal, allow reformulation or refusal and route only the approved wording. The supplier spec requires its own approval.
+For delivery across Powercoach, Yann is the PM unless he explicitly delegates that role. Follow [the dependency protocol](.agents/skills/shared/dependencies.md) whenever one area needs work from another. The requesting PO proposes the intent. The host asks Yann about each proposal, allows reformulation or refusal and routes only the approved wording. The supplier spec requires its own approval.
 
 Read [the project glossary](docs/glossary.md) for project, product, role and workflow terminology. Its names and aliases are authoritative. For shared business meaning, consult [the domain glossary](docs/domain-glossary.md). Only use definitions approved by Yann as shared product rules.
 
 ## Project skills
 
-Select the area that owns the requested outcome. All four areas use the same role names.
+Start a new delivery only through [`$delivery <issue-number>`](.agents/skills/delivery/SKILL.md). The host uses the area returned by `issue:intent --delivery`. Area Delivery skills accept delegated work and resumes only. Direct advice and skill maintenance stay outside this flow.
 
 | Area | Delivery | PO | TDD | Dev | Review | QA | Stack |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,15 +28,15 @@ Read the area contract for each assignment. Delivery coordinates independent rol
 - DB owns `packages/db` and `packages/data-typebox`, including migrations, seeds and generated models.
 - UI owns the Design System in `packages/ui`. Use `ui-stack` for the local Base UI reference.
 
-## Development and inspection
+## Delivery
 
-For each new root intent, only the host Delivery runs the [environment checks](.agents/skills/shared/environment.md) **once for the whole chain, in this order**. Stop immediately with `Blocked` on failure.
+Only `$delivery` runs the [ordered environment checks](.agents/skills/shared/environment.md) once for the whole chain. Use the supplied issue number, asking only if missing or unclear. Stop on failure. The [area handoff](.agents/skills/shared/delivery.md#area-handoff) requires the completed host checkpoint before any product work. Only the host may repeat a failed check.
 
-1. Reuse or start the root `pnpm dev`, wait for every service to be ready and leave it running.
-2. Only then dispatch one isolated [brave-connect](.agents/skills/brave-connect/SKILL.md#startup) worker in `startup` mode to prove Brave control via CDP in a temporary Manager tab and close it.
-3. Save both results in the existing checkpoint before dispatching any product work. Nested deliveries, other agents, corrections and resumes inherit readiness. Only the host may repeat an affected check after an observed failure.
+The host relays PM decisions and keeps one journal. Each area runs its own [post-QA build and changeset verification](.agents/skills/shared/delivery.md#after-final-qa-go) for the root or a DEP. DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA.
 
-DB Delivery owns [local migration and demo data](.agents/skills/db-delivery/references/local-development.md) after isolated QA. After final `QA Go`, [build locally and obtain Yann’s version decisions](.agents/skills/shared/delivery.md#after-final-qa-go) for the root delivery and separately for each DEP. Each writes and verifies its own changeset before completion.
+Only the host [commits, pushes and verifies one PR](.agents/skills/delivery/SKILL.md#host-pull-request). Use the existing `issue:*` scripts for issue input, main verification, branch creation, commit and PR body. Never replace those commands with manual alternatives, push to `main` or merge the PR.
+
+## Inspection
 
 **All agents are strictly forbidden to navigate outside `http://localhost:3000` and `http://localhost:6006` or to access or manipulate personal tabs.** Use only fresh controlled tabs in **Brave** on the Mac, including for requests from an iPad. Follow the [navigation rules](.agents/skills/shared/chrome-target-preparation.md#navigation) throughout each pass.
 

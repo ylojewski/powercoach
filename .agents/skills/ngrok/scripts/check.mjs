@@ -1,25 +1,26 @@
 import { once } from 'node:events'
 import { get } from 'node:http'
+import process from 'node:process'
 import { text } from 'node:stream/consumers'
 
 const services = [
-  { name: 'Manager', port: 3000, env: '__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS' },
-  { name: 'Storybook', port: 6006, env: 'POWERCOACH_STORYBOOK_HOST' }
+  { env: '__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS', name: 'Manager', port: 3000 },
+  { env: 'POWERCOACH_STORYBOOK_HOST', name: 'Storybook', port: 6006 }
 ]
 
 async function localRequest(port, path, host, hostname = '127.0.0.1') {
   const request = get({
     agent: false,
-    hostname,
-    port,
-    path,
     headers: host ? { Host: host } : {},
+    hostname,
+    path,
+    port,
     signal: AbortSignal.timeout(5000)
   })
   const [response] = await once(request, 'response')
   const { statusCode: status, headers } = response
   const type = headers['content-type'] ?? ''
-  if (port === 4040) return { status, type, body: await text(response) }
+  if (port === 4040) return { body: await text(response), status, type }
   response.resume()
   return { status, type }
 }
@@ -49,32 +50,36 @@ export function matchTunnels(tunnels) {
   return endpoints
 }
 
+function mediaType({ type = '' }) {
+  return type.split(';', 1)[0].trim().toLowerCase()
+}
+
 export async function check(request = localRequest) {
   const api = await request(4040, '/api/tunnels')
-  if (api.status !== 200 || !api.type.startsWith('application/json')) {
+  if (api.status !== 200 || mediaType(api) !== 'application/json') {
     throw new Error(`ngrok API on 4040 — unexpected response (HTTP ${api.status})`)
   }
   const endpoints = matchTunnels(JSON.parse(api.body).tunnels)
   const blocked = []
   for (const { name, port, host, hostname } of endpoints) {
+    const other = endpoints.find((endpoint) => endpoint.port !== port)
     const paths = ['/', '/@vite/client']
     if (port === 6006) paths.push('/iframe.html')
     for (const path of paths) {
       const expected =
-        path === '/@vite/client' ? /^(text|application)\/javascript\b/ : /^text\/html\b/
+        path === '/@vite/client' ? ['text/javascript', 'application/javascript'] : ['text/html']
       const local = await request(port, path, undefined, hostname)
-      if (local.status !== 200 || !expected.test(local.type)) {
+      if (local.status !== 200 || !expected.includes(mediaType(local))) {
         throw new Error(`${name} ${path} — local service unavailable (HTTP ${local.status})`)
       }
       const result = await request(port, path, host, hostname)
       if (result.status === 403) blocked.push(`${name} ${path}`)
-      else if (result.status !== 200 || !expected.test(result.type)) {
+      else if (result.status !== 200 || !expected.includes(mediaType(result))) {
         throw new Error(`${name} ${path} — unexpected tunnel Host response (HTTP ${result.status})`)
       }
-    }
-    const other = endpoints.find((endpoint) => endpoint.port !== port)
-    if ((await request(port, '/', other.host, hostname)).status !== 403) {
-      throw new Error(`${name} — the other tunnel hostname was not rejected`)
+      if ((await request(port, path, other.host, hostname)).status !== 403) {
+        throw new Error(`${name} ${path} — the other tunnel hostname was not rejected`)
+      }
     }
   }
   if (blocked.length) {

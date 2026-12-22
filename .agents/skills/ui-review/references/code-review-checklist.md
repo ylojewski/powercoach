@@ -14,7 +14,7 @@ Check every item. Report failures only.
 
 ## Public Contract
 
-- Implementation matches the approved spec and adds no user-observable behavior demonstrable from source, tests, or stories.
+- Source, tests and stories expose only approved behavior and applicable shared guarantees.
 - Implementation, public tests, stories, exports, and internal tests satisfy the
   active `Spec Revision Ticket` or linked ticket set `Scope` without drifting
   into `Non-scope` behavior.
@@ -26,15 +26,10 @@ Check every item. Report failures only.
 - Specs, tests, stories, QA evidence, and implementation do not introduce SSR,
   server rendering, hydration, pre-hydration, or server/client mismatch
   contracts or safeguards.
-- Any existing Powercoach UI component required by the PM intent, approved spec,
-  or public tests is consumed through its public API as an application consumer
-  would. Recreating it by copying CSS, tokens, markup, variants, behavior, or
-  internals is a contract failure.
-- Cross-family coordination uses only documented public APIs, documented public
-  `data-*` attributes, documented public CSS variables, or Base UI contracts.
-  Undocumented attributes, class names, selectors, DOM shape, CSS variables,
-  refs, magic values, or tests used as a private protocol between families are
-  contract failures.
+- Verify [public composition](../../ui-dev/references/component-conventions.md#public-composition)
+  for components required by the PM intent, approved spec or public tests.
+  Flag copied implementations and private cross-family protocols under the
+  [shared UI rules](../../shared/powercoach-ui-contract.md#design-system-rules).
 
 ## Files And Exports
 
@@ -54,14 +49,14 @@ Check every item. Report failures only.
 - Export input and output types follow the file export and extend the appropriate native or Base UI surface.
 - A local scalar constant is uppercase, uses `as const`, and is used at least twice in the file; otherwise the literal is inline.
 - Shared runtime constants are uppercase in `constants/`.
-- CamelCase constants are limited to callable builders such as CVA definitions; runtime defaults, maps, and literals are not camelCase constants.
+- Reserve camelCase for callable builders such as CVA definitions and [React contexts](../../ui-dev/references/code-style.md#constants). Keep runtime defaults, maps and literals uppercase.
 - React contexts live in `constants/<contextName>.ts` with their paired value type, not in `components/` or `types/`.
 - Component files contain no isolated top-level helpers.
 - Utilities exist only when reused by at least two family components.
 
 ## Props And Styling
 
-- Base UI `mergeProps` composes props, handlers, refs, styles, and `className`.
+- Check [prop and ref composition](../../ui-dev/references/api-style-policy.md#styling). Verify every required ref receives the node and state callbacks receive the Base UI state.
 - No manual class arrays, `filter(Boolean)`, `join`, template concatenation helper, `cn`, or long `*_CLASS_NAME` constant replaces `mergeProps`.
 - CVA is used for real visual variants and not for one-off branching.
 - Tailwind groups remain readable (~150 chars max per group) and no CSS Modules or CSS-in-JS were introduced.
@@ -92,6 +87,6 @@ Check every item. Report failures only.
 
 ## Duplication
 
-- Package search finds no existing helper, variant builder, component behavior, or named animation that the new code should reuse.
+- When the target suggests repeated intent, search the package for a reusable helper, variant builder, component behavior or named animation.
 - Repeated design-system intent is identified even when syntax differs.
 - An extraction is requested only when the shared intent and ownership boundary are clear; incidental similarity is not enough.

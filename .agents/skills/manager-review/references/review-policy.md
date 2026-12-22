@@ -17,12 +17,7 @@ Do not raise new product behavior as a code-review finding. If a useful behavior
 
 ## UI Consumer Checklist
 
-Flag any manager code that:
-
-- copies UI CSS, Tailwind class bundles, tokens, markup, data attributes, DOM shape, variants, or behavior;
-- reaches into `packages/ui` internals;
-- creates a private protocol with a UI component;
-- works around a missing public UI prop, variant, animation, or component. Identify the blocked consumer scenario for Delivery.
+Apply [Manager UI consumption](../../shared/powercoach-manager-contract.md#ui-consumption) and the [public evidence rules](../../manager-stack/references/public-contract.md). Identify the blocked consumer scenario for each workaround or private protocol.
 
 ## Findings
 
@@ -38,14 +33,11 @@ Review Ko
 - Spec: <manager-workdir>/docs/specs/<Feature>.md
 - Target: <manager-workdir>/<target>
 - CR-001
-  - Owner: manager-dev
+  - Owner: manager-tdd | manager-dev
   - File: <manager-workdir>/<path>:<line>
   - Rule: <spec, architecture, UI consumer, code style, or test rule>
   - Observed: <factual issue>
   - Required correction: <required correction>
-
-Spec Revision Ticket
-...
 ```
 
 or:
@@ -54,9 +46,6 @@ or:
 Review Go
 - Spec: <manager-workdir>/docs/specs/<Feature>.md
 - Target: <manager-workdir>/<target>
-
-Spec Revision Ticket
-...
 ```
 
-Do not include backticks in delivery artifacts.
+Follow the [Manager rules for control fields, assets and tickets](../../shared/powercoach-manager-contract.md#global-delivery-rules).

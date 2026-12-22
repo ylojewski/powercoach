@@ -4,18 +4,34 @@ import fs from "node:fs";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import {
+  TICKET_ID,
+  artifactBody,
+  blockForHeader,
+  escapeRegExp,
+  fieldValue,
+  readStdin,
+  requireField,
+  requireHeader,
+  validateAddresses,
+  validateItemBlocks,
+  validateReviewFiles,
+  validateTicketRevisions
+} from "../../shared/scripts/artifact.mjs";
+import { specs } from "../../shared/scripts/spec.ts";
+
 const ROLE_TYPES = {
+  "ui-dev": ["Implementation Ready", "Blocked"],
+  "ui-dev-advice": ["Technical Specification Advice", "Blocked"],
   "ui-po": [
     "Product Questions",
     "Technical Question For ui-dev",
     "Specification Ready",
     "Blocked"
   ],
-  "ui-dev-advice": ["Technical Specification Advice", "Blocked"],
-  "ui-tdd": ["Test Ready", "Blocked"],
-  "ui-dev": ["Implementation Ready", "Blocked"],
+  "ui-qa": ["QA Go", "QA Ko", "Spec Questions", "Blocked"],
   "ui-review": ["Review Go", "Review Ko", "Blocked"],
-  "ui-qa": ["QA Go", "QA Ko", "Spec Questions", "Blocked"]
+  "ui-tdd": ["Test Ready", "Blocked"]
 };
 
 // Keep saved handoffs readable without rewriting their tickets or evidence.
@@ -36,15 +52,7 @@ const BATCH_RESULT_ROLES = new Set([
   "ui-qa"
 ]);
 
-const SPEC_PATH =
-  /^packages\/ui\/docs\/design-system\/(components|animations)\/[A-Z][A-Za-z0-9]*\.md$/;
-const TICKET_ID = /^SR-\d{3}$/;
-const TICKET_REFERENCE =
-  /^packages\/ui\/docs\/design-system\/(components|animations)\/[A-Z][A-Za-z0-9]*\.md#SR-\d{3}$/;
-const TEST_PATH =
-  /^packages\/ui\/src\/(components|animations)\/.+\/[A-Z][A-Za-z0-9]*\.test\.tsx$/;
-const TARGET_PATH =
-  /^packages\/ui\/src\/(components|animations)\/[A-Za-z0-9/]+$/;
+const SPEC_PATH = specs.ui.path;
 const REVISION_TICKET_TYPES = new Set([
   "Specification Ready",
   "Test Ready",
@@ -55,36 +63,6 @@ const REVISION_TICKET_TYPES = new Set([
   "QA Go",
   "Spec Questions"
 ]);
-
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function fieldValue(text, field) {
-  return text.match(
-    new RegExp(`^[\\t ]*-[\\t ]+${escapeRegExp(field)}:[\\t ]*(.+)$`, "m")
-  )?.[1].trim();
-}
-
-function hasField(text, field) {
-  return new RegExp(
-    `^[\\t ]*-[\\t ]+${escapeRegExp(field)}:(?:[\\t ]*.*)?$`,
-    "m"
-  ).test(text);
-}
-
-function blockForHeader(text, header) {
-  const matches = [...text.matchAll(
-    new RegExp(`^${escapeRegExp(header)}[\\t ]*$`, "gm")
-  )];
-
-  if (matches.length !== 1) return { block: null, count: matches.length };
-
-  return {
-    block: text.slice(matches[0].index),
-    count: matches.length
-  };
-}
 
 function splitArtifactText(text) {
   const normalized = text.trim();
@@ -107,20 +85,10 @@ function splitArtifactText(text) {
   );
 }
 
-function requireField(text, field, issues) {
-  const value = fieldValue(text, field);
-  if (!value) issues.push(`Missing field: ${field}`);
-  return value;
-}
-
 function validatePlainField(value, field, issues) {
   if (value?.includes("`")) {
     issues.push(`${field} must not use backticks or markdown formatting`);
   }
-}
-
-function requireFieldHeader(text, field, issues) {
-  if (!hasField(text, field)) issues.push(`Missing field: ${field}`);
 }
 
 function listFieldItems(text, field) {
@@ -162,36 +130,6 @@ function sameMultiset(left, right) {
   return counts.size === 0;
 }
 
-function itemIds(text, prefix) {
-  return [...text.matchAll(
-    new RegExp(`^[\\t ]*-[\\t ]+(${prefix}-\\d{3})[\\t ]*$`, "gm")
-  )].map((match) => match[1]);
-}
-
-function validateIds(text, prefix, issues) {
-  const ids = itemIds(text, prefix);
-  if (ids.length === 0) issues.push(`No ${prefix}-* item found`);
-  if (!unique(ids)) issues.push(`Duplicate ${prefix}-* identifier`);
-  return ids;
-}
-
-function validateItemBlocks(text, prefix, fields, issues) {
-  const markers = [...text.matchAll(
-    new RegExp(`^[\\t ]*-[\\t ]+(${prefix}-\\d{3})[\\t ]*$`, "gm")
-  )];
-
-  for (const [index, marker] of markers.entries()) {
-    const id = marker[1];
-    const block = text.slice(
-      marker.index,
-      markers[index + 1]?.index ?? text.length
-    );
-    for (const field of fields) {
-      if (!fieldValue(block, field)) issues.push(`${id} missing field: ${field}`);
-    }
-  }
-}
-
 function validateSpecPath(value, field, issues) {
   validatePlainField(value, field, issues);
   if (value && !SPEC_PATH.test(value)) {
@@ -199,21 +137,17 @@ function validateSpecPath(value, field, issues) {
   }
 }
 
-function validateTestPath(value, field, issues) {
-  validatePlainField(value, field, issues);
-  if (value && !TEST_PATH.test(value)) {
-    issues.push(
-      `${field} must be a public Powercoach UI component or animation .test.tsx path`
-    );
-  }
-}
-
-function validateTargetPath(value, field, issues) {
-  validatePlainField(value, field, issues);
-  if (value && !TARGET_PATH.test(value)) {
-    issues.push(
-      `${field} must be a Powercoach UI component or animation family path`
-    );
+function validateFamily(text, ticketSpec, issues, ...fields) {
+  const family = SPEC_PATH.exec(ticketSpec);
+  if (!family) return;
+  const [, kind, name] = family;
+  const target = `packages/ui/src/${kind}/${name}`;
+  for (const field of fields) {
+    const value = requireField(text, field, issues);
+    const expected = field === "Test" ? `${target}/${name}.test.tsx` : target;
+    if (value && value !== expected && !(field === "Target" && value === target + "/")) {
+      issues.push(`${field} must match the spec family: ${expected}`);
+    }
   }
 }
 
@@ -221,14 +155,6 @@ function validatePass(value, issues) {
   validatePlainField(value, "Pass", issues);
   if (value && !["initial", "correction"].includes(value)) {
     issues.push("Pass must be initial or correction");
-  }
-}
-
-function validateRevisionValue(value, field, issues, { allowNone = false } = {}) {
-  validatePlainField(value, field, issues);
-  if (allowNone && value === "none") return;
-  if (value && !/^[1-9]\d*$/.test(value)) {
-    issues.push(`${field} must be a positive integer${allowNone ? " or none" : ""}`);
   }
 }
 
@@ -251,8 +177,16 @@ function validateRevisionTicketScope(text, issues) {
       issues.push(`${field} must use "Spec changes: lines ..." without repeating revision numbers`);
     }
 
-    if (!/\bSpec changes: lines \d+(?:-\d+)?(?:, \d+(?:-\d+)?)*\.$/.test(item)) {
+    const ranges = item.match(/\bSpec changes: lines (\d+(?:-\d+)?(?:, \d+(?:-\d+)?)*)\.$/)?.[1];
+    if (!ranges) {
       issues.push(`${field} must end with "Spec changes: lines <line-range>."`);
+      continue;
+    }
+    for (const range of ranges.split(", ")) {
+      const [start, end = start] = range.split("-").map(Number);
+      if (start < 1 || end < start || !Number.isSafeInteger(end)) {
+        issues.push(`${field} has an invalid line range: ${range}`);
+      }
     }
   }
 }
@@ -268,7 +202,6 @@ function validateRevisionTicket(text, issues, { required, spec } = {}) {
 
   const id = requireField(block, "ID", issues);
   validatePlainField(id, "ID", issues);
-  if (id && !TICKET_ID.test(id)) issues.push("Spec Revision Ticket ID must be SR-###");
 
   const ticketSpec = requireField(block, "Spec", issues);
   validateSpecPath(ticketSpec, "Spec Revision Ticket Spec", issues);
@@ -278,27 +211,15 @@ function validateRevisionTicket(text, issues, { required, spec } = {}) {
 
   const fromRevision = requireField(block, "From revision", issues);
   const toRevision = requireField(block, "To revision", issues);
-  validateRevisionValue(fromRevision, "From revision", issues, { allowNone: true });
-  validateRevisionValue(toRevision, "To revision", issues);
-
-  const fromNumber = fromRevision === "none" ? null : Number(fromRevision);
-  const toNumber = Number(toRevision);
-  const idNumber = id && TICKET_ID.test(id) ? Number(id.slice(3)) : null;
-
-  if (idNumber && toNumber && idNumber !== toNumber) {
-    issues.push("Spec Revision Ticket ID must match To revision");
-  }
-  if (fromRevision === "none" && toNumber !== 1) {
-    issues.push("New specs must use From revision none and To revision 1");
-  }
-  if (fromNumber && toNumber && toNumber !== fromNumber + 1) {
-    issues.push("To revision must be exactly From revision + 1");
-  }
+  validatePlainField(fromRevision, "From revision", issues);
+  validatePlainField(toRevision, "To revision", issues);
+  validateTicketRevisions(id, fromRevision, toRevision, issues);
 
   validatePlainField(requireField(block, "Reason", issues), "Reason", issues);
-  requireFieldHeader(block, "Scope", issues);
+  requireHeader(block, "Scope", issues);
   validateRevisionTicketScope(block, issues);
-  requireFieldHeader(block, "Non-scope", issues);
+  requireHeader(block, "Non-scope", issues);
+  return ticketSpec;
 }
 
 function revisionTicketRef(text) {
@@ -326,19 +247,27 @@ function normalizeExpectedTickets(value) {
     .filter(Boolean);
 }
 
+function isTicketReference(ticket) {
+  const [spec, id, ...extra] = ticket.split("#");
+  return !extra.length && SPEC_PATH.test(spec) && TICKET_ID.test(id);
+}
+
 function expectedTicketIssues(expectedTickets) {
   const issues = [];
   const hasIds = expectedTickets.some((ticket) => TICKET_ID.test(ticket));
-  const hasReferences = expectedTickets.some((ticket) => TICKET_REFERENCE.test(ticket));
+  const hasReferences = expectedTickets.some(isTicketReference);
 
   for (const ticket of expectedTickets) {
-    if (!TICKET_ID.test(ticket) && !TICKET_REFERENCE.test(ticket)) {
+    if (!TICKET_ID.test(ticket) && !isTicketReference(ticket)) {
       issues.push(
         `Expected ticket must be SR-### or packages/ui/docs/design-system/<kind>/<Name>.md#SR-###: ${ticket}`
       );
     }
   }
 
+  if (hasIds && !unique(expectedTickets)) {
+    issues.push("Repeated SR IDs require spec-qualified references");
+  }
   if (hasIds && hasReferences) {
     issues.push("Expected linked SR batch tickets must not mix raw IDs and spec-qualified references");
   }
@@ -347,29 +276,13 @@ function expectedTicketIssues(expectedTickets) {
 }
 
 function ticketKeysForExpected(ticketRefs, expectedTickets) {
-  const useIdentity = expectedTickets.some((ticket) => TICKET_REFERENCE.test(ticket));
+  const useIdentity = expectedTickets.some(isTicketReference);
   return ticketRefs.map((ticketRef) => useIdentity ? ticketRef.identity : ticketRef.id);
-}
-
-function validateAddresses(value, field, issues) {
-  validatePlainField(value, field, issues);
-  if (!value || value === "none") return;
-
-  const ids = [...value.matchAll(/\b[A-Z]{2}-\d{3}\b/g)].map((match) => match[0]);
-  if (ids.length === 0) {
-    issues.push(`${field} must be none or contain correction IDs`);
-    return;
-  }
-  for (const id of ids) {
-    if (!/^(CR|QA|SQ)-\d{3}$/.test(id)) {
-      issues.push(`${field} must not contain ${id}`);
-    }
-  }
 }
 
 export function validateArtifactText(text, { role } = {}) {
   const issues = [];
-  const normalized = text.trim();
+  const normalized = artifactBody(text.trim(), ARTIFACT_TYPES, issues);
   const header = normalized.split(/\r?\n/, 1)[0]?.trim();
   const type = header === LEGACY_QUESTION ? "Technical Question For ui-dev" : header;
   const allowed = ROLE_TYPES[currentRole(role)];
@@ -382,17 +295,9 @@ export function validateArtifactText(text, { role } = {}) {
 
   if (issues.length > 0 && !type) return { issues, type: null };
 
-  if (normalized.includes("`")) {
-    issues.push("Artifact must not contain backticks");
-  }
-  if (/"kind"\s*:\s*"Dependency Intent"/.test(normalized)) {
-    issues.push("A Dependency Intent must be validated separately");
-  }
-
-  const mainSpec = fieldValue(normalized, "Spec");
-  validateRevisionTicket(normalized, issues, {
+  const ticketSpec = validateRevisionTicket(text.trim(), issues, {
     required: REVISION_TICKET_TYPES.has(type),
-    spec: mainSpec
+    spec: fieldValue(normalized, "Spec")
   });
 
   if (type === "Blocked") {
@@ -402,7 +307,6 @@ export function validateArtifactText(text, { role } = {}) {
   }
 
   if (type === "Product Questions") {
-    validateIds(normalized, "PQ", issues);
     validateItemBlocks(normalized, "PQ", ["Context", "Question"], issues);
   }
 
@@ -417,9 +321,8 @@ export function validateArtifactText(text, { role } = {}) {
     );
     validateSpecPath(requireField(normalized, "Spec", issues), "Spec", issues);
     requireField(normalized, "Context", issues);
-    if (!/^- Questions:\s*$/m.test(normalized)) {
-      issues.push("Missing field: Questions");
-    }
+    requireHeader(normalized, "Questions", issues);
+    if (!/^- Questions:[\t ]*$/m.test(normalized)) issues.push("Expected a Questions list");
   }
 
   if (type === "Technical Specification Advice") {
@@ -433,7 +336,7 @@ export function validateArtifactText(text, { role } = {}) {
       "Base UI references",
       "Risks or open questions"
     ]) {
-      requireFieldHeader(normalized, field, issues);
+      requireHeader(normalized, field, issues);
     }
   }
 
@@ -444,59 +347,51 @@ export function validateArtifactText(text, { role } = {}) {
     if (approval && approval !== "explicit PM/user go") {
       issues.push("Approval must be explicit PM/user go");
     }
-    validateAddresses(requireField(normalized, "Addresses", issues), "Addresses", issues);
+    validateAddresses(normalized, issues, { specOnly: true });
   }
 
   if (type === "Test Ready") {
     validateSpecPath(requireField(normalized, "Spec", issues), "Spec", issues);
-    validateTestPath(requireField(normalized, "Test", issues), "Test", issues);
+    validateFamily(normalized, ticketSpec, issues, "Test");
     validatePlainField(requireField(normalized, "Contracts", issues), "Contracts", issues);
-    validateAddresses(requireField(normalized, "Addresses", issues), "Addresses", issues);
-    requireFieldHeader(normalized, "Untestable findings", issues);
+    validateAddresses(normalized, issues);
+    requireHeader(normalized, "Untestable findings", issues);
   }
 
   if (type === "Implementation Ready") {
     validateSpecPath(requireField(normalized, "Spec", issues), "Spec", issues);
-    validateTestPath(requireField(normalized, "Test", issues), "Test", issues);
-    validateTargetPath(requireField(normalized, "Target", issues), "Target", issues);
-    validateAddresses(requireField(normalized, "Addresses", issues), "Addresses", issues);
+    validateFamily(normalized, ticketSpec, issues, "Test", "Target");
+    validateAddresses(normalized, issues);
   }
 
   if (type === "Review Ko") {
     validateSpecPath(requireField(normalized, "Spec", issues), "Spec", issues);
-    validateTargetPath(requireField(normalized, "Target", issues), "Target", issues);
+    validateFamily(normalized, ticketSpec, issues, "Target");
     validatePass(requireField(normalized, "Pass", issues), issues);
-    validateIds(normalized, "CR", issues);
     validateItemBlocks(
       normalized,
       "CR",
       ["Owner", "File", "Rule", "Observed", "Required correction"],
       issues
     );
+    validateReviewFiles(normalized, "packages/ui/", issues);
     for (const owner of [...normalized.matchAll(/^\s*-\s+Owner:\s*(.+)$/gm)]) {
       validatePlainField(owner[1].trim(), "Owner", issues);
       if (!["ui-tdd", "ui-dev"].includes(currentRole(owner[1].trim()))) {
         issues.push(`Invalid Review Ko owner: ${owner[1].trim()}`);
       }
     }
-    for (const file of [...normalized.matchAll(/^\s*-\s+File:\s*(.+)$/gm)]) {
-      validatePlainField(file[1].trim(), "File", issues);
-      if (!/^packages\/ui\/.+:\d+$/.test(file[1].trim())) {
-        issues.push(`Invalid Review Ko file location: ${file[1].trim()}`);
-      }
-    }
   }
 
   if (type === "Review Go") {
     validateSpecPath(requireField(normalized, "Spec", issues), "Spec", issues);
-    validateTargetPath(requireField(normalized, "Target", issues), "Target", issues);
+    validateFamily(normalized, ticketSpec, issues, "Target");
     validatePass(requireField(normalized, "Pass", issues), issues);
   }
 
   if (type === "QA Ko") {
     validateSpecPath(requireField(normalized, "Spec", issues), "Spec", issues);
     validatePass(requireField(normalized, "Pass", issues), issues);
-    validateIds(normalized, "QA", issues);
     validateItemBlocks(
       normalized,
       "QA",
@@ -511,12 +406,12 @@ export function validateArtifactText(text, { role } = {}) {
   }
 
   if (type === "Spec Questions") {
-    validateIds(normalized, "SQ", issues);
     validateItemBlocks(
       normalized,
       "SQ",
       ["Spec", "Context", "Question"],
-      issues
+      issues,
+      ticketSpec
     );
     for (const match of normalized.matchAll(/^\s*-\s+Spec:\s*(.+)$/gm)) {
       validateSpecPath(match[1].trim(), "Spec", issues);
@@ -536,7 +431,9 @@ export function validateArtifactBatchText(text, { role, expectedTickets = [] } =
     const issues = [...result.issues, ...expectedTicketIssues(expectedTickets)];
     const ticketKeys = ticketKeysForExpected(ticketRefs, expectedTickets);
 
-    if (expectedTickets.length > 0 && !sameMultiset(ticketKeys, expectedTickets)) {
+    // A standalone blocker interrupts the whole batch without claiming any verdict.
+    const interrupted = result.type === "Blocked" && ticketRefs.length === 0;
+    if (!interrupted && expectedTickets.length > 0 && !sameMultiset(ticketKeys, expectedTickets)) {
       issues.push("Artifact tickets must exactly match expected linked SR batch tickets");
     }
 
@@ -553,6 +450,7 @@ export function validateArtifactBatchText(text, { role, expectedTickets = [] } =
   }
 
   const issues = [...expectedTicketIssues(expectedTickets)];
+  if (!expectedTickets.length) issues.push("Multiple results require an explicit linked batch");
   const firstHeader = normalized.match(
     new RegExp(
       `^(${ARTIFACT_TYPES.map(escapeRegExp).join("|")})[\\t ]*$`,
@@ -586,6 +484,8 @@ export function validateArtifactBatchText(text, { role, expectedTickets = [] } =
   }
   if (!unique(ticketIdentities)) {
     issues.push("Linked batch artifacts must not duplicate Spec Revision Ticket identities");
+  } else if (!unique(ticketRefs.map((ticket) => ticket.spec))) {
+    issues.push("Only one active revision is allowed per spec");
   }
   if (
     expectedTickets.length > 0
@@ -606,12 +506,6 @@ export function validateArtifactBatchText(text, { role, expectedTickets = [] } =
   };
 }
 
-async function readStdin() {
-  const chunks = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
-  return Buffer.concat(chunks).toString("utf8");
-}
-
 async function runCli() {
   const roleIndex = process.argv.indexOf("--role");
   const role = roleIndex >= 0 ? process.argv[roleIndex + 1] : undefined;
@@ -629,7 +523,7 @@ async function runCli() {
       && !argument.startsWith("--")
   );
   const text = file ? fs.readFileSync(file, "utf8") : await readStdin();
-  const result = validateArtifactBatchText(text, { role, expectedTickets });
+  const result = validateArtifactBatchText(text, { expectedTickets, role });
 
   if (result.issues.length > 0) {
     console.error("Artifact Validation: blocked");

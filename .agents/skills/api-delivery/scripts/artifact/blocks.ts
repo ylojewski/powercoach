@@ -1,14 +1,15 @@
+import { apiSpecPath as specPath } from '../../../api-po/scripts/spec/validate.ts'
 import { isOwnedPath, isTestFile, validTests } from '../../../shared/scripts/integrity.ts'
 
 // Public wire format shared by the validator and its CLI.
 export const roles = {
   'api-delivery': ['Delivery Result'],
-  'api-po': ['Product Questions', 'Technical Question For api-dev', 'Specification Ready'],
-  'api-dev-advice': ['Technical Specification Advice'],
-  'api-tdd': ['Test Ready'],
   'api-dev': ['Implementation Ready', 'Test Feedback'],
+  'api-dev-advice': ['Technical Specification Advice'],
+  'api-po': ['Product Questions', 'Technical Question For api-dev', 'Specification Ready'],
+  'api-qa': ['QA Go', 'QA Ko', 'Spec Questions'],
   'api-review': ['Review Go', 'Review Ko', 'Feedback Ruling'],
-  'api-qa': ['QA Go', 'QA Ko', 'Spec Questions']
+  'api-tdd': ['Test Ready']
 } as const
 
 export type Role = keyof typeof roles
@@ -24,8 +25,7 @@ export const ticketed = new Set([
   'QA Ko',
   'Spec Questions'
 ])
-export const specPath =
-  /^apps\/api\/docs\/specifications\/(?:v[1-9]\d*|transverse)\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*[a-z0-9]+(?:-[a-z0-9]+)*\.md$/
+export { specPath }
 const ticketId = /^SR-(?!000)\d{3}$/
 const rawBlocks = new Map([
   ['PM Intent', 'PM INTENT'],
@@ -82,7 +82,7 @@ function parseContent(name: string, lines: string[]): Block {
   let itemIndent = -1
   for (const line of lines.filter((line) => line.trim())) {
     check(!line.includes('`'), 'Backticks are reserved for verbatim PM input')
-    if (name === 'Test Ready' && field === 'Untestable findings' && /^  /.test(line)) {
+    if (name === 'Test Ready' && field === 'Untestable findings' && line.startsWith('  ')) {
       fields[field] += '\n' + line
       continue
     }
@@ -94,7 +94,7 @@ function parseContent(name: string, lines: string[]): Block {
         'Invalid finding or question indentation'
       )
       current = Object.create(null)
-      items.push({ id: item[2], fields: current })
+      items.push({ fields: current, id: item[2] })
       field = ''
       continue
     }
@@ -115,12 +115,12 @@ function parseContent(name: string, lines: string[]): Block {
       continue
     }
     check(
-      field && /^  (?:- |\d+\. )\S/.test(line) && current === fields,
+      field && /^ {2}(?:- |\d+\. )\S/.test(line) && current === fields,
       'Unexpected line: ' + line
     )
     current[field] += (current[field] ? '\n' : '') + line.trim()
   }
-  return { name, source: [name, ...lines].join('\n').trimEnd(), fields, items }
+  return { fields, items, name, source: [name, ...lines].join('\n').trimEnd() }
 }
 
 // The PM payload is opaque. A quoted role, artifact title or Markdown fence inside
@@ -140,7 +140,7 @@ export function parse(text: string): [Block, ...Block[]] {
         end > cursor && lines.slice(cursor, end).join('\n').trim(),
         'Missing or empty ' + marker
       )
-      result.push({ name, fields: { text: lines.slice(cursor, end).join('\n') }, items: [] })
+      result.push({ fields: { text: lines.slice(cursor, end).join('\n') }, items: [], name })
       cursor = end + 1
     } else {
       const start = cursor
@@ -151,7 +151,7 @@ export function parse(text: string): [Block, ...Block[]] {
           refs.length && refs.every((line) => /^- \S/.test(line)),
           'PM Visual Assets requires verbatim references'
         )
-        result.push({ name, fields: { text: refs.join('\n') }, items: [] })
+        result.push({ fields: { text: refs.join('\n') }, items: [], name })
       } else result.push(parseContent(name, lines.slice(start, cursor)))
     }
   }
@@ -184,33 +184,17 @@ export function matchRefs(actual: string[], expected: string[]) {
 }
 
 const fieldsByType: Record<string, string[]> = {
+  Blocked: ['Role', 'Target', 'Reason', 'Resume with'],
+  'Delivery Recovery': ['Reason', 'Required result', 'Constraint'],
   'Delivery Result': ['Status', 'Spec', 'Roles', 'Request', 'Blocker'],
-  'Specification Ready': ['Spec', 'Approval', 'Addresses'],
-  'Test Ready': [
-    'Spec',
-    'Test',
-    'Impact',
-    'Evidence',
-    'Contracts',
-    'Feedback',
-    'Addresses',
-    'Untestable findings'
-  ],
-  'Test Feedback': ['Spec', 'Findings'],
   'Feedback Ruling': ['Spec', 'Feedback'],
   'Implementation Ready': ['Spec', 'Test', 'Target', 'Addresses'],
-  'Technical Question For api-dev': ['ID', 'Target', 'Spec', 'Context', 'Questions'],
-  'Technical Specification Advice': [
-    'Responds to',
-    'Answers',
-    'References',
-    'Risks or open questions'
-  ],
-  'Review Go': ['Spec', 'Target', 'Pass'],
-  'Review Ko': ['Spec', 'Target', 'Pass', 'Findings'],
+  'Linked SR Batch': ['Reason', 'Tickets'],
+  'Product Questions': [],
   'QA Go': ['Spec', 'Pass', 'Evidence'],
   'QA Ko': ['Spec', 'Pass', 'Findings'],
-  'Product Questions': [],
+  'Review Go': ['Spec', 'Target', 'Pass'],
+  'Review Ko': ['Spec', 'Target', 'Pass', 'Findings'],
   'Spec Questions': [],
   'Spec Revision Ticket': [
     'ID',
@@ -221,18 +205,34 @@ const fieldsByType: Record<string, string[]> = {
     'Scope',
     'Non-scope'
   ],
-  'Linked SR Batch': ['Reason', 'Tickets'],
-  Blocked: ['Role', 'Target', 'Reason', 'Resume with'],
-  'Delivery Recovery': ['Reason', 'Required result', 'Constraint']
+  'Specification Ready': ['Spec', 'Approval', 'Addresses'],
+  'Technical Question For api-dev': ['ID', 'Target', 'Spec', 'Context', 'Questions'],
+  'Technical Specification Advice': [
+    'Responds to',
+    'Answers',
+    'References',
+    'Risks or open questions'
+  ],
+  'Test Feedback': ['Spec', 'Findings'],
+  'Test Ready': [
+    'Spec',
+    'Test',
+    'Impact',
+    'Evidence',
+    'Contracts',
+    'Feedback',
+    'Addresses',
+    'Untestable findings'
+  ]
 }
 const itemsByType: Record<string, [string, string[]]> = {
+  'Feedback Ruling': ['TF', ['Decision', 'Reason']],
   'Product Questions': ['PQ', ['Context', 'Question']],
+  'QA Ko': ['QA', ['Contract', 'Expected', 'Observed', 'Evidence', 'Required correction']],
+  'Review Ko': ['CR', ['Owner', 'File', 'Rule', 'Observed', 'Required correction']],
   'Spec Questions': ['SQ', ['Spec', 'Context', 'Question']],
   'Test Feedback': ['TF', ['File', 'Rule', 'Observed', 'Reproduction', 'Required correction']],
-  'Test Ready': ['TF', ['Decision', 'Reason']],
-  'Feedback Ruling': ['TF', ['Decision', 'Reason']],
-  'Review Ko': ['CR', ['Owner', 'File', 'Rule', 'Observed', 'Required correction']],
-  'QA Ko': ['QA', ['Contract', 'Expected', 'Observed', 'Evidence', 'Required correction']]
+  'Test Ready': ['TF', ['Decision', 'Reason']]
 }
 export function validateBlock(block: Block) {
   const { name, fields, items } = block
@@ -299,7 +299,10 @@ export function validateBlock(block: Block) {
       'Expected API or RTK test paths with at least one executable suite'
     )
   if (fields.Target && ['Implementation Ready', 'Review Go', 'Review Ko'].includes(name))
-    check(isOwnedPath('api', fields.Target), 'Invalid target')
+    check(
+      isOwnedPath('api', fields.Target) && !isTestFile('api', fields.Target),
+      'Expected an API or RTK production target'
+    )
   if (fields.Approval)
     check(fields.Approval === 'explicit PM/user go', 'Approval must record explicit PM/user go')
   if (fields.Addresses && fields.Addresses !== 'none')

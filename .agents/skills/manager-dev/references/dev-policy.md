@@ -2,18 +2,9 @@
 
 ## Architecture
 
-- Keep `src/app` as the global shell/composition layer.
-- Keep shared infrastructure in `src/core`.
-- Keep feature work inside `src/features/<domain>`.
-- Create shared utilities only when at least two manager domains need them.
-- Keep URL state in routing. Do not mirror route truth into Redux unless it is a derived bridge required by existing architecture.
-- Use `@powercoach/data-react/rtk` for remote data and Redux Toolkit slices for shared client state. For technical advice, distinguish an unavailable build from a missing public capability and cite the relevant operation or export.
+Apply the [folder roles](../../shared/powercoach-manager-contract.md#folder-roles), [architecture](../../shared/powercoach-manager-contract.md#architecture) and [public consumer boundaries](../../shared/powercoach-manager-contract.md#api-consumption). Share utilities across features only when at least two domains need them. Keep route truth in the URL. Mirror only a derived bridge required by existing architecture.
 
-## UI
-
-Consume `@powercoach/ui` through public exports only. Do not read or rely on UI internals as implementation contract.
-
-If a public UI capability is missing, return `Blocked` with a precise reason. Do not create local class-name, DOM, selector, data-attribute, or CSS-variable protocols to compensate.
+In technical advice, distinguish an unavailable build from a missing public capability. Cite the operation or export. Identify missing UI or API capabilities in the advice.
 
 ## Code Style
 
@@ -27,15 +18,7 @@ If a public UI capability is missing, return `Blocked` with a precise reason. Do
 
 ## Checks
 
-In Implementation Mode, run the relevant checks from the Manager working directory before returning.
-
-- `pnpm lint`
-- `pnpm format`
-- `pnpm typecheck`
-- `pnpm test`
-- `pnpm build`
-
-If unrelated existing failures occur outside the active feature scope, report them in the final prose but do not change unrelated code.
+In implementation mode, run the [Manager checks](../../shared/powercoach-manager-contract.md#checks). Keep unrelated existing failures outside implementation scope. Report them separately to Delivery for the final summary. If they prevent verification, return `Blocked`.
 
 ## Result
 
@@ -47,9 +30,6 @@ Implementation Ready
 - Test: <manager-workdir>/<path>/<Feature>.test.tsx
 - Target: <manager-workdir>/<implemented path or module>
 - Addresses: <none or CR-*/QA-*/SQ-* IDs>
-
-Spec Revision Ticket
-...
 ```
 
-Do not include backticks in delivery artifacts.
+Follow the [Manager rules for control fields, assets and tickets](../../shared/powercoach-manager-contract.md#global-delivery-rules).

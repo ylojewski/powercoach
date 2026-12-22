@@ -50,6 +50,37 @@ Other helpful commands:
 
 Turbo caches the results of tasks to speed up subsequent runs. The cache directory `.turbo/` is ignored from version control.
 
+## GitHub issues
+
+Start a Powercoach delivery with [`$delivery 42`](.agents/skills/delivery/SKILL.md), substituting the GitHub issue number. The host checks the issue before starting services. The title selects one of `manager`, `api`, `db` and `ui`. The unmodified description supplies the PM intent. For example, `feat(manager): gérer l’équipe` routes to `$manager-delivery` after the [startup checks](.agents/skills/shared/environment.md) and creates `feat/manager/gerer-l-equipe`.
+
+Area coordinators handle delegated assignments and resumes. The host handles PM decisions, the journal and [one pull request](.agents/skills/delivery/SKILL.md#host-pull-request) for the whole chain, returning its verified link and the commit SHA. The commit and PR retain the original issue title.
+
+Run these commands from the workspace root with a positive issue number.
+
+- `pnpm issue:intent <id>` reads the issue description. Use `pnpm --silent issue:intent <id>` for verbatim stdout, including trailing newlines. Missing or blank descriptions fail. For delivery, `pnpm --silent issue:intent --delivery <id>` returns JSON with `number`, `title`, validated `area` and verbatim `body` from the same GitHub response.
+- Before services, `pnpm --silent issue:checkout --check-title "$id" "$title"` runs commitlint on the full prospective message and checks the normalized branch name locally and on `origin`. Use the number and exact title from the delivery JSON as separate arguments. This read-only preview queries Git without fetching refs or rereading the issue.
+- After startup, `pnpm --silent issue:checkout --check-main` checks the current `main` against freshly fetched `origin/main`. On success, `pnpm issue:checkout "$id" --expect-title "$title"` rechecks availability and creates the branch. Only the branch name normalizes accents and punctuation.
+- `pnpm issue:commit "$id" --expect-title "$title"` commits the staged files with the issue title, closing reference and branch name. Both commands with `--expect-title` stop before writing if GitHub's title has changed. The original single-number forms remain available outside delivery. Use `pnpm --silent issue:commit --pr-body <id> <branch> <sha>` to verify and print the PR body without creating a commit.
+
+Every issue read verifies the returned number and repository against the request and `origin`. Set `GITHUB_TOKEN` for private issues. With no token the commands read public issues. If GitHub rejects the token with HTTP 401, they warn on stderr and retry the public read once.
+
+## Skill and script maintenance
+
+Run the skill tests and the root script checks from the workspace root.
+
+```sh
+node --test '.agents/skills/**/*.test.ts' '.agents/skills/**/*.test.mjs'
+pnpm typecheck:scripts
+pnpm test:scripts
+```
+
+For just the DB validators, run `node --test '.agents/skills/db-*/scripts/*/*.test.ts'`.
+
+Vitest runs `scripts/**/*.test.ts` and requires 100% coverage of TypeScript sources under `scripts` except `scripts/changeset/config.ts`. Lint and formatting cover the entire directory. Both `pnpm test` and `pnpm pre-commit` run the script suite.
+
+Each command in `scripts/issue` has a matching `.test.ts` file. These tests use temporary Git repositories and simulated GitHub responses.
+
 ## Versioning with Changesets
 
 Run these commands from the workspace root. [Agent deliveries](.agents/skills/shared/delivery.md#after-final-qa-go) create one pending changeset for the root feature and one for each dependency, with Yann’s approval per package. Reuse those notes. An indirect version bump has no description of the feature.

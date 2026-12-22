@@ -1,19 +1,17 @@
 ---
 name: ui-stack
-description: Local Base UI 1.9 documentation snapshot for Powercoach UI. Use when any UI skill needs Base UI component docs, handbook guidance, public API, accessibility behavior, state/data attributes, render override semantics, animation lifecycle, Motion integration patterns, or utilities such as mergeProps without crawling base-ui.com.
+description: Look up Base UI 1.9 contracts, accessibility, composition, lifecycle and utilities for Powercoach UI in the local documentation snapshot.
 ---
 
 # UI Stack
 
-Use this skill whenever Powercoach UI work needs Base UI knowledge.
-
-Version tag: `Base UI 1.9 / @base-ui/react@1.9.0`.
+Answer the calling role’s Base UI question from `@base-ui/react@1.9.0`. Retain the role’s access limits.
 
 ## Hard Scope
 
 - Serve the vendored Base UI 1.9 documentation snapshot from `references/base-ui-1.9`.
 - Do not implement Powercoach components, tests, stories, specs, or migrations.
-- Do not fetch `base-ui.com` during normal skill use.
+- Use only the local documentation. Do not fetch `base-ui.com`.
 - Do not rely on memory when local Base UI docs exist.
 - If the local snapshot is missing a required page, report the missing local ref instead of guessing exact API behavior.
 
@@ -36,4 +34,4 @@ Version tag: `Base UI 1.9 / @base-ui/react@1.9.0`.
 
 ## Output
 
-The caller owns its deliverable. Do not emit a separate Base UI report. Report only a required local reference that is missing or contradictory.
+Return the relevant documented guarantees to the caller. Flag missing or contradictory references. The caller integrates this evidence into its own deliverable.

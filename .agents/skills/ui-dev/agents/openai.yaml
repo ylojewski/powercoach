@@ -1,4 +1,4 @@
 interface:
   display_name: "UI Dev"
   short_description: "Advise on or implement a Powercoach UI change."
-  default_prompt: "Use $ui-dev to advise on a Powercoach UI contract or implement an approved change."
+  default_prompt: "Use $ui-dev for PM advice on this component’s public API and feasibility."

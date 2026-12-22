@@ -5,7 +5,7 @@ description: Locate installed Drizzle, PostgreSQL and TypeBox evidence for Power
 
 # Powercoach DB stack
 
-Use this reference within the role already assigned. Consult the [DB contract](../shared/powercoach-db-contract.md). A PO or QA agent stays within the approved public surfaces. The observations below describe the current implementation. Confirm affected behavior from the actual candidate, the installed package version, its declarations and a focused runtime check.
+Use this reference within the role already assigned. Consult the [DB contract](../shared/powercoach-db-contract.md). PO and QA stay within approved public surfaces. The source paths below serve technical roles and document the current implementation. Confirm affected behavior from the actual candidate, the installed package version, its declarations and a focused runtime check.
 
 ## Follow the data
 
@@ -22,7 +22,7 @@ Use this reference within the role already assigned. Consult the [DB contract](.
 
 ## Commands
 
-From the repository root use the versions in [Node configuration](../../../.nvmrc) and the [root manifest](../../../package.json). Build the DB contract with `pnpm exec turbo run build --filter=@powercoach/data-typebox --force`. The wider `pnpm data:sync --force` also builds API and RTK. Leave those checks to their owner.
+Use the [repository toolchain](../shared/delivery.md#toolchain) from the root. Build the DB contract with `pnpm exec turbo run build --filter=@powercoach/data-typebox --force`. The wider `pnpm data:sync --force` also builds API and RTK. Leave those checks to their owner.
 
 After building DB in a verification copy, set `NODE_ENV=test` and an explicit `DATABASE_URL` for the disposable target. The environment loader requires both, including for generation. `pnpm --filter @powercoach/db db:generate` writes migration files if a schema difference is detected. Inspect SQL, journal and snapshots. A clean diff alone cannot establish a safe upgrade. `pnpm --filter @powercoach/db db:migrate` applies migrations. `PULL_SLUG=main pnpm --filter @powercoach/db db:seed` isolates the main seed. Run a candidate additive seed separately on its own prepared database. See [DB verification](../shared/powercoach-db-contract.md#isolation-and-verification).
 

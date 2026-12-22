@@ -13,7 +13,7 @@ At an interruption use the `Delivery Result` format below with `Request: DEP-001
 ~~~text
 PM Intent
 BEGIN PM INTENT
-<verbatim intent>
+<verbatim root issue description or approved dependency intent>
 END PM INTENT
 ~~~
 
@@ -124,7 +124,7 @@ Implementation Ready
 - Addresses: <none or CR/QA/accepted SQ IDs>
 ~~~
 
-Copy the exact test list on every pass. A transverse change may touch both packages. Use the affected spec and test list to locate the rest of the implementation.
+Copy the exact test list on every pass. Use a production path for `Target`. Review copies it from that spec’s Implementation Ready and QA requires the same target in both inputs. A transverse change may touch both packages. Use the affected spec and test list to locate the rest of the implementation.
 
 ## Test Feedback
 
@@ -239,10 +239,10 @@ A single `Blocked` covers the whole request, including a linked request. Append 
 ~~~text
 Delivery Result
 - Status: QA Go
-- Spec: <spec path, comma-separated paths, or unknown>
-- Roles: <comma-separated actual roles or none>
+- Spec: apps/api/docs/specifications/v1/coach/roster.md
+- Roles: api-po, api-tdd, api-dev, api-review, api-qa
 - Request: none
 - Blocker: none
 ~~~
 
-For local `Awaiting PM` requests without a dependency ID use `Request: Product Questions`, `Request: Spec Questions`, `Request: version levels` or `Request: PM Intent boundary`. Append the complete question artifact for the first two, including applicable assets and ticket. For `version levels`, present the per-package proposals to Yann separately from the validated status, with no appended role artifact. For `Blocked` set `Request: none` and `Blocker: see Blocked` and append the shared blocker. A successful result requires every ticket’s `QA Go` and the [verified changeset](../../shared/delivery.md#after-final-qa-go).
+For local `Awaiting PM` requests without a dependency ID use `Request: Product Questions`, `Request: Spec Questions`, `Request: version levels` or `Request: PM Intent boundary`. Append the complete question artifact for the first two, including applicable assets and ticket. For `version levels`, send the proposals and [post-QA evidence](../../shared/delivery.md#after-final-qa-go) to the host separately from the validated status, with no appended role artifact. For `Blocked` set `Request: none` and `Blocker: see Blocked` and append the shared blocker. For `QA Go` list every spec and the actual roles including `api-review` and `api-qa`. Require their verdicts for every ticket and the verified changeset.

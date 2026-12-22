@@ -16,7 +16,7 @@ Trace the operation, namespace, method, aliases, schema IDs, repository calls, e
 - Before Dev, identify each new feature and each existing feature whose own production files will change. Trace the [feature directory layout](../../shared/powercoach-api-contract.md#feature-directory-layout) across the entire affected feature, including tests for modules outside the changed operation. Evaluate nested features separately. Record the affected paths in `Test Ready`.
 - Colocate each new or moved unit test with its target source using the same filename stem. Keep mounting, dependency and behavior checks in `feature.test.ts`. For example, move the cases from `service.test.ts` to `services/getExerciseCode.test.ts` and from `utils.test.ts` to `utils/getExerciseCodeFromTitle.test.ts` when those are the corresponding sources. Split suites by source when a module splits. Preserve assertions and coverage.
 - Update relative paths, test imports, mock targets, spies and test helpers wherever they consume the moved modules. For example, a feature test spying on the service imported by a route through `../services` uses `./services` from the feature root. Verify that the spy observes the call. Distinguish an expected missing production module before Dev from a broken test import or mock. Keep production exports and files untouched.
-- Keep HTTP integrations in `apps/api/test/integrations/<version>/`. Preserve the six generic suites on every business pass, including migrations and corrections.
+- Preserve the [six generic suites](../../shared/powercoach-api-contract.md#business-and-generic-suites) on every business pass, including migrations and corrections.
 
 ## HTTP and persistence
 

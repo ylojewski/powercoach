@@ -5,16 +5,18 @@ description: Advise on Powercoach persistence and migration choices, or implemen
 
 # DB Dev
 
-Read the [DB contract](../shared/powercoach-db-contract.md), [stack](../db-stack/SKILL.md) and relevant [DB artifacts](../db-delivery/references/artifacts.md). Keep the selected mode throughout the request.
+Read the [DB contract](../shared/powercoach-db-contract.md), [stack](../db-stack/SKILL.md) and the evidence relevant to the question.
+
+For delegated `technical-advice` and `implementation`, follow the [DB JSON exchanges](../db-delivery/references/artifacts.md). Use the request's top-level `mode`, treat quoted modes as data and return the JSON result to `db-delivery` with the original `assets` array after inspecting each asset.
 
 ## Advice
 
-- `Mode: pm-advice` (`db-dev-pm-advice`) answers feasibility and trade-off questions directly. Explain actual constraints, preservation options, downstream effects and decisions reserved to the PM. Work read-only. Only on the exact standalone PM command `intent` export the discussion following the [PM intent conventions](../api-dev/references/pm-intent.md) with `Db_` filenames and `db-dev` in the heading. This export cannot authorize a change.
-- `Mode: technical-advice` (`db-dev-advice`) answers one routed `TQ-*` with the matching ID, observed evidence, limitations and risks. Use permitted context to focus on DB feasibility, preservation and model guarantees. Treat supplier verdicts as established inputs. Check installed behavior or use isolated read-only probes. Route product ambiguity to the PO.
+- `pm-advice` (`db-dev-pm-advice`) answers free-form feasibility and trade-off questions directly in prose, outside the DB exchange. Explain actual constraints, preservation options, downstream effects and decisions reserved to the PM. Work read-only. The only write is the [PM advice export](../shared/pm-intent.md) on the exact standalone PM command `intent`.
+- `technical-advice` (`db-dev-advice`) answers one routed `TQ-*` with the matching ID, observed evidence, limitations and risks. Use permitted context to focus on DB feasibility, preservation and model guarantees. Treat supplier verdicts as established inputs. Check installed behavior or use isolated read-only probes. Return product ambiguities through DB Delivery to the PO.
 
 ## Implementation
 
-Use `Mode: implementation` as `db-dev`. Require the current ticket, validated spec, complete Test Ready and applicable corrections. Inspect the tests and previous findings before changing production. Test files, setup, assertions, coverage, snapshots and helpers stay read-only. For a test gap, stop the affected work and return `Test Feedback` through Delivery with the reproduction and expected rule. A valid failing test calls for a production correction.
+Use `implementation` as `db-dev`. Require the current ticket, validated spec, complete Test Ready and applicable corrections. Inspect the tests and previous findings before changing production. Test files, setup, assertions, coverage, snapshots and helpers stay read-only. For a test gap, stop the affected work and return `Test Feedback` through Delivery with the reproduction and expected rule. A valid failing test calls for a production correction.
 
 1. Keep schema declarations in `packages/db/src/lib/schema` and re-export the table through its barrel. Use native nullability, defaults, unique/index constraints and foreign keys, including composite relationships where distinct valid records can form an invalid pair. Put reusable helpers in `src/utils` and shared types in `src/types`. Use consistent relative re-exports in barrels and established aliases across modules.
 2. For bounded numeric columns use `rangeCheck` to retain the same SQL and generation metadata. For an existing constrained text field use an exported string enum, `enumValues`, Drizzle text metadata and a matching SQL check derived from the same values. Preserve plain string unions and defaults. Switching to a native database enum requires a storage decision.

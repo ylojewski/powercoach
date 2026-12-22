@@ -1,6 +1,6 @@
 # DB role exchanges
 
-From the repository root use Node 26. Keep the complete request and unmodified role response in private JSON files outside the checkout. The request has `role`, `mode` and `inputs` (an array of full artifacts). Optional `assets` lists original PM paths in order. Workers inspect these and include the same `assets` in the result. A result is one object with `kind` and the fields below. Preserve stable IDs and original evidence throughout corrections. A dependency proposal follows the separate [shared procedure](../../shared/dependencies.md) before any dispatch to a supplier.
+Use the [repository toolchain](../../shared/delivery.md#toolchain) from the root. Keep the complete request and unmodified role response in private JSON files outside the checkout. The request has `role`, `mode` and `inputs` (an array of full artifacts). Optional `assets` lists original PM paths in order. Workers inspect these and include the same `assets` in the result. A result is one object with `kind` and the fields below. Preserve stable IDs and original evidence throughout corrections. A dependency proposal follows the separate [shared procedure](../../shared/dependencies.md) before any dispatch to a supplier.
 
 | Role and mode | Skill | Inputs | Allowed result |
 |---|---|---|---|
@@ -37,7 +37,7 @@ PM Intent holds the verbatim text. Product Questions, PM Answers, Technical Ques
 }
 ~~~
 
-The example illustrates shape only. Use the same approved ticket object in `proposal` and `ticket`. Copy the PM answer text into `approval`. Start at `from: 0` and `to: 1` for a new file. Track the spec-local SR ID with the new revision. Record the approved behavior and resulting line references in `scope`. Validate the file with `node .agents/skills/db-po/scripts/spec/validate.ts <spec-path>`. Check its actual date, revision, line references and PM decision. Code cannot determine whether text expresses consent.
+The example illustrates shape only. Use the same approved ticket object in `proposal` and `ticket`. Copy the PM answer text into `approval`. Start at `from: 0` and `to: 1` for a new file. Match the spec-local ID to the new revision from `SR-001` through `SR-999`. Record the approved behavior and resulting line references in `scope`. Validate the file with `node .agents/skills/db-po/scripts/spec/validate.ts <spec-path>`. Check its actual date, revision, line references and PM decision. Code cannot determine whether text expresses consent.
 
 ## Ticketed results
 
@@ -51,7 +51,7 @@ After approval, include the SQ ID and open QA IDs in Specification Ready. Supply
 
 ### Corrections
 
-Use `addresses` as an array of distinct correction IDs. Omit an empty array. Preserve full findings with their original IDs.
+Use `addresses` as an array of distinct correction IDs. Omit an empty array. Preserve full findings with their original IDs. Changing the requested correction alone leaves the observation and its ID intact.
 
 - Test Ready inherits the IDs in Specification Ready or the previous Test Ready and adds all supplied QA IDs and the CR items assigned to TDD. Project only TDD-owned CR items to this worker. Retain the report context during a Test Feedback interruption.
 - Implementation Ready copies those IDs and adds the CR items assigned to Dev. Send both ready results and full current reports to Review. A production-only correction can reuse the previous tests.
@@ -59,9 +59,9 @@ Use `addresses` as an array of distinct correction IDs. Omit an empty array. Pre
 
 | Kind | Additional fields |
 |---|---|
-| Test Ready | `tests` array of DB-owned test/support paths including an executable suite, `contracts` array of UC/EX IDs, `impact` with changed and retained coverage, `evidence` starting with `Red:` or justified `Green:` and the actual command and observation. On TF include `feedbackId`, `decision` (`corrected` or `keep`) and `reason`. |
+| Test Ready | `tests` array of DB-owned test/support paths including an executable suite, `contracts` array of UC/EX IDs, `impact` with changed and retained coverage, `evidence` starting with `Red:` or justified `Green:` and the actual command and observation. Only a matching TF may introduce or revise `feedbackId`, `decision` (`corrected` or `keep`) and `reason`. A `keep` decision preserves the exact test list, including after arbitration. |
 | Implementation Ready | Exact `tests` from Test Ready, one primary production `target` path and `evidence` covering all changes and checks. |
-| Test Feedback | `id` (TF), `file`, `rule`, `reproduction`, `correction`. One issue per interruption. |
+| Test Feedback | `id` (TF), `file`, `rule`, `reproduction`, `correction`. One issue per interruption. A ruling returns to TDD with its previous Test Ready decision on the same TF. |
 | Feedback Ruling | Same TF `id`, `decision` (`correct` or `keep`) and `reason`. |
 | Review Go | Same `target` and review `evidence`. |
 | Review Ko | Nonempty `findings` array with `id` (CR), `file` (repo-relative file:line), `owner` (`db-tdd` or `db-dev`), `rule`, `observed` and `correction`. |
@@ -82,4 +82,4 @@ node "$validator" receive "$request" "$result" "$snapshot"
 
 Omit the snapshot argument for other roles. Verify the same exact request and receipt. A PO returning a standalone dependency proposal uses the shared intent check instead of the local receipt command. Validate the resumed local exchange normally. For a generic TDD change authorized by a `packages/db/docs/specifications/transverse/` ticket, add `grants` to that request with only approved repo-relative suite paths. Report all changed grants in Test Ready. A domain ticket may cite an unchanged generic suite in `impact`. Keep all other owners' tests protected.
 
-Validate all exchanges against the actual candidate, including PM authority, source ownership, completeness of corrections and evidence. Run the validators' own tests with `node --test .agents/skills/db-*/scripts/*/*.test.ts`.
+Validate all exchanges against the actual candidate, including PM authority, source ownership, completeness of corrections and evidence.

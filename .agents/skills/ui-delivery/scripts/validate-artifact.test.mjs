@@ -144,6 +144,21 @@ test("rejects artifacts after specification without a revision ticket", () => {
   assert.ok(result.issues.includes("Artifact must contain exactly one Spec Revision Ticket"));
 });
 
+test("rejects SR-000 in single and linked UI results", () => {
+  const spec = "packages/ui/docs/design-system/components/Button.md";
+  const result = `QA Go
+- Spec: ${spec}
+- Pass: initial
+
+${REVISION_TICKET.replace("SR-002", "SR-000")}`;
+  const role = "ui-qa";
+  assert.ok(validateArtifactText(result, { role }).issues.length);
+  for (const expected of ["SR-000", `${spec}#SR-000`]) {
+    const batch = validateArtifactBatchText(result, { expectedTickets: [expected], role });
+    assert.ok(batch.issues.some((issue) => issue.includes("Expected ticket")));
+  }
+});
+
 test("rejects revision tickets whose ID and revision do not match", () => {
   const result = validateArtifactText(`Specification Ready
 - Spec: packages/ui/docs/design-system/components/Button.md
@@ -573,4 +588,145 @@ Spec Revision Ticket
   assert.ok(
     result.issues.includes("Artifact tickets must exactly match expected linked SR batch tickets")
   );
+});
+
+const button = "packages/ui/docs/design-system/components/Button.md";
+const go = `QA Go\n- Spec: ${button}\n- Pass: initial\n\n${REVISION_TICKET}`;
+const batch = `${go}\n${go.replaceAll("Button.md", "Input.md")}`;
+const linked = {
+  expectedTickets: [`${button}#SR-002`, "packages/ui/docs/design-system/components/Input.md#SR-002"],
+  role: "ui-qa"
+};
+
+test("distinguishes an interrupted linked batch from a partial response", () => {
+  const blocked = `Blocked
+- Role: ui-qa
+- Target: storybook
+- Reason: lost browser control
+- Resume with: a working connection
+
+PM Visual Assets
+- /tmp/Button.png`;
+  const result = validateArtifactBatchText(blocked, linked);
+  assert.deepEqual(result.issues, []);
+  assert.equal(result.type, "Blocked");
+  assert.ok(validateArtifactBatchText(`${go}\n${blocked}`, linked).issues.length);
+  assert.ok(validateArtifactBatchText(go, linked).issues.length);
+  assert.ok(validateArtifactBatchText(blocked.replace("- Reason: lost browser control", ""), linked).issues.length);
+});
+
+test("requires explicit batch membership, qualified collisions and one active revision per spec", () => {
+  const validate = (text, expectedTickets) =>
+    validateArtifactBatchText(text, { expectedTickets, role: "ui-qa" }).issues;
+  assert.deepEqual(validate(batch, linked.expectedTickets), []);
+  assert.ok(validate(batch).length);
+  assert.ok(validate(batch, ["SR-002", "SR-002"]).length);
+  const next = go.replace("SR-002", "SR-003").replace("From revision: 1", "From revision: 2").replace("To revision: 2", "To revision: 3");
+  assert.ok(validate(`${go}\n${next}`, ["SR-002", "SR-003"]).length);
+  assert.ok(validate(`${go}\n${next}`, [`${button}#SR-002`, `${button}#SR-003`]).length);
+});
+
+test("checks UI verdict and ticket fields independently", () => {
+  const validate = (text) => validateArtifactText(text, { role: "ui-qa" }).issues;
+  assert.deepEqual(validate(go), []);
+  assert.ok(validate(go.replace(`- Spec: ${button}`, "")).length);
+  assert.ok(validate(go.replace("Pass: initial", "Pass: initial\n- Pass: correction")).length);
+  assert.ok(validate(go.replace("ID: SR-002", "ID: SR-002\n- ID: SR-003")).length);
+  assert.ok(validate(go.replace("QA Go", "QA Go\nQA Ko")).length);
+});
+
+test("checks every SQ in the UI result against its own ticket", () => {
+  const item = `- SQ-001
+  - Spec: ${button}
+  - Context: New trigger
+  - Question: Keep it?`;
+  const next = item.replace("SQ-001", "SQ-002");
+  const validate = (last) => validateArtifactText(
+    `Spec Questions\n${item}\n${last}\n\n${REVISION_TICKET}`, { role: "ui-qa" }
+  ).issues;
+  assert.deepEqual(validate(next), []);
+  assert.ok(validate(next.replace("Button.md", "Input.md")).length);
+  assert.ok(validate(next.replace(`  - Spec: ${button}`, "")).length);
+});
+
+test("requires a single nonempty question list and a single blocker reason", () => {
+  const technical = `Technical Question For ui-dev
+- ID: TQ-001
+- Component or animation: Button
+- Spec: ${button}
+- Context: Need anatomy advice.
+- Questions:`;
+  const validate = (text) => validateArtifactText(text, { role: "ui-po" }).issues;
+  assert.ok(validate(technical).length);
+  assert.ok(validate(`${technical}\n  1. Which state?\n- Questions:\n  1. Which API?`).length);
+  assert.ok(validate(`Blocked
+- Role: ui-po
+- Target: Button
+- Reason: missing evidence
+- Reason: other
+- Resume with: the asset`).length);
+});
+
+
+test("UI PO may link only accepted SQs to an approved spec", () => {
+  const check = (addresses) => validateArtifactText(`Specification Ready
+- Spec: ${button}
+- Approval: explicit PM/user go
+- Addresses: ${addresses}
+
+${REVISION_TICKET}`, { role: "ui-po" }).issues;
+  assert.deepEqual(check("SQ-001, SQ-002"), []);
+  for (const invalid of ["CR-001", "SQ-001, QA-002", "none, SQ-001", "SQ-001, SQ-001"]) {
+    assert.ok(check(invalid).length, invalid);
+  }
+});
+
+test("UI public test and implementation targets match the spec family for each linked ticket", () => {
+  const implementation = `Implementation Ready
+- Spec: ${button}
+- Test: packages/ui/src/components/Button/Button.test.tsx
+- Target: packages/ui/src/components/Button
+- Addresses: CR-001, QA-001, SQ-001
+
+${REVISION_TICKET}`;
+  const check = (text) => validateArtifactText(text, { role: "ui-dev" }).issues;
+  assert.deepEqual(check(implementation), []);
+  for (const invalid of [
+    implementation.replace("Button.test.tsx", "Input.test.tsx"),
+    implementation.replace("src/components", "src/animations"),
+    implementation.replace("Button/Button.test.tsx", "../other/Button.test.tsx"),
+    implementation.replace("src/components/Button\n", "src/components/Input\n")
+  ]) assert.ok(check(invalid).length, invalid);
+  const input = implementation.replaceAll("Button", "Input");
+  const pair = (second) => validateArtifactBatchText(implementation + "\n" + second, { ...linked, role: "ui-dev" }).issues;
+  assert.deepEqual(pair(input), []);
+  assert.ok(pair(input.replace("Input.test.tsx", "Button.test.tsx")).length);
+  const review = `Review Go\n- Spec: ${button}\n- Target: packages/ui/src/components/Input\n- Pass: initial\n\n${REVISION_TICKET}`;
+  assert.ok(validateArtifactText(review, { role: "ui-review" }).issues.length);
+});
+
+test("UI ticket references and review findings require real line numbers", () => {
+  const check = (lines) => validateArtifactText(go.replace("20-44", lines), { role: "ui-qa" }).issues;
+  assert.deepEqual(check("1, 20-44, 80"), []);
+  for (const invalid of ["0", "20-0", "44-20", "20-44, 60-50"]) {
+    assert.ok(check(invalid).length, invalid);
+  }
+  const review = `Review Ko
+- Spec: ${button}
+- Target: packages/ui/src/components/Button
+- Pass: correction
+- Findings:
+  - CR-001
+    - Owner: ui-dev
+    - File: packages/ui/src/components/Button/Button.tsx:10
+    - Rule: public contract
+    - Observed: mismatch
+    - Required correction: use the public name
+
+${REVISION_TICKET}`;
+  const validate = (text) => validateArtifactText(text, { role: "ui-review" }).issues;
+  assert.deepEqual(validate(review), []);
+  assert.ok(validate(review.replace(":10", ":0")).length);
+  assert.ok(validate(review.replace("ui/src/components/Button/Button.tsx", "ui/../db/File.ts")).length);
+  assert.ok(validate(review.replace("Review Ko", "Review Go")).length);
 });

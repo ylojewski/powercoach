@@ -2,7 +2,7 @@
 
 ## Stack
 
-Use the manager stack already present in the current manager working directory:
+Use the existing test stack in `apps/manager`:
 
 - Vitest.
 - `@testing-library/react`.
@@ -35,7 +35,7 @@ Cover:
 - RTK Query/store side effects when they are user-visible or product-critical;
 - manager use of public `@powercoach/ui` contracts.
 
-For client integration use the real store and public `@powercoach/data-react/rtk` exports. Observe requests at the fetch boundary and restore mocks and cache state. If a test would require private UI markup, an invented client field or another missing public capability, return `Blocked` to Delivery.
+For client integration use the real store and public `@powercoach/data-react/rtk` exports. Observe requests at the fetch boundary and restore mocks and cache state. If a test would require private UI markup, an invented client field or another missing public capability, return `Blocked`.
 
 ## Result
 
@@ -49,9 +49,6 @@ Test Ready
 - Addresses: <none or CR-*/QA-*/SQ-* IDs>
 - Untestable findings:
   - <none or concise list>
-
-Spec Revision Ticket
-...
 ```
 
-Do not include backticks in delivery artifacts.
+Follow the [Manager rules for control fields, assets and tickets](../../shared/powercoach-manager-contract.md#global-delivery-rules).

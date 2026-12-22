@@ -24,7 +24,7 @@ Base UI source note: compound packages such as Tabs use `export * as Tabs from '
 ## Stateful Public API
 
 Powercoach state APIs follow the approved spec and Base UI documentation.
-Controlled usage is always allowed when the primitive supports it.
+A primitive supporting controlled usage permits a controlled API. Leave unresolved state choices to the [authoring process](../../ui-po/references/spec-authoring-policy.md#decisions).
 
 Expose uncontrolled state only when both conditions are true:
 
@@ -53,7 +53,7 @@ not document a matching uncontrolled counterpart, return `Blocked`.
 Props interfaces extend the root element or overridden Base UI primitive props:
 
 ```ts
-export interface ButtonRootProps extends BaseUiButton.Props {}
+export interface ButtonProps extends BaseUiButton.Props {}
 ```
 
 or:
@@ -83,7 +83,8 @@ Do not invent domain-specific prop names such as `label`, `onLogin`, `progressLa
 - Use `className` as a composition surface. Consumer classes may extend
   styling, but conflicting Tailwind utilities are not a deterministic override
   API; expose documented visual variants as props.
-- Use Base UI `mergeProps` to compose Powercoach props, Base UI props, consumer props, `className`, `style`, event handlers, and refs.
+- Use Base UI `mergeProps` for compatible props, event handlers, class strings and style objects. Resolve state-dependent values against the Base UI state before merging them.
+- [`mergeProps` retains only the rightmost ref](../../ui-stack/references/base-ui-1.9/react/utils/merge-props.md). Forward a single ref unchanged. When several refs must receive the node, compose them separately or use [Base UI render composition](../../ui-stack/references/base-ui-1.9/react/handbook/composition.md).
 - Keep dimensions stable across hover, focus, selected, loading, and disabled states.
 - Do not create `cn` unless the task proves it is needed.
 
@@ -117,28 +118,33 @@ Do not compose classes manually with arrays, `filter(Boolean)`, `join(' ')`, tem
 
 Use `mergeProps` to compose className layers when merging user props, Base UI props, and Powercoach styling. Be conscious that Base UI `mergeProps` concatenates `className` values rightmost-first; avoid conflicting utilities across layers and do not rely on class order to resolve Tailwind conflicts.
 
-Preferred shape:
+Preserve consumer props, including `ref` and `style`, on the primitive. Resolve the optional `className` callback with the actual state.
 
 ```tsx
+import { Button as BaseUiButton } from '@base-ui/react/button'
 import { mergeProps } from '@base-ui/react/merge-props'
+import type { ReactElement } from 'react'
 
-export function ButtonRoot({ children, ...props }: ButtonRootProps): ReactElement {
+export interface ButtonProps extends BaseUiButton.Props {}
+
+export function Button({ className, ...props }: ButtonProps): ReactElement {
   return (
     <BaseUiButton
-      {...mergeProps<'button'>(
-        {
-          className: `
-            inline-flex items-center justify-center
-            border border-foreground bg-background text-foreground
-            transition-colors duration-200 ease-out
-            focus-visible:outline-2 focus-visible:outline-offset-2
-          `
-        },
-        props
-      )}
-    >
-      {children}
-    </BaseUiButton>
+      {...props}
+      className={(state) =>
+        mergeProps<'button'>(
+          {
+            className: `
+              inline-flex items-center justify-center
+              border border-foreground bg-background text-foreground
+              transition-colors duration-200 ease-out
+              focus-visible:outline-2 focus-visible:outline-offset-2
+            `
+          },
+          { className: typeof className === 'function' ? className(state) : className }
+        ).className
+      }
+    />
   )
 }
 ```
@@ -146,12 +152,12 @@ export function ButtonRoot({ children, ...props }: ButtonRootProps): ReactElemen
 Forbidden shape:
 
 ```ts
-const BUTTON_ROOT_CLASS_NAME = `
+const BUTTON_CLASS_NAME = `
   inline-flex items-center justify-center
   border border-foreground bg-background text-foreground
 ` as const
 
-const classNameValue = [BUTTON_ROOT_CLASS_NAME, className].filter(Boolean).join(' ')
+const classNameValue = [BUTTON_CLASS_NAME, className].filter(Boolean).join(' ')
 ```
 
 CVA definitions should use the same grouped multiline style for base classes, variants, compound variants, and defaults.
@@ -162,21 +168,10 @@ Use Base UI animation conventions for parts that enter, exit, mount, unmount, or
 
 Use the same public-contract mindset for custom Powercoach motion. A named animation pattern should expose a small public contract through documented `data-*` attributes, semantic ARIA state, lifecycle attributes, or public CSS variables instead of existing only as private Tailwind classes.
 
-Reusable named animation primitives live in:
-
-```text
-src/animations/<AnimationName>
-```
-
-Their specs live in:
-
-```text
-docs/design-system/animations/<AnimationName>.md
-```
-
-When a component consumes a reusable animation, do not reimplement the pattern inside the component family. Import or compose the animation primitive and keep component-specific state wiring in the component family.
-
-Consuming components expose named motion according to [component-conventions.md](component-conventions.md). They must not duplicate the reusable animation's internal lifecycle tests or visual mechanics.
+Follow the [animation family conventions](component-conventions.md#reusable-animation-structure)
+for file placement and `data-motion`. Compose the reusable primitive and keep
+component-specific state wiring in the consuming family. Do not duplicate the
+animation's internal lifecycle tests or visual mechanics.
 
 Reusable animation implementation follows the engine named by the approved spec,
 [motion-react.md](motion-react.md), and the local Base UI animation handbook.

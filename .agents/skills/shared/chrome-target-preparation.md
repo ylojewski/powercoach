@@ -12,10 +12,10 @@ Check the resulting URL before interacting or collecting evidence. If an unexpec
 
 ## Prepare one target
 
-Start with the current worker’s Brave connection. The [startup check](../brave-connect/SKILL.md#startup) uses the Manager origin. For a rendered inspection, the target skill first calls [session mode](../brave-connect/SKILL.md#session) locally and uses its own origin.
+The [startup worker](../brave-connect/SKILL.md#startup) already has its Brave connection and uses the Manager origin. For an inspection, first run [`$brave-connect` in session mode](../brave-connect/SKILL.md#session) in this worker, even after a successful startup. Use the origin specified by the target skill.
 
 1. Create a fresh tab with `browser.tabs.new()` and navigate to the exact origin. Verify the resulting URL before proceeding.
 2. Acquire the tab’s CDP capability using `tab.capabilities.get("cdp")` and read its documentation. Send `Page.enable` and `Runtime.enable`. Wait for `document.readyState === "complete"`, verify the origin again and exclude redirects and error documents.
-3. On setup failure close the new tab. On success keep the tab and CDP binding in the current session for the calling workflow. The caller closes its own tabs in `finally` at the end of the pass, including failures.
+3. On setup failure close the new tab. On success return the tab and enabled CDP binding to the caller in the same session. The caller owns inspection and any verdict. It closes its own tabs in `finally` at the end of the pass, including failures.
 
-For any failure return the [shared blocker](powercoach-ui-contract.md#shared-blocker) with the failing step, target, reason and recovery condition. The host Delivery owns recovery. Never substitute the in-app browser, standalone automation, headless mode, source inspection or a DOM-only check.
+For any failure, including cleanup, return [`Blocked`](powercoach-ui-contract.md#shared-blocker) to the caller with the mode, failing step, target, reason and recovery condition. During delivery, relay the failure through the area to [`$delivery` for recovery](environment.md#failure-and-recovery). The startup worker reports directly to `$delivery`. Never substitute another browser surface, standalone automation, headless mode, source inspection or a DOM-only check.

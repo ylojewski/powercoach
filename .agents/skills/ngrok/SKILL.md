@@ -1,6 +1,6 @@
 ---
 name: ngrok
-description: Ouvrir ou réutiliser deux tunnels ngrok HTTPS pour partager le Manager Powercoach sur 3000 et Storybook sur 6006. Vérifier pnpm dev, autoriser les hôtes exacts dans Vite et Storybook et rendre les deux URL. Pour une demande de partage ou de liens ngrok, hors QA navigateur.
+description: Partager Manager et Storybook sur demande explicite via deux tunnels ngrok HTTPS vérifiés localement. Utilisation autonome, hors livraison et QA navigateur.
 ---
 
 # Partager Manager et Storybook
@@ -14,12 +14,9 @@ Ne jamais ouvrir les URL ngrok dans un navigateur.
 
 ## 1. Réutiliser la pile locale
 
-Suivre [le démarrage et les contrôles des services](../shared/services.md).
-Identifier le PID racine, son terminal, le checkout et les enfants Turbo.
-Attendre la génération et les reconstructions en cours. Si nécessaire, démarrer
-une seule fois `pnpm dev` dans un terminal persistant. Exiger Manager sur
-`3000`, Storybook sur `6006` et les deux réponses de santé API avant de partager.
-En cas de conflit, donner le port et son propriétaire. Garder les ports imposés.
+Suivre [le démarrage et les contrôles des services](../shared/services.md)
+jusqu’à disponibilité de toute la pile. Conserver le PID racine et son
+terminal pour un éventuel redémarrage ciblé à l’étape 3.
 
 ## 2. Obtenir deux tunnels
 
@@ -33,8 +30,8 @@ leur ordre. Si un tunnel manque, créer seulement celui qui manque via
 de [la configuration](assets/ngrok.yml) en JSON. Vérifier le résultat avant
 toute nouvelle création. Ne pas toucher aux autres tunnels. En cas de port occupé par un autre processus ou d’agent ambigu, arrêter.
 
-Si aucun agent ne tourne, utiliser le chemin indiqué par `ngrok config check`
-et la configuration du dépôt en complément. Depuis un terminal persistant,
+Si aucun agent ne tourne, adapter `config` au chemin indiqué par `ngrok config check`.
+Ajouter la configuration du dépôt en complément. Depuis un terminal persistant,
 lancer **un seul agent** pour les deux noms.
 
 ```sh
@@ -55,8 +52,8 @@ node .agents/skills/ngrok/scripts/check.mjs
 ```
 
 Le contrôle associe chaque URL à sa cible et envoie les en-têtes `Host`
-uniquement en local. Il vérifie les pages, les clients Vite, l’iframe
-Storybook et le rejet de l’hôte de l’autre service.
+uniquement en local. Pour chaque page, client Vite et iframe Storybook,
+il vérifie le type de réponse et exige un HTTP 403 avec l’hôte de l’autre service.
 
 - **Code 0** — conserver la session et passer au résultat.
 - **Code 1** — diagnostiquer la cause indiquée. Un problème de tunnel ou

@@ -12,10 +12,10 @@ Keep evidence and disposable probes in a QA-owned temporary directory outside so
 
 **HTTP and persisted behavior.** Use the real Fastify application via `inject`. The current harness is `appTest` from `@/test/utils`; its fixture supplies `app`, and `db` on demand for arrangements. Vitest's global setup starts a PostgreSQL 16 Testcontainer, then migrates and seeds a unique database per suite. The compiled `@powercoach/api` entry starts a listening server; the harness provides the application instance for injection.
 
-For example, in a disposable candidate copy, put your own `case.test.ts` under `apps/api/test/qa-run/`. Import `appTest`, arrange the spec's starting state, invoke `await app.inject({ method, url, headers, payload })` with the applicable request fields and assert the expected status, headers and body. Capture the method, exact target, fixture, sanitized request and observed response in the temporary evidence directory. Run from the repository root with Node 26:
+For example, in a disposable candidate copy, put your own `case.test.ts` under `apps/api/test/qa-run/`. Import `appTest`, arrange the spec's starting state, invoke `await app.inject({ method, url, headers, payload })` with the applicable request fields and assert the expected status, headers and body. Capture the method, exact target, fixture, sanitized request and observed response in the temporary evidence directory. Run from the repository root using the [repository toolchain](../../shared/delivery.md#toolchain). In a copy without Git metadata, set `PULL_SLUG` explicitly because [the seed script](../../../../packages/db/scripts/seed.ts) otherwise reads the Git branch. Use the candidate branch normalized by that script for additive data. The example uses only the main seed.
 
 ```sh
-pnpm --filter @powercoach/api exec vitest run test/qa-run/case.test.ts
+PULL_SLUG=main pnpm --filter @powercoach/api exec vitest run test/qa-run/case.test.ts
 ```
 
 Derive assertions independently from the approved spec. A passing existing integration suite or repository mock cannot stand in for the QA observation. For writes, observe the agreed effect through a subsequent public operation where available. Use a scoped database fixture when a persisted precondition or effect needs independently established data. Query fixture identifiers at runtime if seeding allocates them. Use only a disposable database for deliberate missing-data, isolation or retry scenarios. Release connections, fixtures and containers when finished.

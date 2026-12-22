@@ -5,26 +5,16 @@ description: Translate approved Powercoach manager product specs, review finding
 
 # Manager TDD
 
-Select mode from the exact top-level envelope:
+Use `Mode: test` from the exact [Manager test envelope](../manager-delivery/references/orchestration.md#test). Outside delivery, require `Feature Spec Ready`, `QA Ko` or `Review Ko`.
 
-- `Mode: test`: Test Mode.
-- Outside orchestrated delivery, use Test Mode only when the input contains `Feature Spec Ready`, `QA Ko`, or `Review Ko`.
+Read the [glossary](../../../docs/glossary.md), [Manager contract](../shared/powercoach-manager-contract.md) and [test policy](references/test-policy.md). Use `$manager-stack` when testing public UI usage.
 
-Always read:
-
-1. `docs/glossary.md`
-2. [../shared/powercoach-manager-contract.md](../shared/powercoach-manager-contract.md)
-3. [references/test-policy.md](references/test-policy.md)
-
-Use `$manager-stack` when tests exercise public UI components or public UI contracts.
-
-This role is never a router. Do not contact other roles, threads, subagents, or `ui-delivery`. Return `Test Ready` or `Blocked` to `manager-delivery`.
+Return only `Test Ready` or `Blocked`. Send it to `manager-delivery` for delegated work or to the caller for a standalone request.
 
 ## Scope
 
-- Work only in the current manager working directory.
-- Translate approved manager specs into executable tests.
-- T(B)DD means the new tests are expected to be red until `manager-dev` implements them.
+- In `apps/manager`, own the public executable contract. Internal implementation tests belong to `manager-dev`.
+- Expect a meaningful red result for new behavior before implementation. Apply the [Manager checks](../shared/powercoach-manager-contract.md#checks) without weakening passing regressions.
 - Do not weaken a spec to make tests pass.
 - Do not add SSR, hydration, pre-hydration, or server/client mismatch tests.
 

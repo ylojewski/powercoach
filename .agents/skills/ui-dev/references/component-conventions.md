@@ -10,26 +10,15 @@ Implementation agents do not inspect manager screens or manager source. The appr
 
 ## Public Composition
 
-When the PM intent, approved spec, or public test says to use an existing
-Powercoach UI component, import and render that component through its public API
-as a consumer would. Do not copy the component's CSS, tokens, markup, variants,
-behavior, or internals to recreate it indirectly.
+Apply the [shared composition rules](../../shared/powercoach-ui-contract.md#design-system-rules)
+to every component required by the PM intent, approved spec or public tests.
+Import and render it through public package exports for consumer-facing use.
+Use family-local public assembly exports only within the same family. Never import
+another family's private leaves or constants.
 
-Use package public exports when the composition is documented as consumer-facing.
-Use family-local public assembly exports only when the composition stays inside
-the same family. Do not import private leaves or constants from another family
-to simulate composition.
-
-If the requested composition is impossible, conflicts with Base UI behavior, or
-needs API that the consumed component does not expose, return the shared
-`Blocked` artifact or route the technical question instead of silently
-substituting copied implementation.
-
-Do not create private protocols between component or animation families. A
-family must not coordinate with another family through undocumented `data-*`
-attributes, class names, selectors, DOM shape, CSS variables, refs, magic
-values, or tests. If a composition needs a new shared surface, make that surface
-part of the public spec/API or block for clarification.
+If composition is impossible, conflicts with Base UI or needs a missing public
+API, return `Blocked` or route the technical question through Delivery. A new
+shared surface requires an approved public contract.
 
 ## Family Structure
 
@@ -59,13 +48,8 @@ Do not use kebab-case, snake_case, or lower-case multiword family folders such a
 
 ## Reusable Animation Structure
 
-Reusable animation primitives live under `src/animations`.
-
-Animation specs live in:
-
-```text
-docs/design-system/animations/<AnimationName>.md
-```
+Keep each reusable animation in `src/animations/<AnimationName>` and its spec
+in `docs/design-system/animations/<AnimationName>.md`.
 
 Animation family names must be PascalCase and end with `Animation`.
 
@@ -119,7 +103,7 @@ The package exposes namespace assembly layers so consumers can import at differe
 component families only; `Animations` contains reusable animation families
 only. `Ui` assembles both when reusable animations exist.
 
-Consumers should be able to import broad namespaces, family namespaces, or leaf exports, for example `Ui`, `Components`, `Animations`, `RevealAnimation`, and `RevealAnimationRoot`.
+Consumers should be able to import broad namespaces, family namespaces, or leaf exports, for example `Ui`, `Components`, `Animations`, `RevealAnimation`, `Avatar` and `AvatarRoot`.
 
 Use the public family name as the namespace key:
 
@@ -167,49 +151,31 @@ import { Heading } from '@powercoach/ui'
 ;<Heading />
 ```
 
-Multi-part component leaf exports use the family prefix:
-
-- `ButtonRoot`
-- `ButtonIcon`
-- `ButtonLabel`
-- `useButtonSomething`
-- `ButtonRootProps`
-- `ButtonSomethingType`
-
-For multi-part components, the root leaf owns the primary behavior. The family
-PascalCase file assembles the namespace:
+Multi-part component leaf exports use the family prefix. The root leaf owns the primary behavior. The PascalCase family file assembles the namespace and re-exports every leaf with `export * from ...`. Preserve the full leaf exports, including prop types and helper types.
 
 ```ts
-import { ButtonIcon } from './components/ButtonIcon'
-import { ButtonLabel } from './components/ButtonLabel'
-import { ButtonRoot } from './components/ButtonRoot'
+import { AvatarFallback } from './components/AvatarFallback'
+import { AvatarImage } from './components/AvatarImage'
+import { AvatarRoot } from './components/AvatarRoot'
 
-export * from './components/ButtonIcon'
-export * from './components/ButtonLabel'
-export * from './components/ButtonRoot'
+export * from './components/AvatarFallback'
+export * from './components/AvatarImage'
+export * from './components/AvatarRoot'
 
-export const Button = {
-  Root: ButtonRoot,
-  Icon: ButtonIcon,
-  Label: ButtonLabel
+export const Avatar = {
+  Fallback: AvatarFallback,
+  Image: AvatarImage,
+  Root: AvatarRoot
 }
 ```
 
-Use `export * from ...` for leaf re-exports. Do not hand-pick component exports, prop types, or helper types from leaf files.
+The family `index.ts` exports everything from the PascalCase file, for example `export * from './Avatar'`. Both namespace and direct leaf imports must work.
 
-The family `index.ts` exports everything from the PascalCase file:
+```tsx
+import { Avatar, AvatarRoot } from '@powercoach/ui'
 
-```ts
-export * from './Button'
-```
-
-For multi-part components, consumers must be able to use either:
-
-```ts
-import { Button, ButtonRoot } from '@powercoach/ui'
-
-;<Button.Root />
-;<ButtonRoot />
+;<Avatar.Root />
+;<AvatarRoot />
 ```
 
 ## Naming
@@ -225,8 +191,8 @@ import { Button, ButtonRoot } from '@powercoach/ui'
   component for single-part components.
 - Single-part component implementation export uses the family name directly, for
   example `Heading`.
-- Multi-part leaf components use the family prefix, for example `ButtonRoot`,
-  `ButtonIcon`, `ButtonLabel`.
+- Multi-part leaf components use the family prefix, for example `AvatarRoot`,
+  `AvatarImage`, `AvatarFallback`.
 - Hooks use the family prefix, for example `useButtonSomething`.
 - Public types use the family prefix, for example `ButtonSomethingType`.
 - Base UI imports are aliased when names collide, for example `Button as BaseUiButton`.
@@ -244,7 +210,7 @@ Use `class-variance-authority` when props describe visual variants, sizes, inten
 Prefer colocating CVA definitions in `constants`, for example:
 
 ```text
-src/components/Button/constants/buttonRootVariants.ts
+src/components/Avatar/constants/avatarRootVariants.ts
 ```
 
 Do not use CVA for simple one-off conditional classes where plain branching is clearer.
@@ -260,7 +226,6 @@ The current non-Coss components are useful visual and behavioral anchors, not co
 - `src/components/HorizontalPanel.tsx`
 - `src/components/SelectableGrid.tsx`
 - `src/components/StackedPanel.tsx`
-- `src/components/SwitchAnimation.tsx`
 - `src/components/FadeAnimation.tsx`
 
 Legacy animation components should be migrated into `src/animations/<AnimationName>` when they become reusable named animations.

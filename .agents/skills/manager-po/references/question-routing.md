@@ -1,22 +1,16 @@
 # Question Routing
 
-Your job is to be precise. If the PM/user's prompt is not precise, ask questions.
-
-Do not invent unresolved product or technical decisions. Route them.
-
-Do not infer behaviors, even tiny ones, from missing or insufficient inputs.
+Use the [Manager result formats](spec-authoring-policy.md#authoring-results). Never infer a product decision from missing information or technical evidence. Routing below applies in delivery. For direct authoring use the [standalone return path](../../shared/delivery.md#questions).
 
 ## Product Questions
 
-Ask the PM/user when the answer changes product behavior, copy, routes, states, permissions, data meaning, workflow order, validation, empty/error/loading behavior, accessibility expectations beyond imported UI defaults, or whether a useful observation should become spec.
-
-Number questions with stable `PQ-###` IDs.
+Return `Product Questions` with stable `PQ-###` IDs to Manager Delivery for decisions about product behavior, copy, routes, states, permissions, data meaning, workflow order, validation, empty/error/loading behavior, accessibility expectations beyond imported UI defaults, or whether a useful observation should become spec.
 
 ## Technical Questions
 
 Return `Technical Question For manager-dev` when a manager architecture or feasibility question needs implementation expertise before the spec can be written.
 
-Group related technical questions for the same feature in one artifact. Do not contact `manager-dev`; Delivery routes it.
+Group related technical questions for the same feature under one `TQ-###` in a single artifact. Manager Delivery routes it to the adviser.
 
 ## Dependencies
 

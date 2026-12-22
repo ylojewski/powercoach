@@ -19,7 +19,7 @@ date: 2026-07-02
 ---
 ```
 
-Write new and revised specifications in French, including the title, examples and use cases. Keep identifiers, literal contracts, metadata and the validator's exact section headings and labels below. Use these four sections in order.
+Follow the [French specification rules](../../shared/delivery.md#specification-language). Use these four sections in order.
 
 1. `## Overview` identifies who consumes the capability, what outcome they need and where its scope ends.
 2. `## Public Contract` defines the operation or exported surface. For HTTP, name its method and exact versioned path, including a significant trailing slash. Describe relevant parameters and wire types, required and optional inputs, omission versus null, success status and payload, and agreed errors. State ordering, scope, effects, idempotency, privacy or dependency on existing records when those affect the outcome. Include the OpenAPI path/operation ID or public client import, generated signature and consumer action when the change affects those surfaces. For a transverse specification, describe the artifact/package, inputs, outputs and consumer-observable guarantees directly.
@@ -40,12 +40,12 @@ Use fixtures and realistic public shapes; business email fields can be public da
 
 For a new spec propose revision 1. For a changed approved contract propose current revision plus one. Use the ISO calendar date of the PM's approval. If an existing document lacks reliable baseline metadata, report that specific blocker. Avoid resetting or guessing its revision. On a correction, read the complete accepted Spec Questions and their verbatim PM decisions.
 
-After the contract is decidable, return a final Product Questions item with the full bounded behavior, proposed revision and planned ticket scope, and ask for go/no-go. An explicit go for that exact content authorizes the write. A prior approval for the same scope remains valid. Once approved, write the file and run the validator from the repository root using the Node 26 toolchain:
+Ask for explicit approval of the full bounded behavior and revision. In delivery, include both and the planned ticket scope in a final Product Questions item. An explicit go for that exact content authorizes the write. A prior approval for the same scope remains valid. Once approved, write the file and run the validator from the repository root using the [repository toolchain](../../shared/delivery.md#toolchain).
 
 ```sh
 node .agents/skills/api-po/scripts/spec/validate.ts apps/api/docs/specifications/v1/coach/roster.md
 ```
 
-Use the actual approved path. As a skill maintainer, run the validator's own checks with `node --test .agents/skills/api-po/scripts/spec/validate.test.ts`. If validation fails, fix the spec's structure and rerun it. The validator checks frontmatter, path, contract structure and traceability. The author still verifies the substance against the PM's decisions.
+Use the actual approved path. If validation fails, fix the spec's structure and rerun it. The validator checks frontmatter, path, contract structure and traceability. The author still verifies the substance against the PM's decisions.
 
-Return Specification Ready with the matching Spec Revision Ticket defined in the [artifact reference](../../api-delivery/references/artifacts.md). Keep the ticket outside the spec. Its scope states the exact approved public behavior and cites the final lines for each point. Preserve accepted SQ IDs in Addresses. A new approved revision gets a new ticket. Within a linked change, produce one revision and ticket for each affected spec and preserve the batch supplied by Delivery.
+In delivery, return Specification Ready with the matching Spec Revision Ticket defined in the [artifact reference](../../api-delivery/references/artifacts.md). Keep the ticket outside the spec. Its scope states the exact approved public behavior and cites the final lines for each point. Preserve accepted SQ IDs in Addresses. A new approved revision gets a new ticket. For [linked work](../../api-delivery/references/orchestration.md#linked-work-validation-and-recovery), obtain approval for each initial spec separately and preserve any existing batch on amendment.

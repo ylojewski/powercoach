@@ -2,6 +2,24 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
 export const slug = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'
+
+function specPaths(root: string, pattern: string) {
+  return { path: new RegExp(`^${root}/${pattern}$`), relative: new RegExp(`^${pattern}$`), root }
+}
+
+export const specs = {
+  api: specPaths(
+    'apps/api/docs/specifications',
+    `(v[1-9]\\d*|transverse)/(?:${slug}/)*${slug}\\.md`
+  ),
+  db: specPaths('packages/db/docs/specifications', `(?!transverse\\.md$)(?:${slug}/)*${slug}\\.md`),
+  manager: specPaths('apps/manager/docs/specs', '(?:[\\w-]+/)*[\\w-]+\\.md'),
+  ui: specPaths(
+    'packages/ui/docs/design-system',
+    '(components|animations)/([A-Z][A-Za-z0-9]*)\\.md'
+  )
+}
+
 const required = ['Overview', 'Public Contract', 'Examples', 'Use Cases'] as const
 
 interface Section {
@@ -9,7 +27,7 @@ interface Section {
   lines: string[]
 }
 
-function readMarkdown(markdown: string) {
+export function readMarkdown(markdown: string) {
   const lines = markdown.replace(/^\uFEFF/, '').split(/\r?\n/)
   // Code examples can contain headings, control labels or a GitHub-style fenced example.
   const prose: string[] = []

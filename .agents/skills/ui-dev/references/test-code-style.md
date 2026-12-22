@@ -33,7 +33,7 @@ Internal tests follow this same test code style. They should stay scoped to the 
 ## File Order
 
 1. Imports.
-2. `vi.mock(...)` declarations.
+2. All top-level `vi.mock(...)` declarations immediately after imports.
 3. Types and interfaces used only to type test input/output fixtures.
 4. Static constants as uppercase `as const`.
 5. The top-level `describe(<export name>, () => {})` block.
@@ -42,15 +42,11 @@ Do not add an export section to test files.
 
 ## Mocks
 
-Place all top-level `vi.mock(...)` declarations immediately after imports.
-
-Do not put constants, types, fixtures, or `describe(...)` before top-level mocks.
-
 When mocking imported functions, type them with `MockedFunction` or `vi.mocked(...)`:
 
 ```ts
 import { resolveAnimationState } from './resolveAnimationState'
-import { describe, expect, it, type MockedFunction, vi } from 'vitest'
+import { beforeEach, describe, type MockedFunction, vi } from 'vitest'
 
 vi.mock('./resolveAnimationState', () => ({
   resolveAnimationState: vi.fn()
@@ -72,13 +68,13 @@ Avoid untyped mocked functions in assertions and setup.
 The top-level suite name is the export under test:
 
 ```ts
-describe('ButtonRoot', () => {})
+describe('Button', () => {})
 ```
 
 Use nested `describe('when ...', () => {})` blocks when several tests share setup:
 
 ```ts
-describe('ButtonRoot', () => {
+describe('Button', () => {
   describe('when disabled', () => {})
 })
 ```

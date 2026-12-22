@@ -1,10 +1,10 @@
-import { inspectSpec, inspectSpecFile, runSpecCli, slug } from '../../../shared/scripts/spec.ts'
+import { inspectSpec, inspectSpecFile, runSpecCli, specs } from '../../../shared/scripts/spec.ts'
 
-export const specRoot = 'packages/db/docs/specifications'
-const allowedPath = new RegExp(`^(?!transverse\\.md$)(?:${slug}/)*${slug}\\.md$`)
+const { relative: allowedPath, root: specRoot } = specs.db
+export { specRoot }
 
 export function isDbSpec(path: string) {
-  return path.startsWith(`${specRoot}/`) && allowedPath.test(path.slice(specRoot.length + 1))
+  return specs.db.path.test(path)
 }
 
 export function validateSpec(markdown: string, pathWithinSpecs: string): string[] {

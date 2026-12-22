@@ -28,7 +28,7 @@ Declare types/interfaces only when they type the input or output of the exported
 Examples:
 
 ```ts
-export interface ButtonRootProps extends BaseUiButton.Props {}
+export interface ButtonProps extends BaseUiButton.Props {}
 ```
 
 ```ts
@@ -48,18 +48,14 @@ In test files, add top-level types only when they make test fixtures meaningfull
 Local component-file constants must be uppercase and `as const`.
 
 ```ts
-const BUTTON_ROOT_DEFAULT_VARIANT = 'primary' as const
+const BUTTON_DEFAULT_VARIANT = 'primary' as const
 ```
 
 Use local component-file constants for small scalar values only when the value is used at least twice in the file.
 
-Inline one-off literal values such as `type="button"`. Do not create constants like `LOGIN_BUTTON_ROOT_DEFAULT_TYPE = 'button' as const` when the value is used once.
+Inline one-off literal values such as `type="button"`. Do not create constants like `LOGIN_BUTTON_DEFAULT_TYPE = 'button' as const` when the value is used once.
 
-Do not create long `*_CLASS_NAME` constants in component files. Long Tailwind class bundles are styling layers, not component constants.
-
-Do not compose classes manually with arrays, `filter(Boolean)`, `join(' ')`, template concatenation, or local class helper functions in component files.
-
-Use Base UI `mergeProps` to compose Powercoach props, Base UI props, consumer props, `className`, `style`, handlers, and refs.
+Follow the [styling policy](api-style-policy.md#styling) for `mergeProps`, class composition and CVA placement.
 
 If a value cannot be represented cleanly with `as const`, or if it is complex, shared, dynamic, variant-related, or used by multiple files, move it to the family `constants` folder.
 
@@ -72,7 +68,7 @@ export const BUTTON_VARIANT_NAMES = ['primary', 'secondary'] as const
 CVA and variant builders live in `constants` too, but they may keep camelCase names because they are callable style definitions rather than scalar runtime constants:
 
 ```ts
-export const buttonRootVariants = cva(...)
+export const buttonVariants = cva(...)
 ```
 
 React contexts live in the family `constants` folder, never in `components/`
@@ -92,10 +88,6 @@ Context values may use camelCase because they are React identity objects, not
 scalar constants. The paired value type stays in the same file even when it is
 internal to the family.
 
-For long Tailwind class groups, prefer `mergeProps` with grouped multiline `className` props. Use CVA definitions in the family `constants` folder only when props describe visual variants, sizes, intents, density, or related appearance combinations.
-
-Group multiline class strings by visual theme, for example layout, surface, state, motion, and accessibility.
-
 ## Export Shape
 
 Use function declarations for implementation exports.
@@ -103,7 +95,7 @@ Use function declarations for implementation exports.
 Components:
 
 ```ts
-export function ButtonRoot({ ...props }: ButtonRootProps): ReactElement {}
+export function Button({ ...props }: ButtonProps): ReactElement {}
 ```
 
 Hooks:
@@ -124,15 +116,14 @@ Do not use `export const` for components or hooks unless there is a concrete tec
 
 Do not add isolated top-level helper functions in component files.
 
-If logic is small and used once, keep it inline in the exported component. If logic is reused by at least two components, move it to the family `utils` folder.
+Keep small, single-use logic inline in the exported component.
 
 Do not use CSS Modules or CSS-in-JS in component files. Use Tailwind CSS utilities, CSS variables, and package style sheets.
 
 ## Utils
 
-Use a `utils` file only when the utility is shared by at least two components in the family.
-
-Utility files follow the same order and export-shape rules as other files.
+Use a family `utils` file exactly when at least two components in the family
+share the logic. Apply the usual file order and export-shape rules.
 
 ## Base UI Wrappers
 

@@ -5,11 +5,13 @@ description: Author and revise PM-approved Powercoach UI component and animation
 
 # UI PO
 
-Use `Mode: authoring` from the top-level UI Delivery envelope. Outside delivery, default to authoring when no mode is supplied. Independent rendered QA belongs to a separate `ui-qa` worker.
+In delivery, require `Mode: authoring` in the UI envelope. Return artifacts only to `ui-delivery` for routing. Independent rendered QA belongs to `ui-qa`.
+
+When invoked directly, use [standalone authoring](../shared/delivery.md#questions). Return results, technical questions and missing capabilities to the caller. Ask Yann directly for product decisions and approval.
 
 Read the [glossary](../../../docs/glossary.md), [UI contract](../shared/powercoach-ui-contract.md), [authoring policy](references/spec-authoring-policy.md) and [question routing](references/question-routing.md).
 
-Follow [shared delivery](../shared/delivery.md) and consult the [domain glossary](../../../docs/domain-glossary.md) for relevant concepts. For incoming or outgoing dependencies use the [shared protocol](../shared/dependencies.md) with scope `ui`. Only `ui-po` may propose a UI `Dependency Intent`.
+Consult the [domain glossary](../../../docs/domain-glossary.md) for relevant concepts. In delivery, for incoming or outgoing dependencies use the [shared protocol](../shared/dependencies.md) with scope `ui`. Only `ui-po` may propose a UI `Dependency Intent`.
 
 ## Scope
 
@@ -17,7 +19,6 @@ Follow [shared delivery](../shared/delivery.md) and consult the [domain glossary
 - Do not implement components, tests, stories, tokens, or migrations.
 - Do not read implementation, test, story or Manager source.
 - Use `$ui-stack` for Base UI evidence. Use `$manager-inspect` only for an explicit PM reference as directed by the authoring policy.
-- Return the authoring artifact to `ui-delivery`. Never route work or contact other workers or threads.
 
 Use the shared `Blocked` artifact for missing evidence or unavailable inspection.
 When a `PM Visual Assets` block is active, inspect every listed asset according

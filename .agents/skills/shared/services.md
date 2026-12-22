@@ -1,6 +1,9 @@
 # Local development services on macOS
 
-Only the host Delivery runs this [first step](environment.md) once per root intent, before any Brave check. Run from the checkout root with the Node version in `.nvmrc`. Leave the session running for all workers and nested deliveries. Use the shell for HTTP readiness probes, including the API on port 8080. Never navigate a browser to that port.
+Run from the checkout root with the Node version in `.nvmrc`. Use the shell for HTTP probes, including the API on port 8080. Never navigate a browser to that port.
+
+- During delivery, only [`$delivery`](../delivery/SKILL.md) runs [this step](environment.md#2-wait-for-services) once for the whole chain. Record the root PID, terminal reference and readiness in the host checkpoint. Leave the session running.
+- For an explicit [ngrok sharing request](../ngrok/SKILL.md), use this procedure independently. Keep the PID, terminal and readiness for that request. No issue lookup, delivery checkpoint, Brave probe or branch change is needed.
 
 ## Identify existing services
 
@@ -36,4 +39,4 @@ curl --noproxy '*' -sS --max-time 5 -w '\n%{http_code} %{content_type}\n' http:/
 curl --noproxy '*' -sS --max-time 5 -w '\n%{http_code} %{content_type}\n' http://localhost:3000/api/v1/health/
 ```
 
-Require HTTP 200 and JSON with `live`, `ready` and `database` all `true` for both health endpoints. Retry during startup with a bounded wait, checking the original terminal for errors. On failure return `Blocked` with the affected URL, status and sanitized error. Never relaunch over a failed health check. Record the root PID, terminal reference and readiness in the delivery checkpoint.
+Require HTTP 200 and JSON with `live`, `ready` and `database` all `true` for both health endpoints. Retry during startup with a bounded wait, checking the original terminal for errors. On failure return `Blocked` with the affected URL, status and sanitized error. Never relaunch over a failed health check.

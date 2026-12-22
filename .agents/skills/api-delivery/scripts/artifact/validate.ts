@@ -19,38 +19,44 @@ import {
 } from './blocks.ts'
 
 const inputs = {
+  'advice-answer': ['api-po', 'Technical Question For api-dev', 'Technical Specification Advice'],
+  'advice-request': ['api-dev-advice', 'Technical Question For api-dev'],
+  'approve-change': ['api-po', 'Spec Questions', 'PM Decision', 'Product Questions', 'PM Answers'],
+  implementation: ['api-dev', 'Test Ready'],
+  'implementation-qa': ['api-dev', 'QA Ko', 'Test Ready'],
+  'implementation-review': ['api-dev', 'Review Ko', 'Test Ready'],
   intent: ['api-po', 'PM Intent'],
   'product-answer': ['api-po', 'Product Questions', 'PM Answers'],
-  'advice-request': ['api-dev-advice', 'Technical Question For api-dev'],
-  'advice-answer': ['api-po', 'Technical Question For api-dev', 'Technical Specification Advice'],
-  'spec-change': ['api-po', 'Spec Questions', 'PM Decision'],
-  'approve-change': ['api-po', 'Spec Questions', 'PM Decision', 'Product Questions', 'PM Answers'],
-  test: ['api-tdd', 'Specification Ready'],
-  'test-review': ['api-tdd', 'Review Ko', 'Test Ready'],
-  'test-qa': ['api-tdd', 'QA Ko', 'Test Ready'],
-  'test-feedback': ['api-tdd', 'Test Ready'],
-  'review-feedback': ['api-review', 'Test Ready'],
-  implementation: ['api-dev', 'Test Ready'],
-  'implementation-review': ['api-dev', 'Review Ko', 'Test Ready'],
-  'implementation-qa': ['api-dev', 'QA Ko', 'Test Ready'],
-  review: ['api-review', 'Implementation Ready', 'Test Ready'],
-  'review-spec-change': ['api-review', 'Implementation Ready', 'Test Ready'],
-  'review-correction': ['api-review', 'Review Ko', 'Implementation Ready', 'Test Ready'],
-  'review-qa': ['api-review', 'QA Ko', 'Implementation Ready', 'Test Ready'],
   qa: ['api-qa', 'Implementation Ready', 'Review Go'],
   'qa-correction': ['api-qa', 'QA Ko', 'Implementation Ready', 'Review Go'],
   'qa-resume': ['api-qa', 'Spec Questions', 'PM Decision', 'Implementation Ready', 'Review Go'],
-  'qa-spec-change': ['api-qa', 'Spec Questions', 'PM Decision', 'Implementation Ready', 'Review Go']
+  'qa-spec-change': [
+    'api-qa',
+    'Spec Questions',
+    'PM Decision',
+    'Implementation Ready',
+    'Review Go'
+  ],
+  review: ['api-review', 'Implementation Ready', 'Test Ready'],
+  'review-correction': ['api-review', 'Review Ko', 'Implementation Ready', 'Test Ready'],
+  'review-feedback': ['api-review', 'Test Ready'],
+  'review-qa': ['api-review', 'QA Ko', 'Implementation Ready', 'Test Ready'],
+  'review-spec-change': ['api-review', 'Implementation Ready', 'Test Ready'],
+  'spec-change': ['api-po', 'Spec Questions', 'PM Decision'],
+  test: ['api-tdd', 'Specification Ready'],
+  'test-feedback': ['api-tdd', 'Test Ready'],
+  'test-qa': ['api-tdd', 'QA Ko', 'Test Ready'],
+  'test-review': ['api-tdd', 'Review Ko', 'Test Ready']
 } as const
 export type Stage = keyof typeof inputs
 type Binding = [skill: string, mode: string, previousSkill?: string]
 const modes: Partial<Record<Role, Binding>> = {
-  'api-po': ['api-po', 'authoring', 'api-specifications'],
-  'api-dev-advice': ['api-dev', 'technical-advice', 'api-feature'],
-  'api-tdd': ['api-tdd', 'test', 'api-test'],
   'api-dev': ['api-dev', 'implementation', 'api-feature'],
+  'api-dev-advice': ['api-dev', 'technical-advice', 'api-feature'],
+  'api-po': ['api-po', 'authoring', 'api-specifications'],
+  'api-qa': ['api-qa', 'qa', 'api-specifications'],
   'api-review': ['api-review', 'source-review'],
-  'api-qa': ['api-qa', 'qa', 'api-specifications']
+  'api-tdd': ['api-tdd', 'test', 'api-test']
 }
 const ticket = 'Spec Revision Ticket'
 const assets = 'PM Visual Assets'
@@ -76,6 +82,10 @@ function stageFor(options: Options) {
   return []
 }
 
+function activeCorrections(block: Block) {
+  return csv(block.fields.Addresses).filter((id) => /^(QA|SQ)-/.test(id))
+}
+
 function feedbackHistory(blocks: Block[], tests: Block, pending = false) {
   const relevant = blocks.filter((block) => specOf(block) === specOf(tests))
   const report = named(relevant, 'Test Feedback')[0]
@@ -89,11 +99,30 @@ function feedbackHistory(blocks: Block[], tests: Block, pending = false) {
   )
   for (const item of ruling?.items ?? []) {
     check(ids.includes(item.id), 'Unknown feedback in ruling')
+    check(decisions.has(item.id), 'Missing prior TDD decision for ' + item.id)
     if (!pending) {
       const expected = item.fields.Decision === 'correct' ? 'corrected' : 'keep'
       check(decisions.get(item.id) === expected, 'TDD decision conflicts with arbitration')
     }
   }
+}
+
+// Only a historical implementation may predate a corrected test list.
+function feedbackChangedTests(blocks: Block[], previous: Block, tests: Block) {
+  const report = named(blocks, 'Test Feedback').find((b) => specOf(b) === specOf(tests))
+  if (!report) return false
+  const corrected = new Set(
+    tests.items.filter((item) => item.fields.Decision === 'corrected').map((item) => item.id)
+  )
+  const files = report.items
+    .filter((item) => corrected.has(item.id))
+    .map((item) => item.fields.File)
+  const before = csv(previous.fields.Test)
+  const after = csv(tests.fields.Test)
+  const changed = [...before, ...after].filter(
+    (file) => before.includes(file) !== after.includes(file)
+  )
+  return changed.length > 0 && changed.every((file) => files.includes(file))
 }
 
 export function validateEnvelope(text: string, options: Options) {
@@ -102,9 +131,10 @@ export function validateEnvelope(text: string, options: Options) {
 
 function readEnvelope(text: string, options: Options, receipt: boolean) {
   const expected = stageFor(options)
-  check(expected.length > 0, 'An envelope requires a stage')
+  const binding = modes[options.role]
+  check(expected.length > 0 && binding, 'An envelope requires a stage')
   const [skill, mode, ...body] = text.trim().replaceAll('\r\n', '\n').split('\n')
-  const [name, expectedMode, previous] = modes[options.role]!
+  const [name, expectedMode, previous] = binding
   check(
     (skill === '$' + name || (receipt && previous && skill === '$' + previous)) &&
       mode === 'Mode: ' + expectedMode,
@@ -139,6 +169,11 @@ function readEnvelope(text: string, options: Options, receipt: boolean) {
   } else check(actual.length < 2, 'Multiple active tickets require a Linked SR Batch')
   if (options.tickets) matchRefs(actual, options.tickets)
 
+  // A later Dev-only pass can cite the implementation that already addressed a test finding.
+  const reuse =
+    options.stage === 'implementation-review' && named(main, 'Implementation Ready').length > 0
+  if (reuse) expected.splice(expected.indexOf('Test Ready'), 0, 'Implementation Ready')
+
   // Put the complete TF history just before the ready states for all subsequent passes.
   const interrupted = options.stage === 'test-feedback' || options.stage === 'review-feedback'
   if (expected.includes('Test Ready')) {
@@ -151,8 +186,8 @@ function readEnvelope(text: string, options: Options, receipt: boolean) {
     expected.splice(start, 0, ...history)
   }
   for (const name of expected) {
-    const group: Block[] = []
-    while (main[0]?.name === name) group.push(main.shift()!)
+    const end = main.findIndex((block) => block.name !== name)
+    const group = main.splice(0, end < 0 ? main.length : end)
     check(group.length > 0, 'Missing or misordered ' + name)
     if (ticketed.has(name)) {
       const covered = group.map(specOf)
@@ -160,13 +195,11 @@ function readEnvelope(text: string, options: Options, receipt: boolean) {
         new Set(covered).size === covered.length && covered.every((spec) => specs.includes(spec)),
         'Wrong spec coverage for ' + name
       )
-      const projection = [
-        'Review Ko',
-        'QA Ko',
-        'Spec Questions',
-        'Test Feedback',
-        'Feedback Ruling'
-      ].includes(name)
+      const projection =
+        ['Review Ko', 'QA Ko', 'Spec Questions', 'Test Feedback', 'Feedback Ruling'].includes(
+          name
+        ) ||
+        (reuse && name === 'Implementation Ready')
       check(projection || covered.length === specs.length, 'Missing linked state for ' + name)
     } else check(group.length === 1, 'Duplicate ' + name)
   }
@@ -176,11 +209,34 @@ function readEnvelope(text: string, options: Options, receipt: boolean) {
     const implementation = named(blocks, 'Implementation Ready').find(
       (block) => specOf(block) === specOf(tests)
     )
-    if (implementation)
+    if (implementation) {
       check(
-        implementation.fields.Test === tests.fields.Test,
+        implementation.fields.Test === tests.fields.Test ||
+          (reuse && feedbackChangedTests(blocks, implementation, tests)),
         'Implementation differs from Test Ready'
       )
+      check(
+        isDeepStrictEqual(
+          new Set(activeCorrections(tests)),
+          new Set(activeCorrections(implementation))
+        ),
+        'Implementation and tests disagree on active QA or SQ corrections'
+      )
+    }
+  }
+  if (options.stage === 'review-spec-change')
+    check(
+      named(blocks, 'Test Ready').some((state) =>
+        activeCorrections(state).some((id) => id.startsWith('SQ-'))
+      ),
+      'Amended review requires an accepted SQ'
+    )
+  for (const review of named(blocks, 'Review Go')) {
+    const built = named(blocks, 'Implementation Ready').find((b) => specOf(b) === specOf(review))
+    check(
+      built?.fields.Target === review.fields.Target,
+      'QA review target differs from implementation'
+    )
   }
   if (options.stage === 'advice-answer') {
     check(
@@ -198,21 +254,44 @@ function readEnvelope(text: string, options: Options, receipt: boolean) {
     )
   }
   if (options.stage === 'implementation-review') {
-    for (const report of named(blocks, 'Review Ko')) {
-      const test = named(blocks, 'Test Ready').find((block) => specOf(block) === specOf(report))!
-      const addressed = csv(test.fields.Addresses)
+    const reports = named(blocks, 'Review Ko')
+    const previous = named(blocks, 'Implementation Ready')
+    for (const built of previous) {
+      const report = reports.find((r) => specOf(r) === specOf(built))
+      check(
+        report?.fields.Pass === 'correction' &&
+          report.fields.Target === built.fields.Target &&
+          report.items.every((item) => item.fields.Owner === 'api-dev'),
+        'Previous implementation requires a matching Dev-only correction'
+      )
+    }
+    for (const report of reports) {
+      const test = named(blocks, 'Test Ready').find((block) => specOf(block) === specOf(report))
+      const addressed = csv(test?.fields.Addresses)
       check(
         report.items.every(
           (item) => item.fields.Owner === 'api-dev' || addressed.includes(item.id)
         ),
         'Unrelated finding in implementation projection'
       )
-      check(
-        addressed
-          .filter((id) => id.startsWith('CR-'))
-          .every((id) => report.items.some((item) => item.id === id)),
-        'Omitted finding addressed by tests'
-      )
+      const testFindings = addressed.filter((id) => id.startsWith('CR-'))
+      const built = previous.find((b) => specOf(b) === specOf(report))
+      if (built) {
+        const priorIds = csv(built.fields.Addresses)
+        check(
+          testFindings.length &&
+            testFindings.every((id) => priorIds.includes(id)) &&
+            report.items.every((item) => !testFindings.includes(item.id)),
+          'Missing proof for a previously addressed test finding'
+        )
+      } else {
+        check(
+          testFindings.every((id) =>
+            report.items.some((item) => item.id === id && item.fields.Owner === 'api-tdd')
+          ),
+          'Omitted finding addressed by tests'
+        )
+      }
     }
   }
   for (const report of named(blocks, 'QA Ko')) {
@@ -237,14 +316,14 @@ function readEnvelope(text: string, options: Options, receipt: boolean) {
     for (const report of named(blocks, 'Spec Questions')) {
       const sameSpec = blocks.filter((block) => specOf(block) === specOf(report))
       const answerIds = csv(
-        sameSpec.find((block) => block.name === 'Implementation Ready')!.fields.Addresses
+        sameSpec.find((block) => block.name === 'Implementation Ready')?.fields.Addresses
+      ).filter((id) => id.startsWith('SQ-'))
+      check(
+        answerIds.length && answerIds.every((id) => report.items.some((item) => item.id === id)),
+        'Missing or unknown accepted SQ'
       )
       check(
-        report.items.some((item) => answerIds.includes(item.id)),
-        'Implementation lacks an accepted SQ'
-      )
-      check(
-        sameSpec.find((block) => block.name === 'Review Go')!.fields.Pass === 'correction',
+        sameSpec.find((block) => block.name === 'Review Go')?.fields.Pass === 'correction',
         'Amended spec requires corrected review'
       )
     }
@@ -252,19 +331,15 @@ function readEnvelope(text: string, options: Options, receipt: boolean) {
   if (options.stage === 'review-correction') {
     for (const report of named(blocks, 'Review Ko')) {
       const sameSpec = blocks.filter((block) => specOf(block) === specOf(report))
-      const tests = sameSpec.find((block) => block.name === 'Test Ready')!
-      const implementation = sameSpec.find((block) => block.name === 'Implementation Ready')!
-      const testIds = csv(tests.fields.Addresses)
-      const implementationIds = csv(implementation.fields.Addresses)
+      const testIds = csv(sameSpec.find((block) => block.name === 'Test Ready')?.fields.Addresses)
+      const implementationIds = csv(
+        sameSpec.find((block) => block.name === 'Implementation Ready')?.fields.Addresses
+      )
       check(
         report.items.every((item) =>
           (item.fields.Owner === 'api-tdd' ? testIds : implementationIds).includes(item.id)
         ),
         'Stale corrected state for source review'
-      )
-      check(
-        testIds.filter((id) => /^(QA|SQ)-/.test(id)).every((id) => implementationIds.includes(id)),
-        'Implementation lost an active QA or SQ correction'
       )
     }
   }
@@ -283,9 +358,14 @@ function deliveryResult(blocks: Block[]) {
     Roles === 'none' || csv(Roles).every((value) => Object.hasOwn(roles, value)),
     'Unknown final role'
   )
-  if (Status === 'QA Go')
+  if (Status === 'QA Go') {
+    const participants = csv(Roles)
+    check(
+      Spec !== 'unknown' && participants.includes('api-review') && participants.includes('api-qa'),
+      'QA Go requires an API spec, Review and QA'
+    )
     check(Request === 'none' && Blocker === 'none' && !tail.length, 'Invalid QA Go delivery result')
-  else if (
+  } else if (
     Status === 'Awaiting Dependency' ||
     (Status === 'Awaiting PM' && dependencyId.test(Request ?? ''))
   ) {
@@ -341,8 +421,9 @@ function validateResults(blocks: Block[], options: Options) {
   const allowed: readonly string[] = roles[role]
   const records = [...blocks]
   let count = 0
-  while (records.length) {
-    const result = records.shift()!
+  while (records[0]) {
+    const result = records[0]
+    records.shift()
     count++
     check(allowed.includes(result.name), 'Unexpected result for ' + role + ': ' + result.name)
     if (stage && role === 'api-review') {
@@ -470,7 +551,8 @@ export function validateExchange(
         'Accepted SQ requires the next revision'
       )
     else check(next.source === prev.source, 'Ticket differs from the active ticket')
-    const result = response.find((block) => allowedMain(block) && specOf(block) === spec)!
+    const result = response.find((block) => ticketed.has(block.name) && specOf(block) === spec)
+    check(result, 'Missing result for ' + spec)
     const ids =
       result.fields.Addresses && result.fields.Addresses !== 'none'
         ? csv(result.fields.Addresses)
@@ -478,6 +560,12 @@ export function validateExchange(
     const issues = request.filter((block) => specOf(block) === spec)
     const previousTests = named(issues, 'Test Ready')[0]
     const report = named(issues, 'Test Feedback')[0]
+    if (result.name === 'Review Go' || result.name === 'Review Ko') {
+      check(
+        result.fields.Target === named(issues, 'Implementation Ready')[0]?.fields.Target,
+        'Review target differs from implementation'
+      )
+    }
     if (result.name === 'Implementation Ready') {
       check(
         previousTests && previousTests.fields.Test === result.fields.Test,
@@ -558,27 +646,16 @@ export function validateExchange(
       if (sameFinding) check(sameFinding.id === finding.id, 'Unchanged finding must keep its ID')
     }
     const addressed: string[] = []
-    if (['test-qa', 'implementation-qa'].includes(options.stage!))
-      addressed.push(
-        ...issues
-          .filter((block) => block.name === 'QA Ko')
-          .flatMap((block) => block.items.map((item) => item.id))
-      )
-    if (['test-review', 'implementation-review'].includes(options.stage!))
-      addressed.push(
-        ...issues
-          .filter((block) => block.name === 'Review Ko')
-          .flatMap((block) => block.items.map((item) => item.id))
-      )
-    if (
-      ['test-review', 'test-qa', 'implementation-review', 'implementation-qa'].includes(
-        options.stage!
-      )
-    ) {
-      for (const tests of issues.filter((block) => block.name === 'Test Ready'))
+    const qaCorrection = options.stage === 'test-qa' || options.stage === 'implementation-qa'
+    const reviewCorrection =
+      options.stage === 'test-review' || options.stage === 'implementation-review'
+    if (qaCorrection || reviewCorrection) {
+      const reports = named(issues, qaCorrection ? 'QA Ko' : 'Review Ko')
+      addressed.push(...reports.flatMap((block) => block.items.map((item) => item.id)))
+      if (previousTests)
         addressed.push(
-          ...csv(tests.fields.Addresses).filter((id) =>
-            options.stage === 'test-qa' ? id.startsWith('SQ-') : /^(QA|SQ)-/.test(id)
+          ...activeCorrections(previousTests).filter(
+            (id) => options.stage !== 'test-qa' || id.startsWith('SQ-')
           )
         )
     }
@@ -605,16 +682,13 @@ export function validateExchange(
     }
   }
 }
-function allowedMain(block: Block) {
-  return ticketed.has(block.name)
-}
 
 // Delivery records the approved scope at dispatch. A worker cannot extend it on return.
 function genericGrants(request: Block[], approvals: string[] = []) {
   const grants: Record<string, string> = {}
   // The leading group selects the approved specs or the owners of the current findings.
-  const trigger = request.find((block) => block.name !== 'Delivery Recovery')!
-  const affected = named(request, trigger.name).map(specOf)
+  const trigger = request.find((block) => block.name !== 'Delivery Recovery')
+  const affected = request.filter((block) => block.name === trigger?.name).map(specOf)
   for (const approval of approvals) {
     const [ref, file, ...rest] = approval.split('=')
     const active = named(request, ticket).find((block) => ticketRef(block) === ref)
@@ -638,13 +712,13 @@ if (import.meta.main) {
   try {
     const { values } = parseArgs({
       options: {
-        role: { type: 'string' },
-        tickets: { type: 'string' },
-        stage: { type: 'string' },
+        'allow-generic': { multiple: true, type: 'string' },
         envelope: { type: 'boolean' },
         exchange: { type: 'boolean' },
+        role: { type: 'string' },
         snapshot: { type: 'string' },
-        'allow-generic': { type: 'string', multiple: true }
+        stage: { type: 'string' },
+        tickets: { type: 'string' }
       }
     })
     check(
@@ -665,25 +739,28 @@ if (import.meta.main) {
       !approvals || (writer === 'api-tdd' && values.envelope),
       '--allow-generic only applies to TDD dispatch'
     )
-    if (writer && (values.envelope || values.exchange))
+    let snapshot
+    if (writer && (values.envelope || values.exchange)) {
       check(
         values.snapshot,
         'TDD and Dev dispatch and receipt require --snapshot <fresh private path>'
       )
+      snapshot = { path: values.snapshot, writer } as const
+    }
     if (values.exchange) {
       let edits: ReturnType<typeof verify> = []
-      if (writer) {
+      if (snapshot) {
         const input = text.replaceAll('\r\n', '\n')
         edits = verify(
-          values.snapshot!,
+          snapshot.path,
           input.slice(0, input.lastIndexOf('\nBEGIN ROLE RESULT\n')),
-          writer
+          snapshot.writer
         )
       }
       validateExchange(text, options, edits)
     } else if (values.envelope) {
       const request = validateEnvelope(text, options)
-      if (writer) capture(values.snapshot!, text, writer, genericGrants(request, approvals))
+      if (snapshot) capture(snapshot.path, text, snapshot.writer, genericGrants(request, approvals))
     } else validateResult(text, options)
     console.log('Artifact validation passed')
   } catch (error) {

@@ -7,7 +7,7 @@ Read the project glossary and the [shared delivery rules](delivery.md). The API 
 - Yann is the PM unless he delegates. An approved feature spec owns observable behavior, HTTP and consumer contracts, examples, use cases, and the boundaries of its revision. A spec revision is local to its spec. Only PM-approved changes to the public contract advance it.
 - This contract owns cross-feature architecture. The installed framework types and runtime own library behavior. An executable contract translates the approved spec. Source code, an attachment, a mock fetch, or a passing test can provide evidence without authorizing additional product behavior.
 - Separate a current implementation detail, a regression covered by the ticket, and a product decision requiring approval. Raise a real conflict in its owner's domain. A missing convention is not a reason to block. For delivery envelopes, tickets, findings, attachments and recovery use the [artifact protocol](../api-delivery/references/artifacts.md) and [orchestration rules](../api-delivery/references/orchestration.md).
-- Delivery alone routes work. Each worker returns its own artifact to its caller. The specification author and the black-box QA agent work independently through `api-po` and `api-qa`. Per-role source-access limits also apply when following technical reference links.
+- `api-delivery` routes local work and relays PM decisions and dependencies through the host. Each worker returns its own artifact to its caller. The specification author and the black-box QA agent work independently through `api-po` and `api-qa`. Per-role source-access limits also apply when following technical reference links.
 - When Yann supplies local images or videos as evidence, carry the complete `PM Visual Assets` block verbatim. Each receiving role inspects the actual assets before returning its artifact. If an asset cannot be inspected, record the missing evidence using the protocol's blocker. Preserve separately supplied technical reproductions and observations in their original intent or evidence fields.
 
 ## Cross-scope decisions
@@ -157,7 +157,7 @@ In `packages/data-react`, `react:generate` runs `scripts/rtk/generate.ts`. Resol
 
 ## Evidence and validation
 
-Use the repository's Node and pnpm versions (.nvmrc and root packageManager). At this revision they are Node 26.13.1 and pnpm 10.20.0. Run commands through each package's scripts.
+Use the [repository toolchain](delivery.md#toolchain). Run commands through each package's scripts.
 
 | Claim | Evidence that answers it |
 |---|---|

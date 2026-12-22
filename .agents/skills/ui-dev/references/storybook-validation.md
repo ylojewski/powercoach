@@ -2,21 +2,7 @@
 
 ## Storybook
 
-Story files for public components use PascalCase:
-
-```text
-src/components/<ComponentName>/<ComponentName>.stories.tsx
-```
-
-Story files for reusable animation primitives also use PascalCase:
-
-```text
-src/animations/<AnimationName>/<AnimationName>.stories.tsx
-```
-
-For a new public visual component, always create `<ComponentName>.stories.tsx`.
-
-For a new reusable animation primitive, always create `<AnimationName>.stories.tsx`.
+Give every new public visual component and reusable animation a PascalCase story file alongside its [family assembly](component-conventions.md#family-structure), using `src/components/<Name>/<Name>.stories.tsx` or `src/animations/<Name>/<Name>.stories.tsx` respectively.
 
 For an existing public visual component, update the story when implementation changes affect visuals, states, interaction, accessibility states, or responsive behavior.
 
@@ -24,7 +10,7 @@ When a component or reusable animation spec contains public examples with `EX-*`
 
 Example stories should use the documented consumer-facing API, not private leaf imports or internal helpers. If an example cannot be represented in Storybook, return the shared `Blocked` artifact.
 
-Stories should cover the meaningful public states from the spec and handoff, including ready, disabled/unavailable, loading/progress, selected/pressed/open/invalid states when applicable. Stories must also cover every documented `EX-*` example.
+Stories should cover the meaningful public states from the spec and handoff, including ready, disabled/unavailable, loading/progress, selected/pressed/open/invalid states when applicable.
 
 Stories must expose useful Storybook controls for public props whenever controls make the documented behavior easier to inspect. Avoid stories that hard-code every relevant prop with no way to exercise the example.
 
@@ -49,4 +35,4 @@ pnpm build
 
 Do not lower, skip, or bypass coverage thresholds. Every source file created or modified in the target family must report 100% branches, functions, lines, and statements. Add focused internal tests when public tests do not cover implementation internals.
 
-The target may be ready when package-wide failures point entirely outside the target family and shared barrels changed for it. Do not modify or report unrelated files unless they prevent determining the target result.
+Require passing target tests and build, complete stories, and clean lint, format and typechecks for every target and changed barrel. Apply the same gate to all members of a linked batch together. Ignore unrelated failures only when they leave the target result verifiable. Keep unrelated files untouched.

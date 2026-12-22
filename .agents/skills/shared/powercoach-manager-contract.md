@@ -24,20 +24,7 @@ If owned claims conflict, return `Blocked`. Do not choose a winner or weaken eit
 
 ## Toolchain
 
-Use Yann's local machine toolchain for every manager command and every repository validator script:
-
-```text
-PATH="/Users/yann/.nvm/versions/node/v26.13.1/bin:$PATH"
-```
-
-Expected versions:
-
-```text
-node v26.13.1
-pnpm 10.20.0
-```
-
-Do not use Codex bundled or cached runtimes for `node` or `pnpm`. If that toolchain is unavailable, return `Blocked`.
+Use the [repository toolchain](delivery.md#toolchain) for all package commands and validators.
 
 ## Folder Roles
 
@@ -77,15 +64,14 @@ The manager is always a strict consumer of `@powercoach/ui`.
 
 For API and UI dependencies, use only public evidence allowed for your role. Keep specs, tests, Review and QA focused on Manager choices and observable integration. Never infer scenarios from how a supplier implements its contract or repeat its checks.
 
-Report a gap through the current role's artifact or `Blocked` with the missing capability and consumer scenario. Only `manager-po` drafts a `Dependency Intent`. Only Delivery routes it after the PM approves that exact proposal. When Manager supplies a capability, the approved request enters normal Manager authoring, spec approval, TDD, implementation, Review and rendered QA.
+Report a gap through the current role's artifact or `Blocked` with the missing capability and consumer scenario. Only `manager-po` drafts a `Dependency Intent`. During delivery, send the proposal through `manager-delivery` to the host for PM approval and dispatch. When Manager supplies a capability, the approved request enters normal Manager authoring, spec approval, TDD, implementation, Review and rendered QA.
 
 ## Global Delivery Rules
 
-- Local role artifacts are plain text control messages without backticks. A standalone `Dependency Intent` uses the shared JSON format. Preserve the active visual assets block verbatim inside its decoded intent.
-- `manager-delivery` is the only manager router. Every other role is isolated and must not open, create, resume, message, interrupt, or otherwise interact with subagents, sibling agents, Codex threads, the parent/root thread, or another delivery role.
-- Every approved spec creation or public-contract change produces one `Spec Revision Ticket`. Carry it verbatim in downstream delivery artifacts.
-- PM visual assets are evidence. Carry the active `PM Visual Assets` block verbatim in every role prompt and role artifact until delivery ends or the PM/user withdraws it.
-- Every role that receives `PM Visual Assets` must inspect every listed asset after identifying active scope. For videos, prefer frame-by-frame or sampled-frame analysis when motion or timing matters.
+- Use plain text without backticks in generated control fields. Preserve verbatim PM content within its delimiters. A standalone `Dependency Intent` uses the shared JSON format. Preserve the active visual assets block verbatim inside its decoded intent.
+- During delivery, return delegated work only to `manager-delivery`. Only that coordinator routes local roles. Workers must never contact other agents or threads.
+- Apply the [active asset rules](delivery.md#area-handoff) until completion or explicit withdrawal. Preserve the full block verbatim in every prompt and artifact. Inspect all assets after identifying scope. For motion or timing use consecutive or sampled video frames.
+- In each downstream result for an [approved revision ticket](../manager-po/references/spec-authoring-policy.md#revision-ticket), put the main fields first, then any active assets, then the matching ticket verbatim.
 - Do not add user-observable behavior absent from the approved spec, a PM answer, this contract, or the public UI contract.
 - If implementation would require bypassing a public UI or API contract, violating Manager architecture, or changing a spec outside the current ticket, return `Blocked`.
 

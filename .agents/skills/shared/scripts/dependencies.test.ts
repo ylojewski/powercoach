@@ -379,6 +379,168 @@ const manager = {
 }
 const complete = { changeset: manager.changeset, event: 'complete', id: 'root' }
 
+test('a shared supplier survives withdrawal of its original requester without reviving it', () => {
+  const dbTickets = ['packages/db/docs/specifications/membership.md#SR-001']
+  const dbApproval = {
+    ...versionsApproved,
+    build: 'db/build-1',
+    changeset: '.changeset/db-membership.md',
+    id: child.id,
+    versions: { '@powercoach/db': { pm: 'db-version: minor', type: 'minor' } }
+  }
+  const dbReceipt = {
+    ...handoff,
+    changeset: dbApproval.changeset,
+    id: child.id,
+    tickets: dbTickets
+  }
+  const supplied = [
+    ...working,
+    child,
+    { ...approve, id: child.id, pm: 'db-intent: oui' },
+    { ...dispatch, delivery: 'db-delivery/child', id: child.id },
+    { ...spec, id: child.id, pm: 'db-spec: oui', tickets: dbTickets },
+    dbApproval,
+    dbReceipt
+  ]
+  const withdrawn = [...supplied, event('withdraw', { pm: 'cancel-api: oui' })]
+  const defect = { ...rework, evidence: 'Consumer checkpoint and reproduction', id: child.id }
+  const retry = { ...defect, consumer: 'root' }
+  assert.throws(() => replay(supplied, retry))
+  assert.throws(() => replay(withdrawn, defect))
+  assert.throws(() => replay(withdrawn, { ...retry, evidence: ' ' }))
+  assert.throws(() => replay(withdrawn, { ...retry, consumer: root.id }))
+  assert.throws(() => replay(withdrawn, { ...retry, consumer: 'DEP-999' }))
+  const reopened = [...withdrawn, manager, complete, retry]
+  const state = replayRun(reopened)
+  assert.equal(state.root?.state, 'working')
+  assert.equal(state.dependencies[0]?.state, 'withdrawn')
+  assert.deepEqual(state.dependencies[0]?.waitingFor, [])
+  assert.equal(state.dependencies[1]?.state, 'working')
+  assert.equal(state.dependencies[1]?.parent, root.id)
+  assert.deepEqual(state.dependencies[1]?.tickets, dbTickets)
+  assert.equal(state.dependencies[1]?.approval, 'db-spec: oui')
+  assert.throws(() => replayRun(reopened, complete), /Awaiting dependency/)
+  assert.throws(() => replay(reopened, dbApproval), /Rebuild/)
+  const rebuild = { ...dbApproval, build: 'db/build-2' }
+  const repaired = [...reopened, rebuild, dbReceipt, { ...manager, build: 'manager build 2' }]
+  assert.equal(replayRun(repaired, complete).root?.state, 'completed')
+
+  const ui = { ...root, id: 'DEP-003', request: { ...request, provider: 'ui' } }
+  const active = [
+    ...withdrawn,
+    ui,
+    { ...approve, id: ui.id, pm: 'ui-intent: oui' },
+    { ...dispatch, delivery: 'ui-delivery/one', id: ui.id }
+  ]
+  const shared = [...active, { ...retry, consumer: ui.id }]
+  assert.deepEqual(replay(shared)[2]?.waitingFor, [child.id])
+  assert.throws(() => replay(shared, { ...versionsApproved, id: ui.id }), /Awaiting dependency/)
+  assert.throws(
+    () =>
+      replay(shared, {
+        ...child,
+        id: 'DEP-004',
+        parent: child.id,
+        request: { ...request, capability: 'other', provider: 'ui', requester: 'db' }
+      }),
+    /cycle/
+  )
+  const drift = [...shared, rebuild, defect]
+  assert.deepEqual(replay(drift)[2]?.waitingFor, [child.id])
+  assert.throws(() => replay([...shared, rebuild], retry))
+  const corrected = [...drift, { ...rebuild, build: 'db/build-3' }, dbReceipt]
+  assert.deepEqual(replay(corrected)[2]?.waitingFor, [])
+  assert.equal(replay(corrected)[1]?.consumer, undefined)
+})
+
+test('reopening a nested supplier checks the current consumer chain for cycles', () => {
+  const ui = {
+    ...root,
+    id: 'DEP-003',
+    parent: child.id,
+    request: { ...request, provider: 'ui', requester: 'db' }
+  }
+  const consumer = {
+    ...root,
+    id: 'DEP-004',
+    request: { ...request, capability: 'example.other', provider: 'ui' }
+  }
+  const uiTickets = ['packages/ui/docs/design-system/components/Example.md#SR-001']
+  const dbTickets = ['packages/db/docs/specifications/membership.md#SR-001']
+  const reassigned = [
+    ...working,
+    child,
+    { ...approve, id: child.id, pm: 'db-intent: oui' },
+    { ...dispatch, delivery: 'db-delivery/child', id: child.id },
+    ui,
+    { ...approve, id: ui.id, pm: 'ui-intent: oui' },
+    { ...dispatch, delivery: 'ui-delivery/nested', id: ui.id },
+    { ...spec, id: ui.id, pm: 'ui-spec: oui', tickets: uiTickets },
+    { ...deliver, id: ui.id, tickets: uiTickets },
+    { ...spec, id: child.id, pm: 'db-spec: oui', tickets: dbTickets },
+    { ...deliver, id: child.id, tickets: dbTickets },
+    event('withdraw', { pm: 'cancel-api: oui' }),
+    consumer,
+    { ...approve, id: consumer.id, pm: 'consumer-intent: oui' },
+    { ...dispatch, delivery: 'ui-delivery/consumer', id: consumer.id },
+    { ...rework, consumer: consumer.id, id: child.id }
+  ]
+  assert.deepEqual(replay(reassigned)[3]?.waitingFor, [child.id])
+  assert.throws(() => replay(reassigned, { ...rework, id: ui.id }), /Dependency cycle at DEP-004/)
+})
+
+test('removing the final package requires a scope decision instead of an empty note', () => {
+  const undo = {
+    ...manager,
+    build: 'manager build 2',
+    versions: { '@powercoach/manager': { pm: 'remove: oui', type: null } }
+  }
+  assert.throws(() => replayRun([manager], undo), /last package/)
+})
+
+test('a changed supplier candidate after version approval must be rebuilt before release', () => {
+  const approved = [...working, spec, versionsApproved]
+  const drift = { ...rework, evidence: 'Reviewed output changed before the note was verified' }
+  assert.throws(() => replay(approved, { ...drift, evidence: '' }))
+  const reopened = [...approved, drift]
+  const [supplier] = replay(reopened)
+  assert.equal(supplier?.state, 'working')
+  assert.equal(supplier?.changeset, versionsApproved.changeset)
+  assert.throws(() => replay(reopened, handoff))
+  assert.throws(() => replayRun(reopened, manager), /Awaiting dependency/)
+  assert.throws(() => replay(reopened, versionsApproved), /Rebuild/)
+  const rebuilt = { ...versionsApproved, build: 'API and React post-QA build log 2' }
+  const done = replayRun([...reopened, rebuilt, handoff, manager], complete)
+  assert.equal(done.dependencies[0]?.state, 'resumed')
+  assert.equal(done.root?.state, 'completed')
+})
+
+test('the host retains the Manager root when an approved UI request is delivered', () => {
+  const ui = { ...root, request: { ...request, provider: 'ui' } }
+  const uiTickets = ['packages/ui/docs/design-system/components/Field.md#SR-001']
+  const changeset = '.changeset/field.md'
+  const pending = [
+    ui,
+    approve,
+    { ...dispatch, delivery: 'ui-delivery/one' },
+    { ...spec, tickets: uiTickets },
+    {
+      ...versionsApproved,
+      build: 'UI build 1',
+      changeset,
+      versions: { '@powercoach/ui': { pm: 'reply-3/ui: patch', type: 'patch' } }
+    }
+  ]
+  assert.throws(() => replayRun(pending, manager), /Awaiting dependency/)
+  const supplied = { ...handoff, changeset, evidence: 'UI QA report', tickets: uiTickets }
+  const state = replayRun([...pending, supplied, manager], complete)
+  assert.equal(state.root?.area, 'manager')
+  assert.equal(state.root?.state, 'completed')
+  assert.equal(state.dependencies[0]?.delivery, 'ui-delivery/one')
+  assert.equal(state.dependencies[0]?.changeset, changeset)
+})
+
 test('each root area can approve one note for its own packages without any dependency', () => {
   for (const [area, path, names] of [
     ['manager', 'apps/manager/docs/specs/Home.md', ['manager']],
@@ -397,6 +559,28 @@ test('each root area can approve one note for its own packages without any depen
     assert.deepEqual(pending.dependencies, [])
     assert.equal(pending.root?.state, 'versions-approved')
     assert.deepEqual(pending.root?.versions, versions)
+    assert.equal(replayRun([approval], complete).root?.state, 'completed')
+  }
+})
+
+test('new approvals require the same spec paths as the owning area, even for one linked member', () => {
+  const wrongApi = 'apps/api/docs/specifications/coach.md#SR-001'
+  assert.throws(() => replay(working, { ...spec, tickets: [...tickets, wrongApi] }), /ticket/)
+  const historical = { ...spec, tickets: [wrongApi] }
+  assert.deepEqual(replay([...working, historical])[0]?.tickets, historical.tickets)
+  const transverse = 'apps/api/docs/specifications/transverse/client.md#SR-001'
+  assert.doesNotThrow(() => replay(working, { ...spec, tickets: [...tickets, transverse] }))
+})
+
+test('the root rejects out-of-contract API, DB and UI spec paths before version approval', () => {
+  for (const [area, path] of [
+    ['api', 'apps/api/docs/specifications/v0/example.md'],
+    ['db', 'packages/db/docs/specifications/transverse.md'],
+    ['ui', 'packages/ui/docs/design-system/components/sub/Button.md']
+  ]) {
+    const versions = { ['@powercoach/' + area]: apiVersion }
+    const approval = { ...manager, area, tickets: [path + '#SR-001'], versions }
+    assert.throws(() => replayRun([], approval), /ticket/)
     assert.equal(replayRun([approval], complete).root?.state, 'completed')
   }
 })

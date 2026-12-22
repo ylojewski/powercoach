@@ -78,6 +78,81 @@ test('a spec decision is distinct from the original intent and must match its ex
   assert.throws(() => validateResult({ ...po, assets: ['/a'] }, spec))
 })
 
+test('DB tickets fit the journal’s three-digit revision ID', () => {
+  function approve(to: number) {
+    const next = { ...ticket, from: to - 1, id: 'SR-' + String(to).padStart(3, '0'), to }
+    validateResult(
+      { ...po, inputs: [intent, { ...proposal, proposal: next }, answer] },
+      {
+        ...spec,
+        ticket: next
+      }
+    )
+  }
+  approve(1)
+  approve(999)
+  assert.throws(() => approve(1000), /SR/)
+})
+
+const feedback = {
+  correction: 'Preserve ID.',
+  file: path,
+  id: 'TF-001',
+  kind: 'Test Feedback',
+  reproduction: 'Seed then upgrade.',
+  rule: 'UC-001',
+  ticket
+}
+const keep = {
+  ...testReady,
+  decision: 'keep',
+  feedbackId: feedback.id,
+  reason: 'The specified ID is present.'
+}
+
+test('only a real Test Feedback can create a decision and keep preserves the test list', () => {
+  const ruling = {
+    decision: 'keep',
+    id: feedback.id,
+    kind: 'Feedback Ruling',
+    reason: 'The existing assertion is correct.',
+    ticket
+  }
+  const changed = { ...keep, tests: ['packages/db/test/other.test.ts'] }
+  for (const inputs of [
+    [testReady, feedback],
+    [keep, feedback, ruling]
+  ]) {
+    validateResult({ ...tdd, inputs }, keep)
+    assert.throws(() => validateResult({ ...tdd, inputs }, changed), /test list/i)
+  }
+  validateResult({ ...tdd, inputs: [testReady, feedback] }, { ...changed, decision: 'corrected' })
+  assert.throws(() => validateResult(tdd, keep), /feedback/i)
+  const correction = { ...tdd, inputs: [keep, failure] }
+  const retained = { ...keep, addresses: ['QA-001'] }
+  validateResult(correction, retained)
+  validateResult(correction, { ...testReady, addresses: ['QA-001'] })
+  assert.throws(() => validateResult(correction, { ...retained, feedbackId: 'TF-002' }))
+  assert.throws(() => validateResult(correction, { ...retained, decision: 'corrected' }))
+})
+
+test('a DB ruling requires a prior TDD decision on the disputed ID', () => {
+  const ruling = {
+    decision: 'correct',
+    id: feedback.id,
+    kind: 'Feedback Ruling',
+    reason: 'Correct the missing coverage.',
+    ticket
+  }
+  const corrected = { ...keep, decision: 'corrected' }
+  const resolve = (previous: typeof testReady) =>
+    validateResult({ ...tdd, inputs: [previous, feedback, ruling] }, corrected)
+  resolve(keep)
+  assert.throws(() => resolve(testReady), /TDD decision/)
+  const unrelated = { ...keep, feedbackId: 'TF-002' }
+  assert.throws(() => resolve(unrelated), /TDD decision/)
+})
+
 test('implementation, independent source review and QA carry the same revision and tests', () => {
   validateResult(tdd, testReady)
   validateResult(dev, implementation)
@@ -123,22 +198,7 @@ test('the reviewer assigns a test defect to TDD and cannot give source approval 
       ticket
     })
   )
-  const feedback = {
-    correction: 'Preserve ID.',
-    file: path,
-    id: 'TF-001',
-    kind: 'Test Feedback',
-    reproduction: 'Seed then upgrade.',
-    rule: 'UC-001',
-    ticket
-  }
   validateResult(dev, feedback)
-  const keep = {
-    ...testReady,
-    decision: 'keep',
-    feedbackId: feedback.id,
-    reason: 'The specified ID is present.'
-  }
   validateResult({ ...tdd, inputs: [testReady, feedback] }, keep)
   const interrupted = { ...tdd, inputs: [testReady, feedback, failure] }
   validateResult(interrupted, { ...keep, addresses: ['QA-001'] })
@@ -286,6 +346,44 @@ test('an accepted amendment carries the original SQ and open QA Ko through a sep
       })
     )
   }
+})
+
+test('the same DB observation retains its ID on another QA or Review pass', () => {
+  const addresses = ['QA-001']
+  const qaRetry = {
+    ...verification,
+    inputs: [{ ...implementation, addresses }, { ...review, addresses }, failure]
+  }
+  validateResult(qaRetry, failure)
+  const finding = failure.findings[0]
+  assert(finding)
+  validateResult(qaRetry, { ...failure, findings: [{ ...finding, correction: 'Restore both.' }] })
+  validateResult(qaRetry, {
+    ...failure,
+    findings: [{ ...finding, id: 'QA-002', observed: 'No members' }]
+  })
+  assert.throws(
+    () => validateResult(qaRetry, { ...failure, findings: [{ ...finding, id: 'QA-002' }] }),
+    /retain its ID/
+  )
+  const item = {
+    correction: 'Check the existing membership.',
+    file: implementation.target + '/athletes.ts:2',
+    id: 'CR-001',
+    observed: 'Link was removed.',
+    owner: 'db-dev',
+    rule: 'UC-001'
+  }
+  const cr = { findings: [item], kind: 'Review Ko', ticket }
+  const reviewRetry = {
+    ...sourceReview,
+    inputs: [testReady, { ...implementation, addresses: [item.id] }, cr]
+  }
+  validateResult(reviewRetry, cr)
+  assert.throws(
+    () => validateResult(reviewRetry, { ...cr, findings: [{ ...item, id: 'CR-002' }] }),
+    /retain its ID/
+  )
 })
 
 test('nested corrections reject missing, invented, stale or misassigned IDs', () => {

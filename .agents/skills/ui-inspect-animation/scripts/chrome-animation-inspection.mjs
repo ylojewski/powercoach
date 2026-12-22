@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -45,18 +46,18 @@ function formatOutline(style) {
 export function maxRectDelta(frames, key = "rootRect") {
   const rects = frames.map((frame) => frame[key]).filter(Boolean);
   if (rects.length < 2) {
-    return { x: 0, y: 0, width: 0, height: 0 };
+    return { height: 0, width: 0, x: 0, y: 0 };
   }
 
   const first = rects[0];
   return rects.reduce(
     (result, rect) => ({
-      x: Math.max(result.x, Math.abs(rect.x - first.x)),
-      y: Math.max(result.y, Math.abs(rect.y - first.y)),
+      height: Math.max(result.height, Math.abs(rect.height - first.height)),
       width: Math.max(result.width, Math.abs(rect.width - first.width)),
-      height: Math.max(result.height, Math.abs(rect.height - first.height))
+      x: Math.max(result.x, Math.abs(rect.x - first.x)),
+      y: Math.max(result.y, Math.abs(rect.y - first.y))
     }),
-    { x: 0, y: 0, width: 0, height: 0 }
+    { height: 0, width: 0, x: 0, y: 0 }
   );
 }
 
@@ -94,8 +95,22 @@ export function assertAnimationInspectionReady({
   if (!timeline?.candidateSignatures?.length) {
     throw new Error("No animation candidate was selected");
   }
-  if (timeline.candidateSignatures.length !== timeline.frames?.[0]?.animations?.length) {
-    throw new Error("Selected animation candidates are incomplete in the timeline");
+  const indexes = new Map(discovery.candidates.map(({ signature, index }) => [signature, index]));
+  const selected = new Set(timeline.candidateSignatures.map((signature) => indexes.get(signature)));
+  if (selected.has(undefined) || selected.size !== timeline.candidateSignatures.length) {
+    throw new Error("Unknown or duplicate animation signature");
+  }
+  const frames = timeline.frames ?? [];
+  const positions = new Set(frames.map((frame) => frame.progress));
+  if (!DEFAULT_CHECKPOINTS.every((progress) => positions.has(progress))) {
+    throw new Error("Missing required timeline checkpoint");
+  }
+  for (const { file, animations } of frames) {
+    if (!file) throw new Error("Missing timeline screenshot");
+    const captured = new Set(animations?.map(({ candidateIndex }) => candidateIndex));
+    if (animations?.length !== selected.size || ![...selected].every((index) => captured.has(index))) {
+      throw new Error("Selected animation candidates are incomplete in the timeline");
+    }
   }
   if (live?.status !== "finished") {
     throw new Error(
@@ -105,13 +120,18 @@ export function assertAnimationInspectionReady({
   if (live.animationCount !== timeline.candidateSignatures.length) {
     throw new Error("Live animation candidate count does not match the timeline");
   }
+  if (!Array.isArray(live.candidateSignatures)
+    || live.candidateSignatures.length !== selected.size
+    || !timeline.candidateSignatures.every((signature) => live.candidateSignatures.includes(signature))) {
+    throw new Error("Live animation signatures do not match the timeline");
+  }
 }
 
 export async function evaluateByValue(cdp, expression) {
   const result = await cdp.send("Runtime.evaluate", {
+    awaitPromise: true,
     expression,
-    returnByValue: true,
-    awaitPromise: true
+    returnByValue: true
   });
 
   if (result.exceptionDetails) {
@@ -124,20 +144,23 @@ export async function evaluateByValue(cdp, expression) {
 export async function prepareChromeCdp(
   tab,
   {
+    cdp,
     width = 1440,
     height = 900,
     deviceScaleFactor = 1,
     mobile = false
   } = {}
 ) {
-  const cdp = await tab.capabilities.get("cdp");
-  await cdp.send("Page.enable", {});
-  await cdp.send("Runtime.enable", {});
+  if (!cdp) {
+    cdp = await tab.capabilities.get("cdp");
+    await cdp.send("Page.enable", {});
+    await cdp.send("Runtime.enable", {});
+  }
   await cdp.send("Emulation.setDeviceMetricsOverride", {
-    width,
-    height,
     deviceScaleFactor,
-    mobile
+    height,
+    mobile,
+    width
   });
 
   const viewport = await evaluateByValue(cdp, `(() => ({
@@ -150,15 +173,14 @@ export async function prepareChromeCdp(
   }))()`);
 
   const brave = await evaluateByValue(cdp, 'navigator.brave?.isBrave?.()');
-  return { cdp, viewport, browser: brave === true ? "Brave" : undefined };
+  return { browser: brave === true ? "Brave" : undefined, cdp, viewport };
 }
 
 export async function prepareAnimationInspectionTarget(
   tab,
   {
     rootSelector,
-    width = 1440,
-    height = 900
+    ...options
   } = {}
 ) {
   if (!tab) throw new Error("prepareAnimationInspectionTarget requires tab");
@@ -166,7 +188,7 @@ export async function prepareAnimationInspectionTarget(
     throw new Error("prepareAnimationInspectionTarget requires rootSelector");
   }
 
-  const prepared = await prepareChromeCdp(tab, { width, height });
+  const prepared = await prepareChromeCdp(tab, options);
   const root = await evaluateByValue(prepared.cdp, `(() => {
     const element = document.querySelector(${JSON.stringify(rootSelector)});
     if (!element) throw new Error("Animation inspection root not found");
@@ -191,31 +213,31 @@ export async function prepareAnimationInspectionTarget(
 
   return {
     ...prepared,
-    tab,
     root,
-    rootSelector
+    rootSelector,
+    tab
   };
 }
 
 async function captureScreenshot(cdp, { file }) {
   const result = await cdp.send("Page.captureScreenshot", {
+    captureBeyondViewport: false,
     format: "png",
-    fromSurface: true,
-    captureBeyondViewport: false
+    fromSurface: true
   });
   await fs.writeFile(file, Buffer.from(result.data, "base64"));
   return file;
 }
 
-export async function captureAnimationPreFrame(
-  prepared,
-  {
-    outDir
-  }
-) {
+export async function captureAnimationPreFrame(prepared, { outDir, ...options }) {
   if (!outDir) throw new Error("captureAnimationPreFrame requires outDir");
+  await waitForReset(prepared, options);
+  return captureInteractionFrame(prepared, outDir, "00-pre.png");
+}
+
+async function captureInteractionFrame(prepared, outDir, name) {
   await fs.mkdir(outDir, { recursive: true });
-  const file = path.join(outDir, "00-pre.png");
+  const file = path.join(outDir, name);
   await captureScreenshot(prepared.cdp, {
     file
   });
@@ -237,106 +259,212 @@ export async function captureAnimationPreFrame(
   return { file, rootRect };
 }
 
-export async function discoverAnimationInspection(
-  prepared,
-  {
-    trigger,
-    timeoutMs = 2000,
-    pollMs = 16
-  } = {}
-) {
-  if (typeof trigger !== "function") {
-    throw new Error("discoverAnimationInspection requires trigger");
+// Both CDP evaluations need the same target identity and occurrence ordering.
+// Keep these functions self-contained so they can run in the target document.
+function animationIdentity(target, root) {
+  const targetId = target?.id || null;
+  const dataMotion = target?.getAttribute?.("data-motion") ?? null;
+
+  function targetPath() {
+    if (!target || target === root) return ":scope";
+    const parts = [];
+    let current = target;
+    while (current && current !== root) {
+      const parent = current.parentElement;
+      if (!parent) break;
+      const index = Array.from(parent.children).indexOf(current) + 1;
+      parts.unshift(`${current.tagName.toLowerCase()}:nth-child(${index})`);
+      current = parent;
+    }
+    return current === root ? `:scope > ${parts.join(" > ")}` : null;
   }
 
-  await evaluateByValue(
-    prepared.cdp,
-    `window[${JSON.stringify(TRIGGER_STATE_NAME)}] = false`
-  );
+  return {
+    dataMotion,
+    targetId,
+    targetKey: targetId
+      ? `id:${targetId}`
+      : dataMotion
+        ? `data-motion:${dataMotion}:${target?.tagName?.toLowerCase?.() ?? "unknown"}`
+        : `path:${targetPath()}`
+  };
+}
 
-  const discoveryPromise = evaluateByValue(prepared.cdp, `(async () => {
-    const root = document.querySelector(${JSON.stringify(prepared.rootSelector)});
+function animationSignature(animation, identity, counts) {
+  const properties = animation.effect?.getKeyframes?.()
+    ?.flatMap((frame) => Object.keys(frame))
+    .filter((key, index, values) =>
+      !["offset", "easing", "composite", "computedOffset"].includes(key)
+      && values.indexOf(key) === index
+    )?.sort() ?? [];
+  // Preserve the serialized field order used by saved inspection results.
+  const base = JSON.stringify({ ...identity, properties }, [
+    "targetKey", "targetId", "dataMotion", "properties"
+  ]);
+  const occurrence = counts.get(base) ?? 0;
+  counts.set(base, occurrence + 1);
+  return { properties, signature: `${base}#${occurrence}` };
+}
+
+async function waitForReset(
+  { cdp, rootSelector },
+  { allowInterruption = false, timeoutMs = 2000, pollMs = 16 }
+) {
+  if (!(Number.isFinite(timeoutMs) && timeoutMs > 0 && Number.isFinite(pollMs) && pollMs > 0)) {
+    throw new Error("Animation inspection requires a positive polling interval and timeout");
+  }
+  if (allowInterruption === true) return;
+  await evaluateByValue(cdp, `(async () => {
+    const findRoot = () => document.querySelector(${JSON.stringify(rootSelector)});
+    const root = findRoot();
     if (!root) throw new Error("Animation inspection root not found");
+    function inFlight(animation) {
+      if (animation.playState !== "running" || animation.playbackRate === 0) return false;
+      const duration = animation.effect?.getComputedTiming?.().activeDuration;
+      return Number.isFinite(duration) && duration > 0;
+    }
+    let frame;
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Animation reset timed out before the trigger")), ${timeoutMs});
+    });
+    try {
+      // A reset can schedule its first transition for the next render.
+      do {
+        const rendered = new Promise(resolve => { frame = requestAnimationFrame(resolve); });
+        await Promise.race([rendered, timeout]);
+        if (findRoot() !== root) throw new Error("Animation inspection root was replaced");
+      } while (root.getAnimations({ subtree: true }).some(inFlight));
+    } finally {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    }
+  })()`);
+}
+
+// Arm sampling in the page before the interaction. The page owns its promise
+// until it settles, including when the trigger or a later CDP call fails.
+async function collectDuringTrigger(prepared, trigger, collect) {
+  const { cdp, rootSelector } = prepared;
+  const key = JSON.stringify(TRIGGER_STATE_NAME);
+  const triggerAt = Date.now();
+  await evaluateByValue(cdp, `(() => {
+    ${animationIdentity}
+    ${animationSignature}
+    const findRoot = () => document.querySelector(${JSON.stringify(rootSelector)});
+    const root = findRoot();
+    if (!root) throw new Error("Animation inspection root not found");
+    if (window[${key}]) throw new Error("Animation collection already running");
+    const initial = new Map();
+    for (const animation of root.getAnimations({ subtree: true })) {
+      const { playState, playbackRate, startTime, currentTime } = animation;
+      const finished = playState === "finished" ? animation.finished : undefined;
+      initial.set(animation, { playState, playbackRate, startTime, currentTime, finished });
+    }
+    function verifyRoot() {
+      if (findRoot() !== root) throw new Error("Animation inspection root was replaced");
+    }
+    function sampledAnimations(observeAll = false) {
+      verifyRoot();
+      return root.getAnimations({ subtree: true }).filter((animation) => {
+        const before = initial.get(animation);
+        if (!before) return true;
+        const { playState, playbackRate, startTime, currentTime } = animation;
+        if (playState === "idle") return false;
+        if (before.playState === "finished") {
+          return playState !== "finished" || animation.finished !== before.finished;
+        }
+        // Keep diagnostics, but never count normal progression as a new trigger.
+        const duration = animation.effect?.getComputedTiming?.().activeDuration;
+        if (observeAll || !Number.isFinite(duration) || duration <= 0) return true;
+        if (before.playState === "paused" && playState === "running") return true;
+        if (playbackRate * before.playbackRate < 0) return true;
+        if (Number.isFinite(startTime) && Number.isFinite(before.startTime)
+            && playbackRate === before.playbackRate && startTime !== before.startTime) return true;
+        return Number.isFinite(currentTime) && Number.isFinite(before.currentTime)
+          && (currentTime - before.currentTime) * before.playbackRate < 0;
+      });
+    }
+    const run = { cancelled: false, verifyRoot };
+    const stopped = new Promise((resolve) => {
+      run.stop = () => { run.cancelled = true; resolve("stopped"); };
+    });
+    run.pending = (async () => { ${collect} })().then(
+      value => ({ value }), error => ({ error: String(error) })
+    );
+    window[${key}] = run;
+  })()`);
+  try {
+    await trigger();
+    const result = await evaluateByValue(cdp, `(async () => {
+      const run = window[${key}];
+      run.triggered = true;
+      const result = await run.pending;
+      run.verifyRoot();
+      return result;
+    })()`);
+    if (result.error) throw new Error(result.error);
+    return { ...result.value, triggerAt };
+  } finally {
+    await evaluateByValue(cdp, `(async () => {
+      const run = window[${key}];
+      if (!run) return;
+      run.stop();
+      await run.pending;
+      delete window[${key}];
+    })()`);
+  }
+}
+
+async function scanAnimations(prepared, { trigger, timeoutMs = 2000, pollMs = 16 }, pause) {
+  if (typeof trigger !== "function") throw new Error("Animation inspection requires trigger");
+  return collectDuringTrigger(prepared, trigger, `
     const animations = [];
     const seenAnimations = new Set();
-
-    while (!window[${JSON.stringify(TRIGGER_STATE_NAME)}]) {
-      await new Promise((resolve) => setTimeout(resolve, ${Number(pollMs)}));
-    }
-
+    let sampledAfterTrigger = false;
     const deadline = performance.now() + ${Number(timeoutMs)};
     while (performance.now() < deadline) {
-      for (const animation of root.getAnimations({ subtree: true })) {
+      if (run.cancelled) return;
+      if (run.triggered) sampledAfterTrigger = true;
+      for (const animation of sampledAnimations(${!pause})) {
         if (seenAnimations.has(animation)) continue;
         seenAnimations.add(animation);
-        const target = animation.effect?.target ?? null;
-        const targetId = target?.id || null;
-        const dataMotion = target?.getAttribute?.("data-motion") ?? null;
         animations.push({
           animation,
-          identity: {
-            targetKey: targetId
-              ? \`id:\${targetId}\`
-              : dataMotion
-                ? \`data-motion:\${dataMotion}:\${target?.tagName?.toLowerCase?.() ?? "unknown"}\`
-                : \`path:\${targetPath(target)}\`,
-            targetId,
-            dataMotion
-          }
+          identity: animationIdentity(animation.effect?.target, root)
         });
       }
       await new Promise((resolve) => setTimeout(resolve, ${Number(pollMs)}));
     }
 
+    if (run.cancelled) return;
+    verifyRoot();
+    if (!${pause} && !sampledAfterTrigger) {
+      throw new Error("Observation window missed the trigger");
+    }
     const finite = [];
     const infinite = [];
+    const zeroDuration = [];
     const finiteSignatureCounts = new Map();
-    const infiniteSignatureCounts = new Map();
-
-    function targetPath(target) {
-      if (!target || target === root) return ":scope";
-      const parts = [];
-      let current = target;
-      while (current && current !== root) {
-        const parent = current.parentElement;
-        if (!parent) break;
-        const index = Array.from(parent.children).indexOf(current) + 1;
-        parts.unshift(\`\${current.tagName.toLowerCase()}:nth-child(\${index})\`);
-        current = parent;
-      }
-      return current === root ? \`:scope > \${parts.join(" > ")}\` : null;
-    }
-
-    function signatureOf(identity, properties, signatureCounts) {
-      const base = JSON.stringify({
-        ...identity,
-        properties: [...properties].sort()
-      });
-      const occurrence = signatureCounts.get(base) ?? 0;
-      signatureCounts.set(base, occurrence + 1);
-      return \`\${base}#\${occurrence}\`;
-    }
+    const otherSignatureCounts = new Map();
 
     for (const item of animations) {
       const { animation, identity } = item;
       const timing = animation.effect?.getComputedTiming?.() ?? {};
       const target = animation.effect?.target ?? null;
-      const activeDuration = Number(timing.activeDuration);
-      const isFiniteAnimation =
-        Number.isFinite(activeDuration) && activeDuration > 0;
-      const properties = animation.effect?.getKeyframes?.()
-        ?.flatMap((frame) => Object.keys(frame))
-        .filter((key, index, values) =>
-          !["offset", "easing", "composite", "computedOffset"].includes(key)
-          && values.indexOf(key) === index
-        )?.sort() ?? [];
+      const activeDuration = timing.activeDuration == null ? NaN : Number(timing.activeDuration);
+      if (Number.isNaN(activeDuration) || activeDuration < 0) {
+        throw new Error("Animation duration unavailable");
+      }
+      const isFiniteAnimation = Number.isFinite(activeDuration) && activeDuration > 0;
+      const { signature, properties } = animationSignature(
+        animation,
+        identity,
+        isFiniteAnimation ? finiteSignatureCounts : otherSignatureCounts
+      );
       const descriptor = {
         index: -1,
-        signature: signatureOf(
-          identity,
-          properties,
-          isFiniteAnimation ? finiteSignatureCounts : infiniteSignatureCounts
-        ),
+        signature,
         playState: animation.playState,
         startTime: animation.startTime,
         currentTime: animation.currentTime,
@@ -358,46 +486,64 @@ export async function discoverAnimationInspection(
 
       if (isFiniteAnimation) {
         descriptor.index = finite.length;
-        animation.pause();
         finite.push({ animation, descriptor });
+      } else if (activeDuration === 0) {
+        zeroDuration.push(descriptor);
       } else {
         infinite.push(descriptor);
       }
     }
 
-    window[${JSON.stringify(STATE_NAME)}] = {
-      animations: finite.map((item) => ({
-        animation: item.animation,
-        index: item.descriptor.index,
-        signature: item.descriptor.signature
-      })),
-      root
-    };
-
+    if (${pause} && finite.length) {
+      const state = { animations: [], root };
+      window[${JSON.stringify(STATE_NAME)}] = state;
+      for (const { animation, descriptor } of finite) {
+        state.animations.push({ animation, index: descriptor.index, signature: descriptor.signature });
+        animation.pause();
+      }
+    }
     return {
       candidates: finite.map((item) => item.descriptor),
       infinite,
+      zeroDuration,
       total: animations.length
     };
-  })()`);
+  `);
+}
 
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await evaluateByValue(
-    prepared.cdp,
-    `window[${JSON.stringify(TRIGGER_STATE_NAME)}] = true`
-  );
-  await trigger();
-  const discovery = await discoveryPromise;
-
-  if (discovery.candidates.length === 0) {
+export async function discoverAnimationInspection(prepared, options = {}) {
+  await waitForReset(prepared, options);
+  const discovery = await scanAnimations(prepared, options, true);
+  if (!discovery.candidates.length) {
+    if (discovery.zeroDuration.length) {
+      throw new Error("Zero-duration animation found without a seekable candidate");
+    }
     throw new Error(
       discovery.infinite.length > 0
         ? "Only infinite animations were exposed by the target"
         : "No browser-exposed animation was found under the target"
     );
   }
-
   return discovery;
+}
+
+// Only the caller knows whether the approved scenario expects no motion.
+// Preserve unexpected animations and the rendered outcome for that decision.
+export async function captureNoMotionEvidence(prepared, { outDir, readState, ...options }) {
+  if (!outDir || typeof readState !== "function") {
+    throw new Error("No-motion inspection requires outDir and readState");
+  }
+  async function snapshot(file) {
+    const state = await readState();
+    if (typeof state !== "string" || !state.trim()) throw new Error("Missing observable state");
+    const frame = await captureInteractionFrame(prepared, outDir, file);
+    return { ...frame, state };
+  }
+  await waitForReset(prepared, options);
+  const pre = await snapshot("00-pre.png");
+  const discovery = await scanAnimations(prepared, options, false);
+  const post = await snapshot("01-post.png");
+  return { discovery, post, pre };
 }
 
 export async function captureAnimationInspectionTimeline(
@@ -434,14 +580,19 @@ export async function captureAnimationInspectionTimeline(
         throw new Error("A selected animation candidate is unavailable");
       }
 
-      for (const { animation } of selected) {
+      const samples = selected.map(({ animation, index }) => {
         const timing = animation.effect?.getComputedTiming?.() ?? {};
         const delay = Number(timing.delay) || 0;
         const activeDuration = Number(timing.activeDuration);
-        if (!Number.isFinite(activeDuration)) continue;
+        if (!Number.isFinite(activeDuration) || activeDuration <= 0) {
+          throw new Error("Selected animation lost its finite positive duration");
+        }
+        const target = animation.effect.target;
+        const time = delay + activeDuration * ${Number(progress)};
         animation.pause();
-        animation.currentTime = delay + activeDuration * ${Number(progress)};
-      }
+        animation.currentTime = time;
+        return { animation, candidateIndex: index, target, time };
+      });
 
       await new Promise((resolve) => requestAnimationFrame(() =>
         requestAnimationFrame(resolve)
@@ -522,15 +673,25 @@ export async function captureAnimationInspectionTimeline(
         return ancestors;
       }
 
+      if (document.querySelector(${JSON.stringify(prepared.rootSelector)}) !== state.root) {
+        throw new Error("Animation inspection root was replaced");
+      }
       return {
         progress: ${Number(progress)},
         rootRect: rectOf(state.root),
         rootStyle: styleOf(state.root),
-        animations: selected.map(({ index: candidateIndex, animation }) => {
-          const target = animation.effect?.target ?? state.root;
+        animations: samples.map(({ animation, candidateIndex, target, time }) => {
+          if (!target || animation.effect?.target !== target || !state.root.contains(target)) {
+            throw new Error("Selected animation target is no longer under the inspection root");
+          }
+          // Allow a microsecond of rounding when reading browser time in milliseconds.
+          const currentTime = animation.currentTime;
+          if (!Number.isFinite(currentTime) || Math.abs(currentTime - time) > 0.001) {
+            throw new Error("Selected animation did not seek to the requested time");
+          }
           return {
             candidateIndex,
-            currentTime: animation.currentTime,
+            currentTime,
             playState: animation.playState,
             rect: rectOf(target),
             style: styleOf(target),
@@ -572,14 +733,18 @@ export async function cleanupAnimationInspection(
       delete window[${JSON.stringify(TRIGGER_STATE_NAME)}];
       return { cleaned: false };
     }
+    let failure;
     for (const { animation } of state.animations ?? []) {
       try {
         if (${Boolean(cancel)}) animation.cancel();
         else animation.play();
-      } catch {}
+      } catch (error) {
+        failure ??= error;
+      }
     }
     delete window[${JSON.stringify(STATE_NAME)}];
     delete window[${JSON.stringify(TRIGGER_STATE_NAME)}];
+    if (failure) throw failure;
     return { cleaned: true };
   })()`);
 }
@@ -590,6 +755,7 @@ export async function measureLiveAnimationInspection(
     reset,
     trigger,
     candidateSignatures,
+    allowInterruption = false,
     timeoutMs = 10000,
     pollMs = 16
   }
@@ -603,43 +769,21 @@ export async function measureLiveAnimationInspection(
     );
   }
 
-  await cleanupAnimationInspection(prepared).catch(() => {});
+  await cleanupAnimationInspection(prepared);
   if (typeof reset === "function") await reset();
-  await evaluateByValue(
-    prepared.cdp,
-    `window[${JSON.stringify(TRIGGER_STATE_NAME)}] = false`
-  );
-
-  const resultPromise = evaluateByValue(prepared.cdp, `(async () => {
-    const root = document.querySelector(${JSON.stringify(prepared.rootSelector)});
-    if (!root) throw new Error("Animation inspection root not found");
-    while (!window[${JSON.stringify(TRIGGER_STATE_NAME)}]) {
-      await new Promise((resolve) => setTimeout(resolve, ${Number(pollMs)}));
-    }
-
+  await waitForReset(prepared, { allowInterruption, timeoutMs, pollMs });
+  return collectDuringTrigger(prepared, trigger, `
     const startedAt = performance.now();
     const deadline = startedAt + ${Number(timeoutMs)};
     const requested = ${JSON.stringify(candidateSignatures)};
     const seenAnimations = new Set();
     const signatureCounts = new Map();
     const matchedAnimations = new Map();
-
-    function targetPath(target) {
-      if (!target || target === root) return ":scope";
-      const parts = [];
-      let current = target;
-      while (current && current !== root) {
-        const parent = current.parentElement;
-        if (!parent) break;
-        const index = Array.from(parent.children).indexOf(current) + 1;
-        parts.unshift(\`\${current.tagName.toLowerCase()}:nth-child(\${index})\`);
-        current = parent;
-      }
-      return current === root ? \`:scope > \${parts.join(" > ")}\` : null;
-    }
+    const completions = [];
 
     while (performance.now() < deadline) {
-      for (const animation of root.getAnimations({ subtree: true })) {
+      if (run.cancelled) return;
+      for (const animation of sampledAnimations()) {
         if (seenAnimations.has(animation)) continue;
         const activeDuration = Number(
           animation.effect?.getComputedTiming?.().activeDuration
@@ -647,29 +791,21 @@ export async function measureLiveAnimationInspection(
         if (!Number.isFinite(activeDuration) || activeDuration <= 0) continue;
         seenAnimations.add(animation);
 
-        const target = animation.effect?.target ?? null;
-        const targetId = target?.id || null;
-        const dataMotion = target?.getAttribute?.("data-motion") ?? null;
-        const properties = animation.effect?.getKeyframes?.()
-          ?.flatMap((frame) => Object.keys(frame))
-          .filter((key, index, values) =>
-            !["offset", "easing", "composite", "computedOffset"].includes(key)
-            && values.indexOf(key) === index
-          )?.sort() ?? [];
-        const base = JSON.stringify({
-          targetKey: targetId
-            ? \`id:\${targetId}\`
-            : dataMotion
-              ? \`data-motion:\${dataMotion}:\${target?.tagName?.toLowerCase?.() ?? "unknown"}\`
-              : \`path:\${targetPath(target)}\`,
-          targetId,
-          dataMotion,
-          properties
-        });
-        const occurrence = signatureCounts.get(base) ?? 0;
-        signatureCounts.set(base, occurrence + 1);
-        const signature = \`\${base}#\${occurrence}\`;
+        const identity = animationIdentity(animation.effect?.target, root);
+        const { signature } = animationSignature(animation, identity, signatureCounts);
         if (requested.includes(signature)) {
+          const target = animation.effect?.target;
+          const finished = animation.finished;
+          if (typeof finished?.then !== "function") {
+            throw new Error("Animation finished promise unavailable");
+          }
+          // An exit target may legitimately unmount after its own completion.
+          completions.push(finished.then(() => {
+            if (animation.effect?.target !== target || (target && !root.contains(target))) {
+              return "replaced";
+            }
+            return "finished";
+          }, () => "cancelled"));
           matchedAnimations.set(signature, animation);
         }
       }
@@ -695,13 +831,14 @@ export async function measureLiveAnimationInspection(
       return Number(timing.activeDuration);
     });
 
-    const finished = Promise.allSettled(
-      animations.map((animation) => animation.finished)
-    );
-    const timeout = new Promise((resolve) =>
-      setTimeout(() => resolve("timeout"), ${Number(timeoutMs)})
-    );
-    const completion = await Promise.race([finished, timeout]);
+    const finished = Promise.all(completions);
+    let timer;
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve("timeout"), ${Number(timeoutMs)});
+    });
+    const completion = await Promise.race([finished, timeout, stopped]);
+    clearTimeout(timer);
+    if (run.cancelled) return;
 
     if (completion === "timeout") {
       return {
@@ -712,34 +849,20 @@ export async function measureLiveAnimationInspection(
       };
     }
 
-    const fulfilledCount = completion.filter(
-      (item) => item.status === "fulfilled"
-    ).length;
+    if (completion.includes("replaced")) throw new Error("Animation inspection target was replaced");
+    const fulfilledCount = completion.filter((item) => item === "finished").length;
     const rejectedCount = completion.length - fulfilledCount;
 
     return {
       status: rejectedCount > 0 ? "cancelled" : "finished",
       animationCount: animations.length,
+      candidateSignatures: [...matchedAnimations.keys()],
       fulfilledCount,
       rejectedCount,
       durations,
       elapsedMs: performance.now() - startedAt
     };
-  })()`);
-
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const triggerAt = Date.now();
-  await evaluateByValue(
-    prepared.cdp,
-    `window[${JSON.stringify(TRIGGER_STATE_NAME)}] = true`
-  );
-  await trigger();
-  const result = await resultPromise;
-
-  return {
-    ...result,
-    triggerAt
-  };
+  `);
 }
 
 export function createAnimationInspectionReportData({
@@ -753,7 +876,8 @@ export function createAnimationInspectionReportData({
   observations = [],
   limitations = []
 }) {
-  assertAnimationInspectionReady({ discovery, timeline, live });
+  assertAnimationInspectionReady({ discovery, live, timeline });
+  if (!pre?.file) throw new Error("Missing pre-interaction screenshot");
 
   const infiniteLimitations = discovery.infinite.map((animation) =>
     `Infinite animation on ${animation.target?.tagName ?? "unknown target"}`
@@ -761,23 +885,23 @@ export function createAnimationInspectionReportData({
 
   return {
     browser: prepared.browser ?? "External browser via CDP",
-    url: prepared.viewport.href,
-    viewport: prepared.viewport,
-    target,
-    trigger,
-    pre,
     candidates: timeline.candidateSignatures
       .map((signature) =>
         discovery.candidates.find((candidate) => candidate.signature === signature)
       )
       .filter(Boolean),
-    infiniteAnimations: discovery.infinite,
     frames: timeline.frames,
+    infiniteAnimations: discovery.infinite,
     layoutDelta: timeline.layoutDelta,
-    targetLayoutDeltas: timeline.targetLayoutDeltas,
+    limitations: [...infiniteLimitations, ...limitations],
     live,
     observations,
-    limitations: [...infiniteLimitations, ...limitations]
+    pre,
+    target,
+    targetLayoutDeltas: timeline.targetLayoutDeltas,
+    trigger,
+    url: prepared.viewport.href,
+    viewport: prepared.viewport
   };
 }
 

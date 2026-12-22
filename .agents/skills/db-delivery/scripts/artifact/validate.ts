@@ -70,6 +70,7 @@ function checkTicket(ticket: unknown): asserts ticket is NonNullable<Artifact['t
     typeof from === 'number' && Number.isSafeInteger(from) && from >= 0 && to === from + 1,
     'Expected one revision step'
   )
+  id(ticket.id, 'SR')
   assert.equal(ticket.id, 'SR-' + String(to).padStart(3, '0'), 'Ticket and revision differ')
 }
 
@@ -278,7 +279,15 @@ export function validateRequest(request: Request) {
       if (!tests) requireInputs(['Specification Ready'])
       else if (feedback) {
         requireInputs(['Test Ready', 'Test Feedback'], ['Feedback Ruling', 'QA Ko', 'Review Ko'])
-        if (get('Feedback Ruling')) assert.equal(get('Feedback Ruling')?.id, feedback.id)
+        const ruling = get('Feedback Ruling')
+        if (ruling) {
+          assert.equal(ruling.id, feedback.id)
+          assert.equal(
+            tests.feedbackId,
+            feedback.id,
+            'Missing prior TDD decision for ' + feedback.id
+          )
+        }
       } else {
         requireInputs(['Test Ready'], ['Review Ko', 'QA Ko'])
         assert(get('Review Ko') || get('QA Ko'), 'Missing TDD correction')
@@ -348,16 +357,43 @@ export function validateResult(request: Request, result: Artifact) {
       matchAddresses(result, addresses(get('Implementation Ready')))
     }
   }
+  if (result.kind === 'Review Ko' || result.kind === 'QA Ko') {
+    const earlier = get(result.kind)?.findings
+    if (Array.isArray(earlier) && Array.isArray(result.findings)) {
+      const identity =
+        result.kind === 'Review Ko'
+          ? ['owner', 'file', 'rule', 'observed']
+          : ['expected', 'observed', 'evidence']
+      for (const item of result.findings) {
+        const same: Fields[] = earlier.filter((old) =>
+          identity.every((key) => old[key] === item[key])
+        )
+        assert(
+          !same.length || same.some((old) => old.id === item.id),
+          'Unchanged finding must retain its ID'
+        )
+      }
+    }
+  }
   if (result.kind === 'Technical Specification Advice')
     assert.equal(result.id, get('Technical Question')?.id)
   if (result.kind === 'Implementation Ready')
     assert.deepEqual(result.tests, get('Test Ready')?.tests, 'Changed test list')
   if (result.kind === 'Review Go') assert.equal(result.target, get('Implementation Ready')?.target)
   if (result.kind === 'Feedback Ruling') assert.equal(result.id, get('Test Feedback')?.id)
-  if (result.kind === 'Test Ready' && get('Test Feedback')) {
-    assert.equal(result.feedbackId, get('Test Feedback')?.id)
-    const ruling = get('Feedback Ruling')
-    if (ruling) assert.equal(result.decision, ruling.decision === 'keep' ? 'keep' : 'corrected')
+  if (result.kind === 'Test Ready') {
+    const previous = get('Test Ready')
+    const feedback = get('Test Feedback')
+    if (feedback) {
+      assert.equal(result.feedbackId, feedback.id)
+      const ruling = get('Feedback Ruling')
+      if (ruling) assert.equal(result.decision, ruling.decision === 'keep' ? 'keep' : 'corrected')
+      if (result.decision === 'keep')
+        assert.deepEqual(result.tests, previous?.tests, 'A refusal must retain the test list')
+    } else if (result.feedbackId !== undefined) {
+      for (const key of ['feedbackId', 'decision', 'reason'])
+        assert.equal(result[key], previous?.[key], 'Changed feedback outside the TF decision stage')
+    }
   }
 }
 

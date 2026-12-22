@@ -1,6 +1,6 @@
 # Independent DB QA
 
-Start from the approved specification, matching ticket, implementation handoff, Review Go and any active QA findings or PM decisions. Use a separate context from the author, Dev, TDD and Review. Derive a matrix before running probes. Capture each affected EX, UC, preservation guarantee and adjacent unchanged case with preconditions, action, expected result and evidence. Use the actual candidate, including new files, in a disposable copy. Keep probe files and sanitized logs outside the delivered change. Use package entry points, commands and observable SQL, without reading implementation code or test assertions to infer expected results.
+Include any active QA findings or PM decisions with the [required inputs](../SKILL.md). Derive a matrix before running probes. Capture each affected EX, UC, preservation guarantee and adjacent unchanged case with preconditions, action, expected result and evidence. Use the actual candidate, including new files, in a disposable copy. Keep probe files and sanitized logs outside the delivered change. Use package entry points, commands and observable SQL, without reading implementation code or test assertions to infer expected results.
 
 ## Persistence
 

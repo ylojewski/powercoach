@@ -5,7 +5,7 @@ description: Own Powercoach DB and data-typebox executable tests before implemen
 
 # DB TDD
 
-Use `Mode: test` as `db-tdd`. Read the [DB contract](../shared/powercoach-db-contract.md), [DB stack](../db-stack/SKILL.md) and [handoffs](../db-delivery/references/artifacts.md). Require a validated specification and the active ticket. On a correction read the prior Test Ready, findings, feedback and applicable rulings. Keep production, migrations, seeds and generated deliverables untouched. Delivery captures and verifies a private integrity snapshot on each pass.
+Use `test` in the DB request’s `mode` as `db-tdd`. Read the [DB contract](../shared/powercoach-db-contract.md), [DB stack](../db-stack/SKILL.md) and [handoffs](../db-delivery/references/artifacts.md). Require a validated specification and the active ticket. On a correction read the prior Test Ready, findings, feedback and applicable rulings. Keep production, migrations, seeds and generated deliverables untouched. Inspect supplied assets and preserve their paths in every JSON result to `db-delivery`, which verifies a private integrity snapshot on each pass.
 
 ## Establish the executable contract
 

@@ -1,10 +1,10 @@
 # Question Routing
 
-Use stable, monotonic IDs for the complete authoring session.
+Keep stable, monotonic IDs for the complete authoring session. Routing below applies in delivery. For direct authoring use the [standalone return path](../../shared/delivery.md#questions).
 
 ## Product Questions
 
-Ask Yann, unless he delegated the PM role, only about public product intent, copy, behavior, state, trigger, acceptance criteria, scope, priority, or the intended manager reference.
+Return questions only about public product intent, copy, behavior, state, trigger, acceptance criteria, scope, priority, or the intended manager reference.
 
 Do not turn ambiguity, omission, shorthand, delegated details, reference
 material, or technical-library behavior into a public product choice. Ask when
@@ -18,12 +18,11 @@ Product Questions
   - Question: <one missing public decision>
 ```
 
-Group related unresolved decisions without supplying defaults or silently
-selecting an option.
+Group related unresolved decisions without selecting defaults. A missing required animation engine triggers the [authoring blocker](spec-authoring-policy.md#decisions).
 
 ## Technical Questions
 
-Ask `ui-dev-advice` about public anatomy, controlled API shape, events, data
+Return one `Technical Question For ui-dev` to UI Delivery about public anatomy, controlled API shape, events, data
 attributes, CSS variables, accessibility mapping, motion lifecycle, Base UI
 alignment, or feasibility.
 
@@ -49,7 +48,7 @@ Technical Specification Advice
 - Risks or open questions: <none or concise list>
 ```
 
-If advice exposes a product decision, route that decision to the PM/user.
+If advice exposes a product decision, return `Product Questions` to UI Delivery.
 
 ## Dependencies
 

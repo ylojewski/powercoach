@@ -22,9 +22,9 @@ Inspect visually and interact as a user. Use DOM probes only to support visible 
 
 ## Verdicts
 
-Return `QA Ko` only when approved spec behavior is missing, wrong, or slopped in the running manager.
+Return `QA Ko` for a reproducible mismatch between an approved Manager outcome and the observed rendering or interaction. Identify the affected contract and record expected and observed behavior with evidence.
 
-Return `Spec Questions` when the observation is outside the approved spec but may be useful enough for the PM/user to decide whether the spec should change.
+Return `Spec Questions` for an observed behavior outside the approved spec that needs a [PM decision](../../shared/delivery.md#questions). Return `Blocked` when the necessary inspection cannot run.
 
 Return `QA Go` only when every relevant approved example and use case passes.
 
@@ -39,9 +39,6 @@ QA Ko
   - Observed: <factual rendered behavior>
   - Evidence: <artifact path or visual observation>
   - Required correction: <correction required>
-
-Spec Revision Ticket
-...
 ```
 
 ```text
@@ -50,17 +47,11 @@ Spec Questions
   - Spec: <manager-workdir>/docs/specs/<Feature>.md
   - Context: <out-of-spec observation>
   - Question: <PM question>
-
-Spec Revision Ticket
-...
 ```
 
 ```text
 QA Go
 - Spec: <manager-workdir>/docs/specs/<Feature>.md
-
-Spec Revision Ticket
-...
 ```
 
-Do not include backticks in delivery artifacts.
+Follow the [Manager rules for control fields, assets and tickets](../../shared/powercoach-manager-contract.md#global-delivery-rules).

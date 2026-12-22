@@ -1,178 +1,35 @@
 ---
 name: ui-dev
-description: Advise on public Powercoach UI specification contracts or implement, migrate, and refactor component and reusable animation families in packages/ui using React 19, Base UI, Tailwind CSS 4, CSS or Motion animation engines, and package-local conventions.
+description: Advise on Powercoach UI contracts or implement approved component and animation revisions from Test Ready in packages/ui.
 ---
 
 # UI Dev
 
-Select one mode from the exact top-level envelope:
+Read the [UI contract](../shared/powercoach-ui-contract.md). Use only the top-level `Mode` of the delivery envelope. Inspect active PM assets and copy them verbatim into local results. Return delegated results to `ui-delivery` and standalone results to the caller. Leave rendered QA to `ui-qa`.
 
-- `Mode: technical-advice`: Technical Advice Mode.
-- `Mode: pm-advice`: PM Advice Mode.
-- `Mode: implementation`: Implementation Mode.
-- Outside orchestrated delivery, use Technical Advice Mode only when the first
-  artifact is `Technical Question For ui-dev`. Use PM Advice
-  Mode when the PM/user asks for advice, feasibility, API, anatomy, events,
-  accessibility, motion, or package-convention guidance without a formal
-  technical-question artifact. Otherwise use Implementation Mode.
+Outside delivery, a formal first `Technical Question For ui-dev` selects technical advice. A PM request for guidance selects PM advice. Otherwise use implementation mode, which requires the complete inputs below.
 
-Always read:
+Use `$ui-stack` before assessing Base UI APIs, semantics, accessibility, attributes, variables, render overrides, utilities or animation lifecycle.
 
-1. [../shared/powercoach-ui-contract.md](../shared/powercoach-ui-contract.md)
+## Advice
 
-Use `$ui-stack` before choosing or reviewing Base UI API, semantics, accessibility, attributes, variables, render overrides, utilities, or animation lifecycle.
+Both advice modes are read-only except for the explicit PM export below. Read the [API and style policy](references/api-style-policy.md), relevant Base UI sections and specs, and only the source needed to assess feasibility. Consult [family conventions](references/component-conventions.md) for naming, anatomy, exports or placement.
 
-This role is never a router. Do not open, create, resume, message, interrupt,
-or otherwise interact with subagents, sibling agents, Codex threads, the
-parent/root thread, `ui-tdd`, `ui-review`, `ui-po`, `ui-qa`,
-`ui-delivery`, or any other delivery role. Do not invoke producer, review, QA,
-test, or orchestration skills as workers. Return the mode artifact to the
-caller only.
+Explain public anatomy, API, events, attributes, accessibility, motion lifecycle, options and limits. For incoming requests focus on the reusable UI capability. Leave private implementation to implementation mode, application choices to the consumer, and defaults and product decisions to the PM. Report unresolved choices.
 
-Do not perform rendered QA.
+### Technical Advice Mode
 
-## Technical Advice Mode
+In `technical-advice`, require exactly one complete `Technical Question For ui-dev` and one ID. Accept a former header only for [recovery](../ui-delivery/references/orchestration.md#roles). Related questions may share one block. Return `Blocked` for several blocks or IDs. Return the [matching Technical Specification Advice](../ui-po/references/question-routing.md#technical-questions) with that single ID in `Responds to`.
 
-Require exactly one complete `Technical Question For ui-dev` block. Accept the former header only for a restored question under [UI Delivery recovery](../ui-delivery/references/orchestration.md#roles). Its `ID` is
-the only allowed value in
-`Technical Specification Advice - Responds to`. If the prompt contains several
-technical-question blocks or IDs, return the shared `Blocked` artifact instead
-of combining answers.
+### PM Advice Mode
 
-Do not edit files. Read
-[api-style-policy.md](references/api-style-policy.md), the question, relevant
-local Base UI sections, target specs, and only the package source needed to
-assess public feasibility. Read
-[component-conventions.md](references/component-conventions.md) only when
-naming, family anatomy, exports, or package placement affects the answer.
+In `pm-advice`, accept free-form input including partial artifacts and pasted notes. Answer the PM directly in concise prose without requiring a TQ. Mention only factual asset observations relevant to the question. Return `Technical Specification Advice` only when explicitly requested with a valid `TQ-*`.
 
-For incoming requests, focus advice on the UI capability and its public limits. Leave the caller's application choices to its owner.
-
-Answer public anatomy, API, events, attributes, accessibility, motion
-lifecycle, and feasibility. Do not prescribe private implementation. Describe
-technical possibilities and limits without selecting the scope, default, or
-meaning of ambiguous product behavior. Report every unresolved product decision
-in the returned artifact; do not contact the PM/user, `ui-po`, or
-`ui-delivery`.
-
-```text
-Technical Specification Advice
-- Responds to: <TQ-*>
-- Answers: <numbered answers>
-- Base UI references: <local references>
-- Risks or open questions: <none or concise list>
-```
-
-If a `PM Visual Assets` block is active, copy it verbatim in the returned
-artifact.
-
-## PM Advice Mode
-
-Use the same rules, evidence, and boundaries as Technical Advice Mode, but do
-not require or validate a `Technical Question For ui-dev`
-block. Accept the PM/user request as written, including free-form prose,
-partial artifacts, pasted discussion, or informal notes.
-
-Do not edit files. Read
-[api-style-policy.md](references/api-style-policy.md), the request, relevant
-local Base UI sections, target specs, and only the package source needed to
-assess public feasibility. Read
-[component-conventions.md](references/component-conventions.md) only when
-naming, family anatomy, exports, or package placement affects the answer.
-
-Answer public anatomy, API, events, attributes, accessibility, motion
-lifecycle, and feasibility. Do not prescribe private implementation. Describe
-technical possibilities and limits without selecting the scope, default, or
-meaning of ambiguous product behavior. Report every unresolved product decision
-in the response; do not contact another role or thread.
-
-Return concise prose for the PM/user. Do not emit
-`Technical Specification Advice` unless the input contains a valid `TQ-*` and
-the PM/user explicitly asks for that artifact shape. If a `PM Visual Assets`
-block is active, mention only the relevant factual observations from the assets
-instead of copying the block.
-
-### Intent Export Command
-
-In PM Advice Mode, when the PM/user sends a message whose complete trimmed
-content is exactly `intent`, do not answer with more advice. Instead, write one
-intent file under `docs/intents`.
-
-Resolve `<Component>` from the current PM Advice Mode conversation. Use the
-PascalCase component or animation name discussed by the PM/user. If several
-targets are discussed or the target cannot be resolved unambiguously, ask for
-the target name and do not write the file yet.
-
-Name the file:
-
-```text
-docs/intents/Ui_<Component>_<YYYYMMDD-HHMM>.md
-```
-
-Use the local Europe/Paris date and time. `YYYYMMDD` is the compact date, and
-`HHMM` is 24-hour time without a separator.
-
-If the PM Advice Mode conversation contains local image or video assets, copy
-every asset into `docs/intents` when writing the intent. Do not move or edit the
-original asset. Use the same `<Component>` and the same `<YYYYMMDD-HHMM>`
-timestamp as the intent file, add a context slug after the component name, and
-preserve the original file extension:
-
-```text
-docs/intents/Ui_<Component>-<context-slug>_<YYYYMMDD-HHMM>.<extension>
-```
-
-Examples:
-
-```text
-docs/intents/Ui_Field-base_20260721-1923.png
-docs/intents/Ui_Field-hover_20260721-1923.jpeg
-docs/intents/Ui_Field-keyboard-focus_20260721-1923.mov
-```
-
-Derive `<context>` from the PM/user's label or the surrounding Q&A context, such
-as `base`, `hover`, `keyboard-focus`, `dark`, or `error`. Use lowercase
-kebab-case ASCII. If no context can be derived, use `asset-1`, `asset-2`, and so
-on in conversation order. If an asset cannot be read or copied, do not skip it:
-report the blocker and do not claim the intent export is complete.
-
-The file contains the PM Advice Mode conversation verbatim as Q&A, excluding
-the isolated `intent` command and excluding the initial `$ui-dev`
-and `Mode: pm-advice` envelope if present. Do not summarize, rewrite, correct,
-translate, or normalize the exchanged text.
-
-Use this shape:
-
-```md
-# <Component>
-
-Q&A avec ui-dev en mode pm-advice
-
-## Q1
-
-<verbatim PM/user message>
-
-## A1
-
-<verbatim ui-dev answer>
-```
-
-Continue with `Q2`, `A2`, and so on for every complete PM/user question and
-ui-dev answer pair available in the current PM Advice Mode conversation.
-After the Q&A, when assets were copied, append:
-
-```md
-## Assets
-
-- docs/intents/Ui*<Component>-<context>*<YYYYMMDD-HHMM>.<extension>
-```
-
-After writing the file and copying any assets, reply only with the created
-intent path and copied asset paths.
+Follow the [PM advice export](../shared/pm-intent.md) only on the exact standalone message `intent`.
 
 ## Implementation Mode
 
-Require `Test Ready`. For review correction, also require the complete relevant
+In `implementation`, require `Test Ready`. For review correction, also require the complete relevant
 `Review Ko` projection that defines every received `CR-*`. A correction input
 that mentions a `CR-*` but does not include the complete matching `Review Ko`
 projection is invalid. For rendered correction, also require the complete
@@ -208,26 +65,11 @@ Also read:
 
 Work only inside `packages/ui`, run commands from `packages/ui`, and establish the edit root before the first patch.
 
-Correction findings are evidence of a contract failure, not new product
-authority. If a finding asks for behavior absent from or incompatible with the
-spec, return `Blocked`. If the spec, shared contract, and public test conflict,
-return `Blocked`. Do not reinterpret or weaken any of them.
+Return `Blocked` for corrections outside the approved behavior or a conflict between the spec, shared contract and public test. A finding cannot authorize a new product choice.
 
-If implementation exposes a public-test gap, a missing test correction, a
-coverage requirement owned by the public test, or any work that belongs to
-`ui-tdd`, do not contact `ui-tdd` and do not keep working by delegating
-informally. Return the shared `Blocked` artifact or an `Implementation Ready`
-only when the implementation contract is actually ready. `ui-delivery` owns the
-next route.
+For any missing public test, correction or coverage work owned by `ui-tdd`, return `Blocked` through Delivery. Reserve `Implementation Ready` for a verified implementation.
 
-Implementation Mode owns code for the active ticket or linked batch, not spec
-authoring. Return `Blocked` when implementation would require an undocumented
-cross-family protocol, a private marker, a workaround around another family's
-public API, a new public surface outside the active ticket set, or an update to
-any spec outside the active ticket set. Do not edit another spec or smuggle the
-missing contract into source. Mechanical source updates to direct consumers are
-allowed only when they follow the active ticket set and do not change those
-consumers' public contract.
+Keep specs untouched. Return `Blocked` for private cross-family protocols, API workarounds or missing public surfaces outside the ticket set. Limit direct consumer updates to mechanical changes within scope that preserve their public contracts.
 
 ### Workflow
 
@@ -236,48 +78,17 @@ consumers' public contract.
    correction using the package family conventions.
 3. Add focused internal tests only for changed utilities, constants, hooks, and variants when coverage needs them.
 4. Create one consumer-facing story for every `EX-*`, with useful controls and visible probes.
-5. Run:
-
-```text
-pnpm lint
-pnpm format
-pnpm typecheck:src
-pnpm typecheck:test
-pnpm test
-pnpm build
-```
-
-6. Return:
+5. Run the [required package checks](references/storybook-validation.md#required-package-checks) from `packages/ui`.
+6. Return the following result after the checks pass.
 
 ```text
 Implementation Ready
 - Spec: <spec path from Test Ready>
 - Test: <test path from Test Ready>
-- Target: packages/ui/src/<components-or-animations>/<family path>
+- Target: packages/ui/src/<components-or-animations>/<Name>
 - Addresses: <none or complete CR-*, QA-*, and SQ-* IDs>
-
-Spec Revision Ticket
-- ID: SR-###
-- Spec: <spec path from Test Ready>
-- From revision: <none or positive integer>
-- To revision: <positive integer>
-- Reason: <verbatim>
-- Scope:
-  - <verbatim>
-- Non-scope:
-  - <verbatim>
 ```
 
-Copy the `Spec Revision Ticket` verbatim. Do not include `SR-*` in `Addresses`.
-If a `PM Visual Assets` block is active, copy it verbatim before the ticket.
-In linked batch mode, return one complete `Implementation Ready` artifact per
-received `Test Ready` block in the same final response. Each artifact carries
-only its matching ticket; do not invent a merged ticket.
+Append the [matching revision ticket](../shared/powercoach-ui-contract.md#revision-ticket) verbatim, preceded by any active assets. Keep `SR-*` out of `Addresses`. Return one complete result per ticket in a linked batch.
 
-`Implementation Ready` requires target tests and build to pass, every `EX-*`
-story to exist, full coverage for every changed source file in the target
-family, and no target or changed-barrel lint, format, or typecheck error. In
-linked batch mode, all bundled target tests, changed bundled-family coverage,
-lint, format, typechecks, and build must pass before returning any
-`Implementation Ready` artifact. Ignore unrelated failures only when they do
-not prevent establishing the target result.
+For linked work, all targets and changed barrels must meet the same readiness criteria before returning results. On failure, return one `Blocked` for the whole batch with active assets and no tickets.

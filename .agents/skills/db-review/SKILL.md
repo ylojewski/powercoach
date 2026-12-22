@@ -5,13 +5,15 @@ description: Independently review Powercoach DB and generated TypeBox changes fo
 
 # DB review
 
-Use `Mode: source-review` as `db-review`. Read the [DB contract](../shared/powercoach-db-contract.md), [DB stack](../db-stack/SKILL.md), [handoffs](../db-delivery/references/artifacts.md) and validated specification. Remain read-only. Use an isolated copy for checks that generate files or write database state.
+Use `source-review` in the DB request’s `mode` as `db-review`. Read the [DB contract](../shared/powercoach-db-contract.md), [DB stack](../db-stack/SKILL.md), [handoffs](../db-delivery/references/artifacts.md) and validated specification. Remain read-only. Use an isolated copy for checks that generate files or write database state.
 
-For a persistent technical test dispute, take the complete Test Feedback and TDD decision. Reproduce the issue independently and return only a `Feedback Ruling` with the same TF ID, reason and required outcome. Refer an ambiguous product choice to the PO through Delivery. Arbitration cannot approve an implementation.
+Inspect supplied assets and preserve their paths in every JSON result to `db-delivery`.
+
+For technical arbitration, take the disputed Test Feedback and TDD decision in `inputs`. Reproduce the issue independently and return only a `Feedback Ruling` with the same TF ID, reason and required outcome. Refer an ambiguous product choice to the PO through Delivery. Arbitration cannot approve an implementation.
 
 ## Source review checklist
 
-Require the latest Test Ready, Implementation Ready, feedback history, integrity receipts, previous findings and matching ticket. Inspect the complete candidate including untracked files. Missing or conflicting prerequisites require a specific blocker. Repeat the affected checks during corrections.
+Require the latest Test Ready, Implementation Ready, feedback history, integrity receipts, previous findings and matching ticket. Keep feedback history outside `inputs` so the request selects source review. Inspect the complete candidate including untracked files. Missing or conflicting prerequisites require a specific blocker. Repeat the affected checks during corrections.
 
 - **Ownership.** Compare the initial red evidence, test diffs, latest passing runs, inventory checks and active grants. Check helpers, fixtures, mocks, discovery, dependency and manifest changes beyond what snapshots cover. Flag weakened assertions, skips, generated test overwrites and Dev changes to test controls. A generic model test must remain independent of domain-specific cases.
 - **Persisted behavior.** Trace legal and forbidden states to actual SQL, including pair membership, uniqueness scope, nullability, defaults, update/delete effects and failure cases. Check that composite references identify an eligible target and indexes match the affected data access. A preflight query alone cannot guarantee uniqueness under concurrent writes.

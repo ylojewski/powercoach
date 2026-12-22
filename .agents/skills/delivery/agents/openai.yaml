@@ -1,0 +1,4 @@
+interface:
+  display_name: "Delivery"
+  short_description: "Host a Powercoach issue through the verified pull request."
+  default_prompt: "Use $delivery <issue-number> to start a Powercoach delivery."

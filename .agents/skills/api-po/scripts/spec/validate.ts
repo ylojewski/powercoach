@@ -1,7 +1,7 @@
-import { inspectSpec, inspectSpecFile, runSpecCli, slug } from '../../../shared/scripts/spec.ts'
+import { inspectSpec, inspectSpecFile, runSpecCli, specs } from '../../../shared/scripts/spec.ts'
 
-const specRoot = 'apps/api/docs/specifications'
-const allowedPath = new RegExp(`^(v[1-9]\\d*|transverse)/(?:${slug}/)*${slug}\\.md$`)
+const { path: apiSpecPath, relative: allowedPath, root: specRoot } = specs.api
+export { apiSpecPath }
 
 export function validateSpec(markdown: string, pathWithinSpecs: string): string[] {
   const { errors, contractSource, content } = inspectSpec(markdown)

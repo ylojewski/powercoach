@@ -86,7 +86,8 @@ test('matches the feature subtree while allowing child operations and coexistenc
 
 test('reads operation columns on the same Markdown table row', () => {
   const name = 'v1/coach/roster.md'
-  const contractLine = spec.split('\n').find((line) => line.startsWith('`GET '))!
+  const contractLine = spec.split('\n').find((line) => line.startsWith('`GET '))
+  assert.ok(contractLine)
   const document = (row: string) =>
     spec.replace(contractLine, '| Method | Path | Status |\n| --- | --- | --- |\n' + row)
   for (const row of ['| GET | /v1/coach/roster | 200 |', '|`POST`|`/v1/coach/roster/{id}`|201|']) {
@@ -244,7 +245,7 @@ test('keeps test handoffs and arbitration outside published contracts', () => {
 
 test('CLI validates only approved spec paths and exits unsuccessfully with actionable errors', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'public-api-spec-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.after(() => rmSync(root, { force: true, recursive: true }))
   const path = 'apps/api/docs/specifications/' + feature
   const destination = join(root, path)
   mkdirSync(dirname(destination), { recursive: true })

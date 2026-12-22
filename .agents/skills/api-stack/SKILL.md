@@ -5,7 +5,7 @@ description: Look up installed Fastify, TypeBox, Drizzle and RTK Query behavior 
 
 # Powercoach API technical reference
 
-Use this as a reference within the role already assigned. It produces technical evidence and has no delivery queue or verdict. Read the [shared API contract](../shared/powercoach-api-contract.md) for architectural decisions and the [current contract and decision record](references/current-contract.md) for concrete operations and past alternatives.
+Stay within the calling role’s evidence limits. PO and QA use permitted public surfaces only. Use the [API contract](../shared/powercoach-api-contract.md) for architecture. The [V1 examples and decision record](references/current-contract.md) describe a baseline for technical roles. Recheck only the relevant surface on the candidate. Keep routing and verdicts with the caller.
 
 ## Find the right evidence
 
@@ -23,7 +23,7 @@ Run lookups from the repository root. Read only the rows relevant to the questio
 | Which React hook, args and cache entry does the client expose? | Use the compiled `@powercoach/data-react/rtk` export, declarations and a real store for consumer QA. Under `packages/data-react/src/lib/rtk/`, `api/apiSlice.test.ts` covers base transport and `hooks/usePendingQuery.test.tsx` covers pending behavior. Keep all six [generic suites](../shared/powercoach-api-contract.md#business-and-generic-suites) independent of business features. |
 | Is a feature ready to work with the real database? | `apps/api/test/globalSetup.ts`, `test/setup.ts`, `test/utils/app.ts` and the server's real registration path. Unit test mocks do not execute SQL. |
 
-For versioned upstream material, prefer that library's own documentation or source at the installed release. Include the relevant version, file/section or observed result when returning technical advice. Use these references to locate impacted tests before implementation. API TDD owns the API and RTK suites. API Dev runs them read-only. DB TDD owns DB and TypeBox suites. Product meaning and the decision to change a public contract come from the approved spec and PM. The PO and QA apply their role-specific source-access boundaries when using this reference.
+For versioned upstream material, prefer that library's own documentation or source at the installed release. Include the relevant version, file/section or observed result when returning technical advice. Locate impacted suites under [API test ownership](../shared/powercoach-api-contract.md#test-ownership) before implementation. Leave product decisions to the PM.
 
 ## Two useful distinctions
 
