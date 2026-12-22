@@ -54,9 +54,11 @@ describe('Router', () => {
     )
   })
 
-  it('removes the demo link and its text from Home', () => {
+  it('shows only the home link and keeps the demo drawer absent', () => {
     expect(screen.queryByText('Hello world')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { hidden: true })).not.toBeInTheDocument()
+    const link = screen.getByRole('link', { hidden: true })
+    expect(link).toHaveAccessibleName('Accueil Powercoach')
+    expect(link).toHaveAttribute('href', '/')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

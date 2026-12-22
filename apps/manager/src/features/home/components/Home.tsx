@@ -1,4 +1,5 @@
 import {
+  LogoIcon,
   Rails,
   type RailsOrientation,
   Tiles,
@@ -6,7 +7,9 @@ import {
   type TilesTracks
 } from '@powercoach/ui'
 import { createContext, type ReactElement, useContext } from 'react'
-import { useMatches, useNavigate } from 'react-router'
+import { createPath, Link, useLocation, useMatches, useNavigate } from 'react-router'
+
+import { useNavigation } from '@/core'
 
 import { homeSections } from '../constants/navigation'
 
@@ -21,6 +24,22 @@ const tracks = {
 } as const satisfies TilesTracks
 
 const OrientationContext = createContext<RailsOrientation>('horizontal')
+
+function HomeLink(): ReactElement {
+  const home = useNavigation().homeIndex()
+  const isHome = createPath(useLocation()) === home
+
+  return (
+    <Link
+      aria-label="Accueil Powercoach"
+      className="grid size-[48px] place-items-center"
+      to={home}
+      onClick={isHome ? (event) => event.preventDefault() : undefined}
+    >
+      <LogoIcon aria-hidden="true" className="size-[24px]" variant="foreground" />
+    </Link>
+  )
+}
 
 function HomeRails(): ReactElement {
   const orientation = useContext(OrientationContext)
@@ -63,7 +82,9 @@ export function Home(): ReactElement {
       layout={layout}
       tracks={tracks}
     >
-      <Tiles.Tile area="sidebar" />
+      <Tiles.Tile area="sidebar">
+        <HomeLink />
+      </Tiles.Tile>
       <Tiles.Tile area="content">
         <HomeRails />
       </Tiles.Tile>
