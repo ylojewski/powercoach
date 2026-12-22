@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
+import { SystemTheme } from '@/app/components/SystemTheme'
 import { mountRoutes } from '@/core'
 import { createTestStore } from '@/test/utils/store'
 
@@ -16,9 +17,7 @@ vi.mock('@powercoach/ui', async (importOriginal) => {
   return {
     ...ui,
     LogoIcon: (props: LogoIconProps) => (
-      <span data-testid="powercoach-mark" data-variant={props.variant}>
-        <ui.LogoIcon {...props} />
-      </span>
+      <ui.LogoIcon {...props} data-testid="powercoach-mark" data-variant={props.variant} />
     ),
     Rails: { ...ui.Rails, List },
     RailsList: List,
@@ -71,7 +70,10 @@ function getSidebar(container: HTMLElement): HTMLElement {
   return container.querySelectorAll<HTMLElement>('[data-area="sidebar"]').item(0)
 }
 
-function expectHomeLink(sidebar: HTMLElement): void {
+function expectHomeLink(
+  sidebar: HTMLElement,
+  variant: LogoIconProps['variant'] = 'glossy-on-white'
+): void {
   const link = within(sidebar).getByRole('link')
   expect(link).toHaveAccessibleName('Accueil Powercoach')
   expect(link).toHaveAttribute('href', '/')
@@ -79,7 +81,7 @@ function expectHomeLink(sidebar: HTMLElement): void {
   const mark = within(link).getByTestId('powercoach-mark')
   expect(mark).toBeVisible()
   expect(mark).not.toBeEmptyDOMElement()
-  expect(mark).toHaveAttribute('data-variant', 'foreground')
+  expect(mark).toHaveAttribute('data-variant', variant)
   for (const label of within(sidebar).queryAllByText(/\S/)) {
     if (!mark.contains(label)) expect(label).not.toBeVisible()
   }
@@ -187,15 +189,85 @@ describe('Home', () => {
     expectSelection()
   })
 
-  it('reserves 48px above content below 3xl and 48px to its left from 3xl', () => {
+  describe('when the theme changes', () => {
+    function mockSystemTheme(dark: boolean) {
+      const media = '(prefers-color-scheme: dark)'
+      const scheme = Object.assign(new EventTarget(), { matches: dark, media })
+      vi.stubGlobal('matchMedia', (query: string) =>
+        query === media
+          ? scheme
+          : Object.assign(new EventTarget(), { matches: false, media: query })
+      )
+      return scheme
+    }
+
+    afterEach(() => {
+      document.documentElement.classList.remove('dark')
+      document.body.classList.remove('dark', 'light')
+    })
+
+    it.each([
+      { path: '/', systemDark: false, theme: 'dark', width: 390 },
+      { path: '/reviews', systemDark: false, theme: 'dark', width: 1200 },
+      { path: '/reviews', systemDark: true, theme: 'light', width: 1200 }
+    ])(
+      'honors the $theme body theme on $path until removed',
+      async ({ path, width, theme, systemDark }) => {
+        mockSystemTheme(systemDark)
+        const resize = observeTilesSize()
+        render(<SystemTheme />)
+        const { container } = renderHome(path)
+        await resize(container.querySelectorAll('[data-layout]').item(0), width)
+        const fallback = systemDark ? 'glossy-on-black' : 'glossy-on-white'
+        expectHomeLink(getSidebar(container), fallback)
+        await act(async () => {
+          document.body.classList.add(theme)
+        })
+        expectHomeLink(
+          getSidebar(container),
+          theme === 'dark' ? 'glossy-on-black' : 'glossy-on-white'
+        )
+        await act(async () => {
+          document.body.classList.remove(theme)
+        })
+        expectHomeLink(getSidebar(container), fallback)
+      }
+    )
+
+    it.each(['/', ...sections.map((section) => '/' + section)])(
+      'switches the home mark in both orientations on %s',
+      async (path) => {
+        const scheme = mockSystemTheme(false)
+        const resize = observeTilesSize()
+        render(<SystemTheme />)
+        const { container } = renderHome(path)
+        const tiles = container.querySelectorAll('[data-layout]').item(0)
+        for (const width of [390, 1200]) {
+          await resize(tiles, width)
+          expectHomeLink(getSidebar(container))
+          for (const matches of [true, false]) {
+            await act(async () => {
+              scheme.matches = matches
+              scheme.dispatchEvent(
+                Object.assign(new Event('change'), { matches, media: scheme.media })
+              )
+            })
+            expectHomeLink(getSidebar(container), matches ? 'glossy-on-black' : 'glossy-on-white')
+          }
+        }
+      }
+    )
+  })
+
+  it('reserves 72px above content below 3xl and 72px to its left from 3xl', () => {
     renderHome()
     const props = vi.mocked(Tiles.Root).mock.lastCall?.[0]
     expect(props?.layout).toEqual({
       '3xl': [['sidebar', 'content']],
       base: [['sidebar'], ['content']]
     })
-    expect(props?.tracks?.base?.rows).toEqual([48, 'fill'])
-    expect(props?.tracks?.['3xl']?.columns).toEqual([48, 'fill'])
+    expect(props?.tracks?.base?.rows).toEqual([72, 'fill'])
+    expect(props?.tracks?.['3xl']?.columns).toEqual([72, 'fill'])
     expect(props?.frozen).not.toBe(true)
     expect(props?.style ?? {}).not.toHaveProperty('--tiles-layout-duration')
     expect(props?.style ?? {}).not.toHaveProperty('--tiles-layout-easing')

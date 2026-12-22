@@ -1,0 +1,15 @@
+/* Content stays flush with the bottom right of Home. Exclude the part of its
+   top left corner that overlaps the home link while the tiles move. */
+.content {
+  --overlap-x: max(0px, 72px + 100% - 100cqw);
+  --overlap-y: max(0px, 72px + 100% - 100cqh);
+
+  clip-path: polygon(
+    var(--overlap-x) 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 var(--overlap-y),
+    var(--overlap-x) var(--overlap-y)
+  );
+}
