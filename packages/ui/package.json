@@ -4,7 +4,7 @@
   "scripts": {
     "build": "config build:vite",
     "coss:update": "cd scripts && tsx updateCoss",
-    "dev": "storybook dev -p 6006 --exact-port --host 0.0.0.0",
+    "dev": "storybook dev -p 6006 --exact-port --host 0.0.0.0 --no-open",
     "format": "config format",
     "format:write": "config format:write",
     "lint": "config lint",

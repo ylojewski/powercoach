@@ -4,13 +4,15 @@ import { appTest } from '@/test/utils'
 
 import { loadAllReferences } from './loadAllReferences'
 
+const test = appTest.at('seed_exercise_catalog')
+
 function expectOrderedById(records: { id: number }[]) {
   const ids = records.map(({ id }) => id)
   expect(ids).toStrictEqual([...ids].sort((left, right) => left - right))
 }
 
 describe('loadAllReferences', () => {
-  appTest('returns the seeded reference data in a stable order', async ({ db }) => {
+  test('returns the seeded reference data in a stable order', async ({ db }) => {
     const references = await loadAllReferences(db)
 
     REFERENCE_COLLECTIONS.forEach((collection) => {

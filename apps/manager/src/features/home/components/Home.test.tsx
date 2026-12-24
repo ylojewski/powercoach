@@ -1,21 +1,31 @@
-import { type LogoIconProps, Rails, Tiles } from '@powercoach/ui'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { apiSlice, type Athlete } from '@powercoach/data-react/rtk'
+import { AvatarMenu, type LogoIconProps, Rails, Tiles } from '@powercoach/ui'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { ChartLine, Dumbbell, Home, MessagesSquare, MonitorPlay, NotebookPen } from 'lucide-react'
 import { Provider } from 'react-redux'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
+import { type Store } from '@/app'
 import { SystemTheme } from '@/app/components/SystemTheme'
 import { mountRoutes } from '@/core'
+import { mockNotFoundLogs } from '@/test/utils/notFound'
+import { mockRoster } from '@/test/utils/roster'
 import { createTestStore } from '@/test/utils/store'
 
 import { homeRoutes } from '../constants'
 
 vi.mock('@powercoach/ui', async (importOriginal) => {
   const ui = await importOriginal<typeof import('@powercoach/ui')>()
+  const AvatarMenuLink = vi.fn(ui.AvatarMenu.Link)
+  const AvatarMenuRoot = vi.fn(ui.AvatarMenu.Root)
   const List = vi.fn(ui.Rails.List)
   const Root = vi.fn(ui.Tiles.Root)
 
   return {
     ...ui,
+    AvatarMenu: { ...ui.AvatarMenu, Link: AvatarMenuLink, Root: AvatarMenuRoot },
+    AvatarMenuLink,
+    AvatarMenuRoot,
     LogoIcon: (props: LogoIconProps) => (
       <ui.LogoIcon {...props} data-testid="powercoach-mark" data-variant={props.variant} />
     ),
@@ -29,19 +39,95 @@ vi.mock('@powercoach/ui', async (importOriginal) => {
 const sections = ['programs', 'reviews', 'messages', 'notes', 'stats'] as const
 type Section = (typeof sections)[number]
 
-function createRouter(path: string) {
-  return createMemoryRouter(mountRoutes('/', homeRoutes), { initialEntries: [path] })
+const menuIcons = {
+  home: Home,
+  messages: MessagesSquare,
+  notes: NotebookPen,
+  programs: Dumbbell,
+  reviews: MonitorPlay,
+  stats: ChartLine
 }
 
-function renderHome(path = '/') {
-  const router = createRouter(path)
-  const { container } = render(
-    <Provider store={createTestStore()}>
-      <RouterProvider router={router} />
-    </Provider>
-  )
+const athletes: Athlete[] = [
+  {
+    email: 'lea42@example.org',
+    firstName: 'Léa',
+    id: 42,
+    lastName: 'Martin',
+    organizationId: 7,
+    slug: 'lea-le-gall-42'
+  },
+  {
+    email: 'lea57@example.org',
+    firstName: 'Léa',
+    id: 57,
+    lastName: 'Martin',
+    organizationId: 7,
+    slug: 'lea-martin-57'
+  },
+  {
+    email: 'alice@example.org',
+    firstName: 'alice',
+    id: 68,
+    lastName: 'durand',
+    organizationId: 7,
+    slug: 'alice-durand-68'
+  }
+]
 
-  return { container, router }
+const coach = { index: 0, name: 'Alex Roy', prefix: '' }
+const lea = { index: 1, name: 'Léa Martin', prefix: '/lea-le-gall-42' }
+const namesake = { index: 2, name: 'Léa Martin', prefix: '/lea-martin-57' }
+type Person = typeof coach
+
+function getAvatars(): HTMLElement[] {
+  return within(getSidebar(document.body)).getAllByRole('button')
+}
+
+function getAvatar(person: Person, buttons = getAvatars()): HTMLElement {
+  const avatar = buttons[person.index]
+  assert.isDefined(avatar)
+  expect(avatar).toHaveAccessibleName('Navigation de ' + person.name)
+  return avatar
+}
+
+function expectActiveAvatar(person?: Person): void {
+  const buttons = getAvatars()
+  expect(buttons.filter((button) => button.hasAttribute('data-active'))).toEqual(
+    person ? [getAvatar(person, buttons)] : []
+  )
+}
+
+async function openMenu(person: Person, active?: Section, activate = click): Promise<HTMLElement> {
+  await activate(getAvatar(person))
+  const group = await screen.findByRole('group', { name: person.name })
+  expect(within(group).getByText(person.name)).toBeVisible()
+  const links = within(group).getAllByRole('link')
+  expect(links).toHaveLength(6)
+  const labels = ['home', ...sections] as const
+  labels.forEach((label, index) => {
+    const link = links[index]
+    expect(link).toHaveAccessibleName(label)
+    const calls = vi
+      .mocked(AvatarMenu.Link)
+      .mock.calls.filter(([props]) => props.children === label)
+    expect(calls.length).toBeGreaterThan(0)
+    for (const [{ icon }] of calls) expect(icon.type).toBe(menuIcons[label])
+    const destination = label === 'home' ? person.prefix || '/' : person.prefix + '/' + label
+    expect(link).toHaveAttribute('href', destination)
+    if (label === active) expect(link).toHaveAttribute('data-active')
+    else expect(link).not.toHaveAttribute('data-active')
+  })
+  return group
+}
+
+async function followLink(group: HTMLElement, name: 'home' | Section): Promise<void> {
+  await click(within(group).getByRole('link', { name }))
+  await waitFor(() => expect(group).not.toBeVisible())
+}
+
+function createRouter(path: string) {
+  return createMemoryRouter(mountRoutes('/', homeRoutes), { initialEntries: [path] })
 }
 
 function expectHomeBorders(): void {
@@ -54,15 +140,21 @@ function expectHomeBorders(): void {
   }).toEqual({ hidePerimeter: true, railBorders: 'parallel', separator: 1 })
 }
 
+function getContent() {
+  const content = document.querySelectorAll<HTMLElement>('[data-area="content"]').item(0)
+  return within(content)
+}
+
 function expectSelection(selected?: Section): void {
-  const rails = screen.getAllByRole('button')
+  const content = getContent()
+  const rails = content.getAllByRole('button')
   expect(rails).toHaveLength(sections.length)
   sections.forEach((section, index) => {
     expect(rails[index]).toHaveAccessibleName(section)
     expect(rails[index]).toHaveAttribute('aria-expanded', String(section === selected))
   })
   if (selected) {
-    expect(screen.getByRole('region', { name: selected })).toBeEmptyDOMElement()
+    expect(content.getByRole('region', { name: selected })).toBeEmptyDOMElement()
   }
 }
 
@@ -82,13 +174,13 @@ function expectHomeLink(
   expect(mark).toBeVisible()
   expect(mark).not.toBeEmptyDOMElement()
   expect(mark).toHaveAttribute('data-variant', variant)
-  for (const label of within(sidebar).queryAllByText(/\S/)) {
+  for (const label of within(link).queryAllByText(/\S/)) {
     if (!mark.contains(label)) expect(label).not.toBeVisible()
   }
 }
 
 function getRail(section: Section): HTMLElement {
-  return screen.getByRole('button', { name: section })
+  return getContent().getByRole('button', { name: section })
 }
 
 async function click(target: HTMLElement): Promise<void> {
@@ -149,13 +241,285 @@ function observeTilesSize() {
 }
 
 describe('Home', () => {
+  let store: Store
+  let roster: ReturnType<typeof mockRoster>
+
+  function renderHome(path = '/') {
+    const router = createRouter(path)
+    const { container } = render(
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>
+    )
+    return { container, router }
+  }
+
   beforeEach(() => {
+    store = createTestStore()
+    roster = mockRoster()
+    vi.mocked(AvatarMenu.Link).mockClear()
+    vi.mocked(AvatarMenu.Root).mockClear()
     vi.mocked(Rails.List).mockClear()
     vi.mocked(Tiles.Root).mockClear()
   })
 
   afterEach(() => {
+    cleanup()
+    store.dispatch(apiSlice.util.resetApiState())
+    roster.respond([])
     vi.unstubAllGlobals()
+  })
+
+  describe('when loading the roster', () => {
+    it('keeps coach navigation usable and then shows the unfiltered roster in response order', async () => {
+      const { container, router } = renderHome()
+      const sidebar = getSidebar(container)
+      expect(within(sidebar).queryByRole('button')).not.toBeInTheDocument()
+      await click(getRail('messages'))
+      expectSelection('messages')
+      await pressEnter(screen.getByRole('link', { name: 'Accueil Powercoach' }))
+      expect(router.state.location.pathname).toBe('/')
+      expectSelection()
+      expect(within(sidebar).queryByRole('button')).not.toBeInTheDocument()
+      await click(getRail('reviews'))
+      const request = roster.fetch.mock.calls[0]?.[0]
+      assert.instanceOf(request, Request)
+      expect(request.method).toBe('GET')
+      expect(new URL(request.url)).toMatchObject({
+        origin: window.location.origin,
+        pathname: '/api/v1/coach/roster',
+        search: ''
+      })
+
+      roster.respond(athletes)
+      const people = await within(sidebar).findAllByRole('button')
+      expect(people).toHaveLength(4)
+      const expected = [
+        ['Alex Roy', 'AR'],
+        ['Léa Martin', 'LM'],
+        ['Léa Martin', 'LM'],
+        ['alice durand', 'AD']
+      ] as const
+      expected.forEach(([name, initials], index) => {
+        expect(people[index]).toHaveAccessibleName('Navigation de ' + name)
+        expect(people[index]).toHaveTextContent(initials)
+      })
+      expectActiveAvatar(coach)
+      expectSelection('reviews')
+    })
+
+    it('keeps the combining accent and the full surname initial in the avatar', async () => {
+      roster.respond([
+        {
+          email: 'elise@example.org',
+          firstName: 'e\u0301lise',
+          id: 76,
+          lastName: '𠮷田',
+          organizationId: 7,
+          slug: 'elise-yoshida-76'
+        }
+      ])
+      renderHome()
+      const avatar = await screen.findByRole('button', { name: /^Navigation de .*𠮷田$/ })
+      expect(avatar).toBeVisible()
+      expect(avatar.textContent?.normalize('NFC')).toContain('É𠮷')
+    })
+
+    it('keeps only the coach when the organization has no athletes', async () => {
+      roster.respond([])
+      const { container } = renderHome()
+      const sidebar = getSidebar(container)
+      const avatar = await within(sidebar).findByRole('button')
+      expect(avatar).toHaveAccessibleName('Navigation de Alex Roy')
+      expect(avatar).toHaveTextContent('AR')
+      expectActiveAvatar()
+      expectSelection()
+    })
+
+    it.each(['', ...sections.map((section) => '/' + section)])(
+      'retains a bookmarked /lea-le-gall-42%s until the renamed athlete can be identified',
+      async (suffix) => {
+        const path = lea.prefix + suffix
+        const { router } = renderHome(path + '?annee=2026#bilan')
+        const initial = router.state.location
+        expect(initial).toMatchObject({ hash: '#bilan', pathname: path, search: '?annee=2026' })
+        expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /^Navigation de / })).not.toBeInTheDocument()
+        roster.respond(athletes)
+        await screen.findByRole('button', { name: 'Navigation de Alex Roy' })
+        expect(router.state.location).toEqual(initial)
+        const section = sections.find((label) => '/' + label === suffix)
+        expectSelection(section)
+        expectActiveAvatar(section ? lea : undefined)
+        expect(getAvatar(lea)).toHaveTextContent('LM')
+        if (section) {
+          await pressEnter(getRail(section))
+          expect(router.state.location).toEqual(initial)
+        }
+        await openMenu(lea, section)
+        expect(router.state.location).toEqual(initial)
+      }
+    )
+
+    it.each(['/lea-martin-42', '/lea-roy-42/notes'])(
+      'waits for the roster before rejecting %s',
+      async (path) => {
+        mockNotFoundLogs(path)
+        const { router } = renderHome(path)
+        expect(screen.queryByText('404 Not Found')).not.toBeInTheDocument()
+        roster.respond(athletes)
+        expect(await screen.findByText('404 Not Found')).toBeInTheDocument()
+        expect(router.state.location.pathname).toBe(path)
+        expect(screen.queryByRole('button', { name: 'notes' })).not.toBeInTheDocument()
+      }
+    )
+
+    it.each(['/lea-martin-57/unknown', '/lea-le-gall-42/stats/detail'])(
+      'keeps the usual 404 for %s',
+      async (path) => {
+        mockNotFoundLogs(path)
+        roster.respond(athletes)
+        const { router } = renderHome(path)
+        expect(await screen.findByText('404 Not Found')).toBeInTheDocument()
+        expect(router.state.location.pathname).toBe(path)
+      }
+    )
+  })
+
+  describe('when the roster is available', () => {
+    async function renderRoster(path = '/') {
+      roster.respond(athletes)
+      const view = renderHome(path)
+      await within(getSidebar(view.container)).findByRole('button', {
+        name: 'Navigation de Alex Roy'
+      })
+      return view
+    }
+
+    it('keeps the avatars centered and the menu aligned with the sidebar across 48rem', async () => {
+      const resize = observeTilesSize()
+      const { container, router } = await renderRoster('/lea-martin-57/notes')
+      const tiles = container.querySelectorAll('[data-layout]').item(0)
+      const list = container.querySelector('[data-rails-list]')
+      const initial = router.state.location
+      for (const width of [390, 768, 767]) {
+        await resize(tiles, width)
+        const menu = vi.mocked(AvatarMenu.Root).mock.lastCall?.[0]
+        expect(menu?.disableTranslation).toBe(true)
+        expect(menu?.orientation ?? 'vertical').toBe(width < 768 ? 'horizontal' : 'vertical')
+        expect(router.state.location).toEqual(initial)
+        expect(list).toBeInTheDocument()
+        expectActiveAvatar(namesake)
+        expectSelection('notes')
+      }
+    })
+
+    it('opens and dismisses another menu without changing selection or history', async () => {
+      const { router } = await renderRoster()
+      const initial = router.state.location
+      await click(getRail('reviews'))
+      const reviews = router.state.location
+      const group = await openMenu(lea, undefined, pressEnter)
+      expect(router.state.location).toEqual(reviews)
+      expectActiveAvatar(coach)
+      expectSelection('reviews')
+      fireEvent.keyDown(within(group).getByRole('link', { name: 'home' }), { key: 'Escape' })
+      await waitFor(() => expect(group).not.toBeVisible())
+      expect(router.state.location).toEqual(reviews)
+      expectActiveAvatar(coach)
+      await act(() => router.navigate(-1))
+      expect(router.state.location).toEqual(initial)
+      expectActiveAvatar()
+    })
+
+    it('retains the person through rail changes and restores each home and section with history', async () => {
+      const { container, router } = await renderRoster('/reviews')
+      const list = container.querySelector('[data-rails-list]')
+      const reviews = router.state.location
+      const group = await openMenu(lea)
+      expect(router.state.location).toEqual(reviews)
+      expectActiveAvatar(coach)
+      await followLink(group, 'home')
+      const home = router.state.location
+      expect(home.pathname).toBe(lea.prefix)
+      expectActiveAvatar()
+      expectSelection()
+
+      await click(getRail('notes'))
+      const notes = router.state.location
+      expect(notes.pathname).toBe(lea.prefix + '/notes')
+      expectActiveAvatar(lea)
+      expectSelection('notes')
+      await pressEnter(getRail('stats'))
+      expect(router.state.location.pathname).toBe(lea.prefix + '/stats')
+      expectActiveAvatar(lea)
+      expectSelection('stats')
+      await followLink(await openMenu(coach), 'home')
+      expect(router.state.location.pathname).toBe('/')
+      expectActiveAvatar()
+      expectSelection()
+      await click(getRail('messages'))
+      expect(router.state.location.pathname).toBe('/messages')
+      expectActiveAvatar(coach)
+      expect(list).toBeInTheDocument()
+
+      await act(() => router.navigate(-3))
+      expect(router.state.location).toEqual(notes)
+      expectActiveAvatar(lea)
+      expectSelection('notes')
+      await act(() => router.navigate(-1))
+      expect(router.state.location).toEqual(home)
+      expectActiveAvatar()
+      expectSelection()
+      await act(() => router.navigate(-1))
+      expect(router.state.location).toEqual(reviews)
+      expectActiveAvatar(coach)
+      expectSelection('reviews')
+      await act(() => router.navigate(2))
+      expect(router.state.location).toEqual(notes)
+      expectActiveAvatar(lea)
+      expectSelection('notes')
+      expect(list).toBeInTheDocument()
+    })
+
+    it.each(sections)('switches %s between homonyms and the coach by menu', async (section) => {
+      const { container, router } = await renderRoster()
+      const list = container.querySelector('[data-rails-list]')
+      for (const person of [lea, namesake, coach]) {
+        const initial = router.state.location
+        const group = await openMenu(person)
+        expect(router.state.location).toEqual(initial)
+        await followLink(group, section)
+        expect(router.state.location.pathname).toBe(person.prefix + '/' + section)
+        expectActiveAvatar(person)
+        expectSelection(section)
+        expect(list).toBeInTheDocument()
+      }
+      await openMenu(coach, section)
+    })
+
+    it.each([
+      { activate: click, suffix: '' },
+      { activate: pressEnter, suffix: '/stats' }
+    ])(
+      'returns from an athlete$suffix through the P in one history step',
+      async ({ activate, suffix }) => {
+        const { container, router } = await renderRoster(
+          namesake.prefix + suffix + '?periode=7#detail'
+        )
+        const list = container.querySelector('[data-rails-list]')
+        const initial = router.state.location
+        await activate(screen.getByRole('link', { name: 'Accueil Powercoach' }))
+        expect(router.state.location).toMatchObject({ hash: '', pathname: '/', search: '' })
+        expectActiveAvatar()
+        expectSelection()
+        await act(() => router.navigate(-1))
+        expect(router.state.location).toEqual(initial)
+        expectSelection(suffix ? 'stats' : undefined)
+        expectActiveAvatar(suffix ? namesake : undefined)
+        expect(list).toBeInTheDocument()
+      }
+    )
   })
 
   it('shows the home link and one collapsed Rails without a Tiles perimeter on /', async () => {
@@ -202,6 +566,7 @@ describe('Home', () => {
     }
 
     afterEach(() => {
+      cleanup()
       document.documentElement.classList.remove('dark')
       document.body.classList.remove('dark', 'light')
     })
@@ -211,15 +576,19 @@ describe('Home', () => {
       { path: '/reviews', systemDark: false, theme: 'dark', width: 1200 },
       { path: '/reviews', systemDark: true, theme: 'light', width: 1200 }
     ])(
-      'honors the $theme body theme on $path until removed',
+      'honors the $theme body theme on $path without changing the active avatar',
       async ({ path, width, theme, systemDark }) => {
         mockSystemTheme(systemDark)
         const resize = observeTilesSize()
         render(<SystemTheme />)
+        roster.respond(athletes)
         const { container } = renderHome(path)
+        await screen.findByRole('button', { name: 'Navigation de Alex Roy' })
         await resize(container.querySelectorAll('[data-layout]').item(0), width)
         const fallback = systemDark ? 'glossy-on-black' : 'glossy-on-white'
+        const selected = path === '/' ? undefined : coach
         expectHomeLink(getSidebar(container), fallback)
+        expectActiveAvatar(selected)
         await act(async () => {
           document.body.classList.add(theme)
         })
@@ -227,10 +596,12 @@ describe('Home', () => {
           getSidebar(container),
           theme === 'dark' ? 'glossy-on-black' : 'glossy-on-white'
         )
+        expectActiveAvatar(selected)
         await act(async () => {
           document.body.classList.remove(theme)
         })
         expectHomeLink(getSidebar(container), fallback)
+        expectActiveAvatar(selected)
       }
     )
 

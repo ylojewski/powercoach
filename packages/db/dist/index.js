@@ -1,8 +1,14 @@
-import { drizzle } from "drizzle-orm/node-postgres";
+import { NodePgSession, drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 import { createEnvLoader, envSchema as envSchema$1 } from "@powercoach/util-env";
 import { z } from "zod";
-import { boolean, check, customType, foreignKey, getTableConfig, index, integer, pgTable, primaryKey, real, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
+import assert from "node:assert/strict";
+import { findPackageJSON } from "node:module";
+import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { readMigrationFiles } from "drizzle-orm/migrator";
+import { PgDialect, boolean, check, customType, foreignKey, getTableConfig, index, integer, pgTable, primaryKey, real, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { getTableColumns, sql } from "drizzle-orm";
 // src/core/envSchema.ts
 const envSchema = envSchema$1.extend({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) });
@@ -25,6 +31,59 @@ async function createClient(options) {
 		pg
 	};
 }
+// src/lib/operations/migrateWithSeeds.ts
+async function appliedMigrations(pg) {
+	const { rows } = await pg.query("SELECT to_regclass('drizzle.__drizzle_migrations') AS journal");
+	if (!rows[0].journal) return [];
+	return (await pg.query("SELECT created_at, hash FROM drizzle.__drizzle_migrations ORDER BY id")).rows;
+}
+async function migrateWithSeeds(pg, target, root) {
+	const migrationsFolder = join(root, "migrations");
+	const journal = readFileSync(join(migrationsFolder, "meta/_journal.json"), "utf8");
+	const { entries } = JSON.parse(journal);
+	const names = entries.map(({ tag }) => tag.replace(/^\d+_/, ""));
+	const end = names.indexOf(target);
+	if (end < 0) throw new Error(`Unknown database target: ${target}`);
+	if (new Set(names).size !== names.length) throw new Error("Duplicate database target");
+	const applied = await appliedMigrations(pg);
+	if (applied.length > end + 1) throw new Error(`Cannot migrate backwards to ${target}`);
+	const migrations = readMigrationFiles({ migrationsFolder });
+	const dialect = new PgDialect();
+	const session = new NodePgSession(pg, dialect, void 0);
+	for (const [index, { tag }] of entries.slice(0, end + 1).entries()) {
+		const migration = migrations[index];
+		assert(migration);
+		const previous = applied[index];
+		if (previous) {
+			if (previous.hash !== migration.hash || Number(previous.created_at) !== migration.folderMillis) throw new Error(`Migration history diverges at ${tag}`);
+			continue;
+		}
+		await dialect.migrate([migration], session, { migrationsFolder });
+		const seed = join(root, "seeds", `${tag}.ts`);
+		if (existsSync(seed)) {
+			const { execute } = await import(
+				/* @vite-ignore */
+				pathToFileURL(seed).href
+);
+			await execute(drizzle(pg));
+		}
+	}
+}
+// src/lib/operations/migrateTo.ts
+function migrateTo(pg, target) {
+	const manifest = findPackageJSON(".", import.meta.url);
+	assert(manifest);
+	return migrateWithSeeds(pg, target, join(dirname(manifest), "src/lib"));
+}
+// src/lib/operations/targets.ts
+const targets = [
+	"create_metadata",
+	"create_roster",
+	"add_organization_membership",
+	"create_exercise_catalog",
+	"seed_exercise_catalog",
+	"add_athlete_slug"
+];
 // src/lib/schema/coaches.ts
 const coaches = pgTable("coaches", {
 	email: text("email").notNull().unique(),
@@ -44,19 +103,26 @@ const coachOrganizations = pgTable("coach_organizations", {
 	organizationId: integer("organization_id").notNull().references(() => organizations.id)
 }, (table) => [primaryKey({ columns: [table.coachId, table.organizationId] })]);
 // src/lib/schema/athletes.ts
-const athletes = pgTable("athletes", {
-	coachId: integer("coach_id").notNull().references(() => coaches.id),
-	email: text("email").notNull().unique(),
-	firstName: text("first_name").notNull(),
-	id: serial("id").primaryKey(),
-	lastName: text("last_name").notNull(),
-	organizationId: integer("organization_id").notNull().references(() => organizations.id),
-	password: text("password").notNull()
-}, (table) => [foreignKey({
-	columns: [table.coachId, table.organizationId],
-	foreignColumns: [coachOrganizations.coachId, coachOrganizations.organizationId],
-	name: "athletes_coach_organization_fk"
-})]);
+function slugColumn() {
+	return text("slug").notNull();
+}
+function athletesTable(slug) {
+	return pgTable("athletes", {
+		coachId: integer("coach_id").notNull().references(() => coaches.id),
+		email: text("email").notNull().unique(),
+		firstName: text("first_name").notNull(),
+		id: serial("id").primaryKey(),
+		lastName: text("last_name").notNull(),
+		organizationId: integer("organization_id").notNull().references(() => organizations.id),
+		password: text("password").notNull(),
+		slug
+	}, (table) => [check("athletes_slug_id_check", sql`${table.slug} COLLATE "C" ~ ('^[a-z0-9]+(-[a-z0-9]+)+-' || ${table.id}::text || '$')`), foreignKey({
+		columns: [table.coachId, table.organizationId],
+		foreignColumns: [coachOrganizations.coachId, coachOrganizations.organizationId],
+		name: "athletes_coach_organization_fk"
+	})]);
+}
+const athletes = athletesTable(slugColumn().generatedAlwaysAs(sql`athlete_slug(first_name, last_name, id)`));
 // src/lib/schema/timestamps.ts
 const isoTimestamp = customType({
 	dataType() {
@@ -296,6 +362,6 @@ const metadata = pgTable("metadata", {
 	key: text("key").notNull(),
 	value: text("value").notNull()
 });
-export { ExercisePublicationStatus, MuscleChain, archivedAt, athleteDisciplineMovements, athleteDisciplines, athletes, coachOrganizations, coachSettings, coaches, createClient, disciplineMovements, disciplines, enumValues, envSchema, exerciseMuscles, exerciseRelationships, exerciseRoles, exercises, getColumnBounds, loadEnv, loadingTypes, metadata, muscleRoles, muscles, organizations, patterns, rangeCheck, resetCachedEnv, timestamps };
+export { ExercisePublicationStatus, MuscleChain, archivedAt, athleteDisciplineMovements, athleteDisciplines, athletes, coachOrganizations, coachSettings, coaches, createClient, disciplineMovements, disciplines, enumValues, envSchema, exerciseMuscles, exerciseRelationships, exerciseRoles, exercises, getColumnBounds, loadEnv, loadingTypes, metadata, migrateTo, migrateWithSeeds, muscleRoles, muscles, organizations, patterns, rangeCheck, resetCachedEnv, targets, timestamps };
 
 //# sourceMappingURL=index.js.map

@@ -5,6 +5,17 @@ import { intent, issueTitle, run } from './intent'
 
 vi.mock('node:child_process', () => ({ execFileSync: vi.fn() }))
 
+const logRequestError = vi.hoisted(() => vi.fn((message: string) => console.error(message)))
+
+vi.mock('@octokit/rest', async (original) => {
+  const { Octokit } = await original<typeof import('@octokit/rest')>()
+  return {
+    Octokit: Octokit.defaults({
+      log: { debug: vi.fn(), error: logRequestError, info: vi.fn(), warn: console.warn }
+    })
+  }
+})
+
 const fetchIssue = vi.fn<typeof fetch>()
 const origin = vi.mocked(execFileSync)
 const repository = 'https://api.github.com/repos/example/powercoach'
@@ -13,16 +24,26 @@ function issue(number: number, fields: Record<string, unknown>) {
   return Response.json({ number, repository_url: repository, ...fields })
 }
 
+function expectRequestError(status: number) {
+  logRequestError.mockImplementationOnce((message) => {
+    expect(message).toMatch(`GET /repos/example/powercoach/issues/1 - ${status} with id `)
+  })
+  if (status === 401) {
+    vi.spyOn(console, 'warn').mockImplementationOnce((warning) => {
+      expect(warning).toBe('GitHub rejected GITHUB_TOKEN (401). Retrying public read once.')
+    })
+  }
+}
+
 beforeEach(() => {
   origin.mockReset().mockReturnValue('git@github.com:example/powercoach.git\n')
   vi.stubGlobal('fetch', fetchIssue.mockReset())
   vi.stubEnv('GITHUB_TOKEN', 'test-token')
   vi.spyOn(process.stdout, 'write').mockReturnValue(true)
-  vi.spyOn(console, 'error').mockImplementation(() => undefined)
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
 
 afterEach(() => {
+  logRequestError.mockReset()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -130,6 +151,7 @@ it.each([
 )
 
 it('retries once anonymously on a rejected token and warns on stderr', async () => {
+  expectRequestError(401)
   fetchIssue
     .mockResolvedValueOnce(Response.json({}, { status: 401 }))
     .mockResolvedValueOnce(issue(1, { body: 'Public issue' }))
@@ -141,6 +163,7 @@ it('retries once anonymously on a rejected token and warns on stderr', async () 
 })
 
 it.each([403, 404])('does not retry HTTP %i', async (status) => {
+  expectRequestError(status)
   fetchIssue.mockResolvedValueOnce(Response.json({ message: 'Unavailable' }, { status }))
   await expect(intent(['1'])).rejects.toMatchObject({ status })
   expect(fetchIssue).toHaveBeenCalledOnce()
@@ -148,6 +171,8 @@ it.each([403, 404])('does not retry HTTP %i', async (status) => {
 })
 
 it('propagates a failed anonymous retry', async () => {
+  expectRequestError(401)
+  expectRequestError(404)
   fetchIssue
     .mockResolvedValueOnce(Response.json({}, { status: 401 }))
     .mockResolvedValueOnce(Response.json({}, { status: 404 }))
@@ -187,6 +212,9 @@ it('rejects pull requests and nonconventional titles', async () => {
 it('passes CLI arguments to the entry point and reports failures with exit code 1', async () => {
   const previous = process.exitCode
   const script = '/scripts/issue/intent.ts'
+  vi.spyOn(console, 'error')
+    .mockImplementationOnce(() => undefined)
+    .mockImplementationOnce(() => undefined)
   vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', script, '1'])
   try {
     const action = vi
@@ -196,9 +224,9 @@ it('passes CLI arguments to the entry point and reports failures with exit code 
     await run(pathToFileURL(script).href, action)
     expect(action).toHaveBeenCalledExactlyOnceWith(['1'])
     expect(process.exitCode).toBe(1)
-    expect(console.error).toHaveBeenCalledWith('issue:%s: %s', 'intent', 'Unavailable')
+    expect(console.error).toHaveBeenCalledExactlyOnceWith('issue:%s: %s', 'intent', 'Unavailable')
     await run(pathToFileURL(script).href, action)
-    expect(console.error).toHaveBeenCalledWith('issue:%s: %s', 'intent', 'Offline')
+    expect(console.error).toHaveBeenNthCalledWith(2, 'issue:%s: %s', 'intent', 'Offline')
   } finally {
     process.exitCode = previous
   }

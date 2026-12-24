@@ -9,9 +9,10 @@ Use the caller’s mode. Follow the [navigation rules](../shared/chrome-target-p
 
 ## Connect in this session
 
-Use the active `$chrome:control-chrome` setup and tools. Resolve the installed plugin root dynamically. Connect before opening a controlled tab.
+Use the active `$chrome:control-chrome` setup and tools in both modes. If this session already has a verified Brave connection, reuse `browser` and skip the steps below.
 
-Reuse a verified Brave connection in this session. In a fresh session initialize the browser runtime, select Brave explicitly and immediately read the complete documentation.
+1. Start a fresh connection by initializing the plugin runtime. Resolve the installed plugin root dynamically and follow the plugin’s setup instructions for `setupBrowserRuntime()`.
+2. Select Brave explicitly and immediately read its complete documentation before opening any tab.
 
 ```js
 const browser = await agent.browsers.get("brave")
@@ -32,7 +33,7 @@ Only the isolated worker dispatched by [`$delivery`](../delivery/SKILL.md) after
 
 Use `session` within [manager-inspect](../manager-inspect/SKILL.md) or [ui-inspect](../ui-inspect/SKILL.md). Keep the current worker, envelope and role mode.
 
-Connect locally and return control to the target skill with `browser` available. That skill opens the fresh inspection tab and prepares CDP. Skip the startup probe, even in a new or resumed worker with no local bindings.
+[Connect in this session](#connect-in-this-session) as the first step of the inspection skill. Once `browser` is available, return control to that skill to open the fresh tab and prepare CDP. Skip the startup probe, even in a new or resumed worker with no local bindings.
 
 ## Failure
 

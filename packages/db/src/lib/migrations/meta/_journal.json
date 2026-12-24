@@ -35,6 +35,13 @@
       "tag": "0004_seed_exercise_catalog",
       "version": "7",
       "when": 1777568869673
+    },
+    {
+      "breakpoints": true,
+      "idx": 5,
+      "tag": "0005_add_athlete_slug",
+      "version": "7",
+      "when": 1797948392066
     }
   ],
   "version": "7"

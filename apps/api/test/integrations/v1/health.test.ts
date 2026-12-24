@@ -1,8 +1,10 @@
 import { type HealthResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
+const test = appTest.at('create_metadata')
+
 describe('/v1/health', () => {
-  appTest('is ok', async ({ app }) => {
+  test('is ok', async ({ app }) => {
     const response = await app.inject({ method: 'GET', url: '/v1/health' })
     const payload = response.json<HealthResponse>()
 

@@ -19,6 +19,8 @@ Read the repository glossary, [API delivery contract](../shared/powercoach-api-c
 
 ## Verdict
 
+Apply the [test output rules](../shared/delivery.md#test-output). Return `Review Ko` for noisy API or RTK tests, unresolved warnings or hidden errors.
+
 Return `Review Ko` for concrete violations of the approved contract or applicable conventions within scope. This includes [TDD](references/code-review-checklist.md#mandatory-tdd-review) and [feature layout](references/code-review-checklist.md#mandatory-feature-layout-review) violations even if all tests pass with 100% coverage.
 
 1. Inspect each item in an active `PM Visual Assets` block, then the approved scope, non-scope, complete changed target and public and internal tests. Copy the full block verbatim into returned artifacts, including `Blocked`, before the ticket when present. Apply the checklist to the affected surfaces. On correction, keep unresolved IDs and recheck the fixes, affected paths and any previously accepted evidence invalidated by the change.

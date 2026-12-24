@@ -35,5 +35,6 @@ The only write is the [PM advice export](../shared/pm-intent.md) on the exact st
 In `implementation`, require complete `Test Ready` plus active `Spec Revision Ticket`. For review correction, also require the relevant `Review Ko`. For QA correction, also require the complete `QA Ko`.
 
 Work only in `apps/manager`. Follow the [Dev policy](references/dev-policy.md) for implementation checks and the `Implementation Ready` result.
+Apply the [test output rules](../shared/delivery.md#test-output) to internal tests.
 
 If implementation requires a missing UI or API capability, copying internals or changing a spec outside the active ticket, return `Blocked`. Describe the required public capability and the affected user scenario.

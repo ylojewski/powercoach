@@ -10,6 +10,50 @@
     "packages/config/src/ts/lib.json"
   ],
   "tasks": {
+    "//#format:root": {
+      "inputs": [
+        ".github/**",
+        ".gitignore",
+        "*.config.m[jt]s",
+        "packages/config/dist/oxfmt/index.js",
+        "packages/config/dist/prettier/index.js",
+        "pnpm-workspace.yaml",
+        "scripts/**"
+      ],
+      "outputs": []
+    },
+    "//#lint:scripts": {
+      "inputs": [
+        ".gitignore",
+        "oxlint.config.mts",
+        "packages/config/dist/oxlint/index.js",
+        "scripts/**",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
+    "//#test:scripts": {
+      "inputs": [
+        "commitlint.config.mjs",
+        "packages/config/dist/commitlint/index.js",
+        "packages/config/dist/vitest/index.js",
+        "pnpm-lock.yaml",
+        "scripts/**",
+        "tsconfig*.json",
+        "vitest.config.mjs"
+      ],
+      "outputs": ["coverage/**"]
+    },
+    "//#typecheck:scripts": {
+      "inputs": [
+        "*.config.{ts,mts}",
+        "packages/config/dist/{oxfmt,oxlint,prettier}/index.d.ts",
+        "pnpm-lock.yaml",
+        "scripts/**",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
     "@powercoach/api#dev": {
       "cache": false,
       "dependsOn": ["@powercoach/db#dev"],
@@ -26,6 +70,20 @@
       "dependsOn": ["^build"],
       "inputs": ["src/**", "scripts/openapi/**", "!**/*.test.ts", "tsconfig.src.json"],
       "outputs": ["dist/openapi.json"]
+    },
+    "@powercoach/api#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/config/dist/vitest/index.js",
+        "$TURBO_ROOT$/packages/util-test/dist/postgres/**",
+        "$TURBO_ROOT$/packages/db/dist/**",
+        "$TURBO_ROOT$/packages/db/src/lib/migrations/*.sql",
+        "$TURBO_ROOT$/packages/db/src/lib/migrations/meta/_journal.json",
+        "$TURBO_ROOT$/packages/db/src/lib/seeds/**",
+        "$TURBO_ROOT$/packages/db/scripts/seed.ts",
+        "!coverage/**"
+      ],
+      "outputs": ["coverage/**"]
     },
     "@powercoach/data-react#build": {
       "dependsOn": ["^build"],
@@ -79,6 +137,15 @@
       "cache": false,
       "inputs": ["docker-compose.dev.yml"],
       "persistent": false
+    },
+    "@powercoach/db#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/config/dist/vitest/index.js",
+        "$TURBO_ROOT$/packages/util-test/dist/postgres/**",
+        "!coverage/**"
+      ],
+      "outputs": ["coverage/**"]
     },
     "@powercoach/manager#dev": {
       "cache": false,

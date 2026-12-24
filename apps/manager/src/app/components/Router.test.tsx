@@ -1,8 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { apiSlice } from '@powercoach/data-react/rtk'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 import { Provider } from 'react-redux'
 
+import { type Store } from '@/app'
 import { BackgroundLink, type ModuleRouteObject } from '@/core'
+import { mockNotFoundLogs } from '@/test/utils/notFound'
+import { mockRoster } from '@/test/utils/roster'
 
 vi.mock('@/features/home', async (importOriginal) => {
   const home = await importOriginal<typeof import('@/features/home')>()
@@ -27,8 +31,7 @@ vi.mock('@/features/home', async (importOriginal) => {
       element: <BackgroundLink to="details">Open details</BackgroundLink>,
       path: 'items'
     },
-    { element: <p>Fallback page</p>, path: 'fallback' },
-    { element: <p>Unknown page</p>, path: '*' }
+    { element: <p>Fallback page</p>, path: 'fallback' }
   ] satisfies ModuleRouteObject[]
 
   return { ...home, homeRoutes: [...home.homeRoutes, ...testRoutes] }
@@ -42,19 +45,29 @@ async function visit(path: string): Promise<void> {
 }
 
 describe('Router', () => {
+  let store: Store
+
   beforeEach(async () => {
     const { Router } = await import('./Router')
     const { createTestStore } = await import('@/test/utils/store')
 
+    store = createTestStore()
+    mockRoster().respond([])
     await visit('/')
     render(
-      <Provider store={createTestStore()}>
+      <Provider store={store}>
         <Router />
       </Provider>
     )
   })
 
-  it('shows only the home link and keeps the demo drawer absent', () => {
+  afterEach(() => {
+    cleanup()
+    store.dispatch(apiSlice.util.resetApiState())
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the home link and keeps the demo drawer absent', () => {
     expect(screen.queryByText('Hello world')).not.toBeInTheDocument()
     const link = screen.getByRole('link', { hidden: true })
     expect(link).toHaveAccessibleName('Accueil Powercoach')
@@ -63,11 +76,12 @@ describe('Router', () => {
   })
 
   it.each(['/drawer', '/drawer/descendant'])('treats %s like any unknown URL', async (path) => {
+    mockNotFoundLogs(path)
     await visit(path)
 
     expect(window.location.pathname).toBe(path)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByText('Unknown page')).toBeInTheDocument()
+    expect(await screen.findByText('404 Not Found')).toBeInTheDocument()
   })
 
   it('keeps the original page behind a declared drawer and closes it through history', async () => {

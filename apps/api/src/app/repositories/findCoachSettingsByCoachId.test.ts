@@ -2,12 +2,15 @@ import { coaches } from '@powercoach/db'
 import { MISSING_SETTINGS_COACH, COACH } from '@powercoach/util-fixture'
 import { eq } from 'drizzle-orm'
 
+import { seedDemo } from '@/test/fixtures'
 import { appTest } from '@/test/utils'
 
 import { findCoachSettingsByCoachId } from './findCoachSettingsByCoachId'
 
+const test = appTest.at('add_athlete_slug', seedDemo)
+
 describe('findCoachSettingsByCoachId repository', () => {
-  appTest('returns coach settings when they exist', async ({ db }) => {
+  test('returns coach settings when they exist', async ({ db }) => {
     const [coach] = await db
       .select({ id: coaches.id })
       .from(coaches)
@@ -24,7 +27,7 @@ describe('findCoachSettingsByCoachId repository', () => {
     })
   })
 
-  appTest('returns null when coach settings do not exist', async ({ db }) => {
+  test('returns null when coach settings do not exist', async ({ db }) => {
     const [coach] = await db
       .insert(coaches)
       .values(MISSING_SETTINGS_COACH)

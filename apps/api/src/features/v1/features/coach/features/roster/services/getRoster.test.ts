@@ -8,7 +8,7 @@ import {
 import { CoachOrganizationNotFoundError, InvalidCoachSettingsError } from '@/core/errors'
 import { mockRepository } from '@/test/utils'
 
-import { getRoster } from './service'
+import { getRoster } from './getRoster'
 
 describe('getRoster', () => {
   const repository = mockRepository()

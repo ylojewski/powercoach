@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review"
+  short_description: "Relire un diff Git et commenter des fichiers ou des lignes"
+  default_prompt: "Ouvre $review sur les changements en cours pour que je puisse les annoter."

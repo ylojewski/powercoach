@@ -20,6 +20,15 @@ stubEnv({ NODE_ENV: 'test' })
 
 Utilities are designed to be small building blocks that keep tests focused on behavior instead of setup noise.
 
+## PostgreSQL
+
+Set both `globalSetup` and `setup` to `'postgres'` in `@powercoach/config/vitest`. Docker runs one disposable PostgreSQL 16 container per Vitest project. Import the factories from `@powercoach/util-test/postgres` and supply the typed `migrateTo` function from DB.
+
+- `createAppTest({ buildApp, migrateTo })` exposes `appTest.at(target)`. Call it once at file scope. All tests in that file share one database. Requesting `app` builds and closes a fresh Fastify instance for that test.
+- `createDbTest(migrateTo)` exposes `dbTest` for an empty database or `dbTest.at(target)` for a prepared database. Each test gets its own database.
+
+Targets include their matching seed. Add scenario-specific rows in the test or a shared fixture and restore any changes that could affect another test in the same API file.
+
 ## React helpers
 
 React test helpers are available from the dedicated `@powercoach/util-test/react` subpath so

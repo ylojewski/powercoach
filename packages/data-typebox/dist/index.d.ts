@@ -17,6 +17,7 @@ export declare const selectSchemas: {
     lastName: import("@sinclair/typebox").TString;
     organizationId: import("@sinclair/typebox").TInteger;
     password: import("@sinclair/typebox").TString;
+    slug: import("@sinclair/typebox").TString;
   }>;
   coaches: import("@sinclair/typebox").TObject<{
     email: import("@sinclair/typebox").TString;

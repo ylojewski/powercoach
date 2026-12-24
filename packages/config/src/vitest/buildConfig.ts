@@ -1,21 +1,23 @@
+import { createRequire } from 'node:module'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { type ViteUserConfig } from 'vitest/config'
 
+type Setup = boolean | 'postgres'
+
 export interface Config {
   exclude?: string[]
-  globalSetup?: boolean | string
+  globalSetup?: Setup
   include?: string[]
-  setup?: boolean | string
+  setup?: Setup
 }
 
 export function buildConfig(importUrl: string, config?: Config): ViteUserConfig {
   const { exclude, globalSetup, include, setup } = config ?? {}
   const root = dirname(fileURLToPath(importUrl))
 
-  const globalSetupFile = globalSetup === true ? 'test/globalSetup.ts' : globalSetup || ''
-  const setupFile = setup === true ? 'test/setup.ts' : setup || ''
+  const { resolve } = createRequire(importUrl)
 
   return {
     resolve: {
@@ -44,8 +46,18 @@ export function buildConfig(importUrl: string, config?: Config): ViteUserConfig 
         }
       },
       globals: true,
-      ...(globalSetupFile && { globalSetup: [globalSetupFile] }),
-      ...(setupFile && { setupFiles: [setupFile] })
+      ...(globalSetup && {
+        globalSetup: [
+          globalSetup === 'postgres'
+            ? resolve('@powercoach/util-test/postgres/globalSetup')
+            : 'test/globalSetup.ts'
+        ]
+      }),
+      ...(setup && {
+        setupFiles: [
+          setup === 'postgres' ? resolve('@powercoach/util-test/postgres/setup') : 'test/setup.ts'
+        ]
+      })
     }
   }
 }

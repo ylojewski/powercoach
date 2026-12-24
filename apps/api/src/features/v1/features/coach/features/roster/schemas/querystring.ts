@@ -10,7 +10,3 @@ export const rosterQuerystringSchema = Type.Object(
 )
 
 export type RosterQuerystring = Static<typeof rosterQuerystringSchema>
-
-export function parseOrganizationId({ organizationId }: RosterQuerystring): number | undefined {
-  return organizationId === undefined ? undefined : Number.parseInt(organizationId, 10)
-}

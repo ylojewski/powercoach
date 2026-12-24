@@ -78,7 +78,7 @@ Keep specs untouched. Return `Blocked` for private cross-family protocols, API w
    correction using the package family conventions.
 3. Add focused internal tests only for changed utilities, constants, hooks, and variants when coverage needs them.
 4. Create one consumer-facing story for every `EX-*`, with useful controls and visible probes.
-5. Run the [required package checks](references/storybook-validation.md#required-package-checks) from `packages/ui`.
+5. Run the [required package checks](references/storybook-validation.md#required-package-checks) from `packages/ui`. Apply the [test output rules](../shared/delivery.md#test-output) to internal tests.
 6. Return the following result after the checks pass.
 
 ```text

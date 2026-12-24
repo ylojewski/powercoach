@@ -2,12 +2,15 @@ import { coaches, coachSettings } from '@powercoach/db'
 import { COACH } from '@powercoach/util-fixture'
 import { eq, inArray } from 'drizzle-orm'
 
+import { seedDemo } from '@/test/fixtures'
 import { appTest } from '@/test/utils'
+
+const test = appTest.at('add_athlete_slug', seedDemo)
 
 const coachFeatures = ['roster', 'settings']
 
 describe('coach routes', () => {
-  appTest('keep the retired routes unavailable', async ({ app }) => {
+  test('keep the retired routes unavailable', async ({ app }) => {
     for (const url of ['/v1/roster/me', '/v1/settings/me']) {
       const response = await app.inject(url)
       expect(response.statusCode).toBe(404)
@@ -16,7 +19,7 @@ describe('coach routes', () => {
     }
   })
 
-  appTest('report a configuration error when the default coach is missing', async ({ app, db }) => {
+  test('report a configuration error when the default coach is missing', async ({ app, db }) => {
     const [coach] = await db
       .update(coaches)
       .set({ email: 'unconfigured@example.test' })
@@ -40,7 +43,7 @@ describe('coach routes', () => {
     }
   })
 
-  appTest('report missing settings for the default coach', async ({ app, db }) => {
+  test('report missing settings for the default coach', async ({ app, db }) => {
     const coachId = db
       .select({ id: coaches.id })
       .from(coaches)

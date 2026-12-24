@@ -31,6 +31,14 @@ The build flows from DB through TypeBox, API/OpenAPI and React/RTK to consumers.
 
 Use the local Mac toolchain specified by [`.nvmrc`](../../../.nvmrc) and [`packageManager`](../../../package.json). Prepend `$HOME/.nvm/versions/node/v$(cat .nvmrc)/bin` to `PATH` from the repository root before changing directory. Verify both versions with `node --version` and `pnpm --version`. If unavailable, return `Blocked`. Never switch to a bundled or cached runtime. Run skill validators from the root and package checks in the owning workdir.
 
+## Test output
+
+Apply this rule to public and internal tests, their helpers and root scripts. Inspect both stdout and stderr from a fresh run of the affected tests with the usual reporter. A passing run should contain only normal runner, timing and coverage output. Keep parameterized test names readable on one line.
+
+- Fix warnings at their source, including unfinished React updates, unhandled promises and missing cleanup. Remove debug output. Keep real failures, stack traces and subprocess exit codes visible.
+- For an intentional failure, assert the expected outcome. Capture only the specific diagnostic in that scenario, restore spies even on failure and forward or fail on unexpected output. Never silence the suite, discard stderr, or filter entire classes of warnings. Verify the fix with the affected tests and the normal package run.
+- Preserve the expected red result during TDD. Fix unrelated test noise within your ownership and route other causes through Delivery. Source Review returns `Review Ko` for in-scope noise, unresolved warnings or suppression that could hide failures, even with passing tests and full coverage. Cite the reproducing test, the diagnostic or suppression and the required correction in a `CR-*` for the responsible owner. Recheck the output on correction.
+
 ## Area handoff
 
 [`$delivery`](../delivery/SKILL.md) is the host. An area Delivery coordinates one root assignment or supplier request. Require a host delegation or an existing checkpoint for that assignment. Reject any direct new start with `Blocked` and indicate `$delivery <issue-number>`. Area coordinators never repeat startup, manage the issue branch, write the run journal, ask Yann directly or dispatch another area. Report outages immediately to the host for [targeted recovery](environment.md#failure-and-recovery).

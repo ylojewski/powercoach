@@ -14,17 +14,17 @@ import {
   rosterQuerystringSchema,
   rosterResponseSchema
 } from './schemas'
-import * as service from './service'
+import * as services from './services'
 
 describe('rosterFeature', () => {
   const repository = mockRepository()
   const coach = { ...COACH_ROW, id: COACH_RESPONSE.id }
   const onRoute = vi.fn()
   let dummyApp: FastifyInstance
-  let getRosterMock: MockedFunction<typeof service.getRoster>
+  let getRosterMock: MockedFunction<typeof services.getRoster>
 
   beforeAll(async () => {
-    getRosterMock = vi.spyOn(service, 'getRoster')
+    getRosterMock = vi.spyOn(services, 'getRoster')
     dummyApp = await buildDummyApp({ onRoute, ready: false })
     dummyApp.decorateRequest(REQUEST_COACH, { getter: () => coach })
     await registerFeature(dummyApp, rosterFeature, { repository })
@@ -42,6 +42,13 @@ describe('rosterFeature', () => {
       expect(properties.email.format).toBe('email')
     }
     expect(athleteSchema.properties).not.toHaveProperty('coachId')
+  })
+
+  it('UC-003 / EX-003 requires a non-nullable string slug on Athlete', () => {
+    expect(athleteSchema.required).toContain('slug')
+    expect(athleteSchema.properties.slug.type).toBe('string')
+    expect(athleteSchema.properties.slug).not.toHaveProperty('nullable', true)
+    expectTypeOf<RosterResponse['athletes'][number]['slug']>().toEqualTypeOf<string>()
   })
 
   it('describes all roster IDs as signed 32-bit integers', () => {
@@ -81,7 +88,7 @@ describe('rosterFeature', () => {
     })
 
     expect(response.headers[REQUEST_FEATURE_NAME]).toBe('powercoach.roster.feature')
-    expect(service.getRoster).toHaveBeenCalledExactlyOnceWith(repository, coach, undefined)
+    expect(services.getRoster).toHaveBeenCalledExactlyOnceWith(repository, coach, undefined)
     expect(response.statusCode).toBe(200)
     expect(response.json()).toStrictEqual<RosterResponse>({
       athletes: [],

@@ -21,9 +21,17 @@ Use [approved specifications](../db-po/references/authoring.md) for intent and e
 | A field is nullable, optional, bounded or enumerated | Compare DB behavior, a real Drizzle read/write or inferred type where relevant, and all affected compiled TypeBox maps. |
 | A consumer contract changes | Build DB and TypeBox in dependency order. Verify their compiled public exports and report affected consumers. API owns repository, HTTP, OpenAPI and RTK checks. |
 
+## Database targets
+
+DB publishes `targets` and `DatabaseTarget` from `@powercoach/db`. Each target is the exact suffix of one Drizzle tag after removing its numeric prefix and first underscore. Follow journal order. Preserve existing snake_case suffixes. For new steps choose a unique camelCase name describing the change, such as `coachRegistration` then `coachRegistrationEmailVerification`. Reuse the existing target when DB state is unchanged. Never move a published target or automatically append a version to resolve a collision.
+
+Keep Drizzle's native numbering. Pair `migrations/0001_coachRegistration.sql` with `seeds/0001_coachRegistration.ts` only if the feature contributes demo data. For demo data alone, generate a custom migration with no schema change. Production reference data belongs in SQL. Each seed must work on its original schema and preserve existing identifiers and local edits when adding missing demo rows.
+
+For a disposable test database, `migrateTo` from `@powercoach/db` applies each pending migration followed immediately by its optional matching seed through the target inclusive. Loading or running an existing seed must fail visibly on error. Keep branch names, the current demo and individual scenario fixtures out of this sequence.
+
 ## Isolation and verification
 
-Use a disposable PostgreSQL instance and a unique database with an explicitly supplied `DATABASE_URL` for all mutable checks. Verify the target before each run. Keep credentials and real personal data out of fixtures and evidence. Close clients and clean up only resources created for the probe. Never run `db:drop`, `db:reset` or `db:down` against an existing development or shared environment. A local command can inherit a live connection string. A missing test database is a concrete blocker for required database evidence.
+Use a disposable PostgreSQL instance and a unique database for all mutable checks. Use the shared harness connection or pass its explicit `DATABASE_URL` to subprocesses. Verify the target before each run. Keep credentials and real personal data out of fixtures and evidence. Close clients and clean up only resources created for the probe. Never run `db:drop`, `db:reset` or `db:down` against an existing development or shared environment. A local command can inherit a live connection string. A missing test database is a concrete blocker for required database evidence.
 
 Only DB Delivery [synchronizes local development](../db-delivery/references/local-development.md) after successful isolated QA. A local database never supplies test or QA evidence.
 

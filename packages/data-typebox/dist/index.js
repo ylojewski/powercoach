@@ -45,7 +45,8 @@ const selectSchemas = {
 			minimum: -0x80000000,
 			maximum: 0x7fffffff
 		}),
-		password: Type.String()
+		password: Type.String(),
+		slug: Type.String()
 	}),
 	coaches: Type.Object({
 		email: Type.String(),

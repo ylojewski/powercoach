@@ -10,7 +10,7 @@ Use `$delivery <issue-number>`, for example `$delivery 42`. This is the only ent
 ## Start
 
 1. Use the supplied number. Ask only if it is missing, invalid or ambiguous. Keep the private checkpoint separate from the [event journal](../shared/dependencies.md#journal-and-recovery).
-2. Follow the [ordered environment checks](../shared/environment.md) once for the chain. Read the issue with `pnpm --silent issue:intent --delivery <id>` and check the commit message and branch availability with `issue:checkout --check-title` before services. After service readiness and the isolated Brave probe, use `issue:checkout` to verify `main` and create the branch. Save each result as it succeeds. Stop on failure. Never replace an `issue:*` command with a manual operation.
+2. Follow the [ordered environment checks](../shared/environment.md) once for the chain. As soon as `pnpm --silent issue:intent --delivery <id>` succeeds, set the current Codex thread title to the exact issue title. Then check the commit message and branch availability with `issue:checkout --check-title` before services. After service readiness and the isolated Brave probe, use `issue:checkout` to verify `main` and create the branch. Save each result as it succeeds. Stop on failure. Never replace an `issue:*` command with a manual operation.
 3. Dispatch one isolated [area Delivery](../shared/delivery.md#area-handoff) with the original intent. Use only the validated `area` from `issue:intent --delivery`. For example, `feat(manager): gérer l’équipe` selects `$manager-delivery`.
 
 | Area | Root coordinator |

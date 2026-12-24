@@ -1,44 +1,19 @@
-import { rm, writeFile } from 'node:fs/promises'
-
 import { spyOnConsole } from '@powercoach/util-test'
 import { simpleGit } from 'simple-git'
 import { type MockedFunction, type MockedObject } from 'vitest'
 
 import { metadata } from '@/lib/schema'
 
-declare global {
-  var seedImported: boolean
-  var seedExecuted: boolean
-}
+// Use an existing module for the mock so the test never writes to the seed directory.
+const PULL_SLUG = 'index' as const
 
-const SEED_DIR = './src/lib/seeds' as const
-
-const PULL_NAME = 'branch/test_000' as const
-const PULL_SLUG = 'branch-test-000' as const
-const BAD_PULL_SLUG = `bad-${PULL_SLUG}` as const
-
-const SEED_FILE = `${SEED_DIR}/${PULL_SLUG}.ts` as const
-const BAD_SEED_FILE = `${SEED_DIR}/${BAD_PULL_SLUG}.ts` as const
-
-const SEED_CONTENT = `
-  globalThis.seedImported = true
-  export async function execute() {
-    globalThis.seedExecuted = true
-  }
-`
-
-const BAD_SEED_CONTENT = `
-  globalThis.seedImported = true
-  export async function execute() {
-    globalThis.seedExecuted = true
-    throw new Error('seedError')
-  }
-`
+const seedImported = vi.fn()
+const seedExecuted = vi.fn()
 
 const simpleGitMock = simpleGit as MockedFunction<typeof simpleGit>
 const metadataMock = metadata as MockedObject<typeof metadata>
 const mainSeedExecuteMock = vi.fn()
-const branchMock = vi.fn().mockImplementation(() => ({ current: PULL_NAME }))
+const branchMock = vi.fn().mockImplementation(() => ({ current: 'Index' }))
 const insertMock = vi.fn().mockImplementation(() => ({ values: valuesMock }))
 const valuesMock = vi.fn()
 const endMock = vi.fn()
@@ -67,23 +42,14 @@ vi.mock('@/lib/seeds/main', () => ({
 spyOnConsole(['log', 'error'])
 
 describe('seed', () => {
-  beforeAll(async () => {
-    await writeFile(SEED_FILE, SEED_CONTENT, 'utf-8')
-    await writeFile(BAD_SEED_FILE, BAD_SEED_CONTENT, 'utf-8')
-  })
-
   beforeEach(() => {
     vi.resetModules()
     vi.clearAllMocks()
     vi.unstubAllEnvs()
-    vi.unstubAllGlobals()
-    vi.stubGlobal('seedExecuted', false)
-    vi.stubGlobal('seedImported', false)
-  })
-
-  afterAll(async () => {
-    await rm(SEED_FILE, { force: true })
-    await rm(BAD_SEED_FILE, { force: true })
+    vi.doMock('../src/lib/seeds/index', () => {
+      seedImported()
+      return { execute: seedExecuted }
+    })
   })
 
   it('uses simple-git when PULL_SLUG is not provided', async () => {
@@ -94,14 +60,22 @@ describe('seed', () => {
     expect(valuesMock).toHaveBeenCalledExactlyOnceWith({ key: 'seed', value: `main+${PULL_SLUG}` })
   })
 
+  it('normalizes the current branch when looking for an optional seed', async () => {
+    branchMock.mockReturnValueOnce({ current: 'Branch/test_000' })
+    await import('./seed')
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('"branch-test-000"'))
+    expect(valuesMock).toHaveBeenCalledExactlyOnceWith({ key: 'seed', value: 'main' })
+  })
+
   it('executes the main seed before an additive branch seed', async () => {
     vi.stubEnv('PULL_SLUG', PULL_SLUG)
     await import('./seed')
     expect(simpleGitMock).not.toHaveBeenCalledOnce()
     expect(branchMock).not.toHaveBeenCalledOnce()
     expect(mainSeedExecuteMock).toHaveBeenCalledOnce()
-    expect(globalThis.seedImported).toBe(true)
-    expect(globalThis.seedExecuted).toBe(true)
+    expect(seedImported).toHaveBeenCalledOnce()
+    expect(seedExecuted).toHaveBeenCalledOnce()
+    expect(mainSeedExecuteMock).toHaveBeenCalledBefore(seedExecuted)
     expect(insertMock).toHaveBeenCalledWith(metadataMock)
     expect(valuesMock).toHaveBeenCalledExactlyOnceWith({ key: 'seed', value: `main+${PULL_SLUG}` })
     expect(endMock).toHaveBeenCalledOnce()
@@ -111,8 +85,8 @@ describe('seed', () => {
     function expectOnlyMainSeed() {
       expect(simpleGitMock).not.toHaveBeenCalledOnce()
       expect(branchMock).not.toHaveBeenCalledOnce()
-      expect(globalThis.seedImported).toBe(false)
-      expect(globalThis.seedExecuted).toBe(false)
+      expect(seedImported).not.toHaveBeenCalled()
+      expect(seedExecuted).not.toHaveBeenCalled()
       expect(mainSeedExecuteMock).toHaveBeenCalledOnce()
       expect(insertMock).toHaveBeenCalledWith(metadataMock)
       expect(valuesMock).toHaveBeenCalledExactlyOnceWith({ key: 'seed', value: 'main' })
@@ -133,17 +107,17 @@ describe('seed', () => {
   })
 
   it('exits if a seed execution failed', async () => {
-    vi.stubEnv('PULL_SLUG', BAD_PULL_SLUG)
+    vi.stubEnv('PULL_SLUG', PULL_SLUG)
+    seedExecuted.mockRejectedValueOnce(new Error('seedError'))
     await expect(import('./seed')).rejects.toThrow(new Error('seedError'))
     expect(simpleGitMock).not.toHaveBeenCalledOnce()
     expect(branchMock).not.toHaveBeenCalledOnce()
     expect(mainSeedExecuteMock).toHaveBeenCalledOnce()
-    expect(globalThis.seedImported).toBe(true)
-    expect(globalThis.seedExecuted).toBe(true)
+    expect(seedImported).toHaveBeenCalledOnce()
+    expect(seedExecuted).toHaveBeenCalledOnce()
+    expect(mainSeedExecuteMock).toHaveBeenCalledBefore(seedExecuted)
     expect(insertMock).not.toHaveBeenCalled()
     expect(valuesMock).not.toHaveBeenCalled()
     expect(endMock).toHaveBeenCalledOnce()
   })
 })
-
-export {}

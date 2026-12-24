@@ -1754,8 +1754,10 @@ describe('Tiles', () => {
     let history: HTMLElement
     let tiles: HTMLElement[]
 
-    beforeEach(() => {
-      render(<SizedTiles />)
+    beforeEach(async () => {
+      await act(async () => {
+        render(<SizedTiles />)
+      })
       root = screen.getByTestId('sized-root')
       profile = screen.getByText('Profil')
       today = screen.getByText('Jour')
@@ -1882,9 +1884,11 @@ describe('Tiles', () => {
     })
   })
 
-  it('UC-006 / UC-021 / EX-009 - applies a tracks-only change immediately with reduced motion', () => {
+  it('UC-006 / UC-021 / EX-009 - applies a tracks-only change immediately with reduced motion', async () => {
     prefersReducedMotion = true
-    render(<SizedTiles />)
+    await act(async () => {
+      render(<SizedTiles />)
+    })
     const root = screen.getByTestId('sized-root')
     notifyResize(root, { height: 360, width: 840 })
     fireEvent.click(screen.getByRole('button', { name: 'Changer les tailles' }))

@@ -3,10 +3,13 @@ import { DEFAULT_ORGANIZATION } from '@powercoach/util-fixture'
 import { eq } from 'drizzle-orm'
 
 import { type SettingsResponse } from '@/features'
+import { seedDemo } from '@/test/fixtures'
 import { appTest } from '@/test/utils'
 
+const test = appTest.at('add_athlete_slug', seedDemo)
+
 describe('GET /v1/coach/settings', () => {
-  appTest('returns the default organization of the seeded coach', async ({ app, db }) => {
+  test('returns the default organization of the seeded coach', async ({ app, db }) => {
     const [organization] = await db
       .select({ id: organizations.id })
       .from(organizations)

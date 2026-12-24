@@ -1,9 +1,23 @@
+import { type ExecFileSyncOptions } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { commit } from './commit'
 import { git, issueTitle } from './intent'
+
+vi.mock('node:child_process', async (original) => {
+  const { execFileSync } = await original<typeof import('node:child_process')>()
+  return {
+    execFileSync(file: string, args: string[], options: ExecFileSyncOptions) {
+      // Keep Git's errors and hook output, skip the temporary commit summary.
+      if (file === 'git' && args[0] === 'commit') {
+        return execFileSync(file, ['commit', '--quiet', ...args.slice(1)], options)
+      }
+      return execFileSync(file, args, options)
+    }
+  }
+})
 
 vi.mock('./intent', async (original) => ({
   ...(await original<typeof import('./intent')>()),
@@ -91,6 +105,26 @@ it('propagates a failed Git hook without creating a commit', async () => {
   expect(git('rev-list', '--count', 'HEAD')).toBe('1')
 })
 
+it.each([{ args: ['42'] }, { args: ['42', '--expect-title', title] }])(
+  'skips Git hooks with --no-verify $args',
+  async ({ args }) => {
+    for (const name of ['pre-commit', 'commit-msg']) {
+      const hook = git('rev-parse', '--git-path', 'hooks/' + name)
+      writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    }
+    await commit(['--no-verify', ...args])
+    expect(git('show', '-s', '--format=%B', 'HEAD')).toBe(title + '\n\n' + body)
+    expect(git('ls-tree', '--name-only', 'HEAD')).toBe('staged.txt')
+  }
+)
+
+it('still rejects a changed issue title with --no-verify', async () => {
+  await expect(
+    commit(['--no-verify', '42', '--expect-title', 'fix(api): original title'])
+  ).rejects.toThrow('title changed')
+  expect(git('rev-list', '--count', 'HEAD')).toBe('1')
+})
+
 it('prints the saved commit body verbatim even after HEAD changes, without another issue read', async () => {
   git('commit', '-m', title, '-m', body)
   const sha = git('rev-parse', 'HEAD')
@@ -102,13 +136,13 @@ it('prints the saved commit body verbatim even after HEAD changes, without anoth
 })
 
 it.each([
-  '\n' + body,
-  body + '\n\n',
-  body + '\nExtra text',
-  body + ' ',
-  body.replace('#42', '#99'),
-  body.replace(branch, 'main')
-])('rejects a mismatched PR body (%s)', async (message) => {
+  ['leading blank line', '\n' + body],
+  ['trailing blank line', body + '\n\n'],
+  ['extra text', body + '\nExtra text'],
+  ['trailing space', body + ' '],
+  ['wrong issue', body.replace('#42', '#99')],
+  ['wrong branch', body.replace(branch, 'main')]
+])('rejects a mismatched PR body (%s)', async (_, message) => {
   git('commit', '--cleanup=verbatim', '-m', title, '-m', message)
   await expect(commit(['--pr-body', '42', branch, git('rev-parse', 'HEAD')])).rejects.toThrow(
     'Blocked'

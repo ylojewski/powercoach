@@ -1,3 +1,4 @@
 export * from './feature'
 export * from './schemas'
-export * from './service'
+export * from './services'
+export * from './utils'

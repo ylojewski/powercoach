@@ -20,7 +20,8 @@ export const selectSchemas = {
     id: Type.Integer({ minimum: -2147483648, maximum: 2147483647 }),
     lastName: Type.String(),
     organizationId: Type.Integer({ minimum: -2147483648, maximum: 2147483647 }),
-    password: Type.String()
+    password: Type.String(),
+    slug: Type.String()
   }),
   coaches: Type.Object({
     email: Type.String(),
