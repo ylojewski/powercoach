@@ -1142,6 +1142,12 @@ test('TDD may change business suites but cannot edit, move, remove or add generi
   assert.match(finish().stderr, /Test integrity violation/)
   renameSync(file + '.old', file)
   for (const added of [
+    'packages/data-react/test/feature.test.ts',
+    'packages/data-react/src/extra.spec.tsx',
+    'packages/data-react/src/lib/rtk/api/fixtures/response.ts',
+    'packages/data-react/test/setup.ts',
+    'packages/data-react/src/__snapshots__/response.snap',
+    'packages/data-react/vitest.config.js',
     'packages/data-react/scripts/rtk/extra.test.ts',
     'packages/data-react/src/lib/rtk/extra.test.tsx',
     'packages/data-react/src/lib/rtk/extra suite.test.ts',
@@ -1151,7 +1157,7 @@ test('TDD may change business suites but cannot edit, move, remove or add generi
     'packages/data-react/src/lib/rtk/generated/extra.generated.test.ts'
   ]) {
     write(added, 'new inventory')
-    assert.ok(finish().stderr.includes(added))
+    assert.ok(finish().stderr.includes(added), added)
     rmSync(join(root, added))
   }
   assert.equal(finish().status, 0)
@@ -1162,6 +1168,23 @@ test('TDD may change business suites but cannot edit, move, remove or add generi
     ).status,
     0
   )
+})
+
+test('a React fixture needs its own transverse grant and must be reported with a suite', (t) => {
+  const { pass, write } = tddFixture(t)
+  const fixture = 'packages/data-react/test/fixtures/document.json'
+  const suite = 'packages/data-react/scripts/rtk/generate.test.ts'
+  const ticket = revision(transverse)
+  const request = pass('test', [approved().replace(spec, transverse), ticket])
+  const finish = (paths: string) =>
+    request.finish(ready('Test').replace(spec, transverse).replace(tests, paths), ticket)
+  assert.equal(request.start('--allow-generic', transverse + '#SR-001=' + fixture).status, 0)
+  write(fixture, 'synthetic OpenAPI document')
+  assert.match(finish(suite).stderr, /Missing transverse Test Ready/)
+  assert.notEqual(finish(fixture).status, 0)
+  assert.equal(finish(suite + ', ' + fixture).status, 0)
+  write(suite, 'unapproved suite edit')
+  assert.match(finish(suite + ', ' + fixture).stderr, /Test integrity violation/)
 })
 
 test('TDD corrections and blocked returns check the same protected scope', (t) => {

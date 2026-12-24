@@ -9,6 +9,8 @@ Require a [host handoff or saved assignment](../shared/delivery.md#area-handoff)
 
 Follow the [DB contract](../shared/powercoach-db-contract.md) and [shared role rules](../shared/delivery.md#one-delivery-independent-roles). Use the [DB JSON exchanges and validators](references/artifacts.md). Keep a private checkpoint per ticket.
 
+Enforce the [TypeBox test boundaries](../shared/powercoach-db-contract.md#typebox-test-boundaries) across the entire package. Grant only generic changes under a transverse ticket. A valid snapshot confirms file permissions only. Require source review of the test content and route any business test in TypeBox through `Review Ko` to `db-tdd`.
+
 1. Pass the original intent or approved request and acceptance to `db-po`. Route technical questions to `db-dev-advice`. Obtain separate DB spec approval through the host and verify the spec and ticket with both DB validators.
 2. Forward standalone PO proposals under the [dependency protocol](../shared/dependencies.md). Save the interrupted pass and follow the host’s [resume rules](../shared/dependencies.md#supply-and-resume) for deliveries and withdrawals.
 3. Validate each dispatch and receipt. Apply a fresh private snapshot before every TDD and Dev pass, including corrections. Verify it even on a blocker. Check initial red evidence, grant scope and test ownership. Review the full diff beyond inventory coverage. Stop on tampering, preserve evidence and route restoration to TDD. Never accept a replacement snapshot to excuse a change.

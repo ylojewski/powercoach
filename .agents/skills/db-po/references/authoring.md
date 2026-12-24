@@ -8,6 +8,8 @@ Use `PQ-*` for outcomes such as the fate of existing assignments with no valid d
 
 ## File and scope
 
+A domain spec can describe the public shape of a field. Keep changes to generic generation guarantees in transverse scope and respect the [TypeBox test boundaries](../../shared/powercoach-db-contract.md#typebox-test-boundaries).
+
 Use `packages/db/docs/specifications/<domain>.md` with lowercase kebab-case segments, optionally nested by domain. Use `transverse/<topic>.md` for cross-cutting consumer guarantees such as TypeBox generation. Keep one coherent contract per file. Use a single H1 after the opening metadata, with only `revision: 1` and `date: YYYY-MM-DD` between `---` delimiters. Use the actual approval date and advance an existing revision by one for an approved contract change. Editorial corrections retain their revision. A schema migration number, API version and package version each have a separate purpose.
 
 Follow the [French specification rules](../../shared/delivery.md#specification-language). Use these sections once, in order.

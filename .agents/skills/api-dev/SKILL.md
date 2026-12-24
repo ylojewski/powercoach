@@ -33,6 +33,8 @@ Apply the [feature directory layout](../shared/powercoach-api-contract.md#featur
 
 Make the existing tests green through production source, exports and generated outputs only. All tests are read-only, including internal tests, fixtures, snapshots, helpers and test controls. Do not create, edit, move, delete, skip or regenerate tests, change discovery or relax validation. Scope automated fixes to production files. This applies to every pass.
 
+Report any business test or fixture in `packages/data-react` through Test Feedback under the [React test boundaries](../shared/powercoach-api-contract.md#react-test-boundaries). Identify the affected API behavior and any gap in generic client coverage.
+
 For a missing, incorrect or contradictory test, stop the affected work. Send [Test Feedback](../api-delivery/references/artifacts.md#test-feedback) with reproduction, rule and requested correction to Delivery. Include the same ticket and assets. Never contact TDD directly or claim readiness in the same response. Respect TDD decisions on resumption. Reuse a TF ID for a persistent discrepancy and provide evidence for arbitration. A failing valid test calls for a production fix. Return `Blocked` for a missing prerequisite, unresolved product decision or change outside the ticket. Route consumer migrations through their own authorized work. Preserve unrelated work in the same checkout.
 
 For an explicitly authorized `Linked SR Batch`, apply and verify the combined work atomically. Return one `Implementation Ready` per spec path and matching ticket after the full batch passes. Carry the original ticket verbatim and the active asset block in the canonical position. Keep the revision ID outside `Addresses`.

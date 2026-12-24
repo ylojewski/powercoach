@@ -114,7 +114,11 @@ Test Ready
 - Untestable findings: <none or complete copied findings>
 ~~~
 
-List at least one executable suite. Include affected internal, assembly, HTTP, client and test support files under `apps/api` and `packages/data-react`. Cite relevant public supplier evidence in Impact. Use repo-relative paths, including removed tests, and distinguish replacements, removals and retained suites in Impact. Business tickets cite unchanged generic coverage in Impact. Each authorized generic edit must appear under Test for its owning transverse ticket. Follow the [TDD snapshot procedure](orchestration.md#test-integrity-and-feedback) before accepting the result. Fixtures, test utilities, setup, mocks, snapshots and runner configuration may accompany suites. Use `Green: <command, result and reason>` in Evidence only for previously satisfied behavior, justified unchanged tests or a maintenance pass. Missing prerequisites are blockers. Delivery verifies the substance against the pre-implementation run.
+List at least one executable suite. Include affected internal, assembly, HTTP, client and test support files under `apps/api` and `packages/data-react`. Cite relevant public supplier evidence in Impact. Use repo-relative paths, including removed tests, and distinguish replacements, removals and retained suites in Impact.
+
+Business tickets cite unchanged generic coverage in Impact. Report every authorized generic edit under Test for its owning transverse ticket. When only a fixture or other test support changes in `packages/data-react`, list both the changed file and its consuming suite. Follow the [TDD snapshot procedure](orchestration.md#test-integrity-and-feedback) before accepting the result.
+
+Use `Green: <command, result and reason>` in Evidence only for previously satisfied behavior, justified unchanged tests or a maintenance pass. Missing prerequisites are blockers. Delivery verifies the substance against the pre-implementation run.
 
 ~~~text
 Implementation Ready

@@ -26,11 +26,17 @@ Dev implements against API tests, including during corrections. Only TDD can cre
 
 ### Business and generic suites
 
-Business changes belong in feature, assembly, service, repository and HTTP integration tests. Keep feature UC/EX IDs there. For each new, changed or retired operation, run the generic suites unchanged and map the guarantees they cover in `Test Ready`. QA independently verifies the specific operation and compiled client.
+Business changes belong in feature, assembly, service, repository and HTTP integration tests in `apps/api`. Keep feature UC/EX IDs there. For each new, changed or retired operation, run the generic suites unchanged and map the guarantees they cover in `Test Ready`. QA independently verifies the specific operation and compiled client.
 
 The six generic suites cover the OpenAPI and React generators, `apiSlice`, `usePendingQuery`, `endpoints.generated` and `usePendingQuery.generated`. Each suite sits beside its source. Use controlled definitions or derive expectations from the real exported contract. Never hard-code feature UC/EX IDs, business fixtures, names, routes, counts or inventories in these suites, including during transverse work.
 
 Only an explicitly approved transverse contract can authorize TDD edits to the affected generic suites. This includes additions, renames and deletions. A technical finding or linked business ticket grants no additional scope. The two handwritten `*.generated.test.ts` suites are protected tests. The build owns the sibling `*.generated.ts` outputs.
+
+### React test boundaries
+
+Every test in `packages/data-react` must cover generic generation, structure or reusable client behavior. Use synthetic operations for transport and hooks. Derive expectations for the generated client from OpenAPI and the exported RTK endpoints. Never single out a business operation, field, payload or scenario. Apply this rule to every directory, including `test/`, and to helpers, fixtures, mocks, snapshots and type assertions.
+
+Each test or support file requires its own [transverse grant](../api-delivery/references/orchestration.md#test-integrity-and-feedback) before editing. A grant authorizes only generic work. Source Review must return `Review Ko` for any business test or business-specific test support in the package, regardless of grants or passing checks. Keep operation-specific QA probes outside the package.
 
 ## Routes, versions and OpenAPI
 
@@ -42,7 +48,7 @@ Each feature tree installs one pair of inherited Fastify hooks. At registration,
 
 The server and the cold OpenAPI export share `createBaseApp`, `registerPlugins` and `registerFeatures`. The export mounts Swagger before the features and passes `createRepository(drizzle.mock())` so registration and generation run without a database connection or a coach lookup. Swagger's private `onRegister` hook reads the mounted definition from `powercoachFeature`. It adds a document tag for each local namespace in the order its first description is encountered, including across versions. A feature without a description still tags its own routes. The Swagger plugin also owns its operation-ID transform and collision detection.
 
-OpenAPI generation is a transverse property of the definitions and registration machinery. Exercise structural behavior with controlled definitions and the actual generator. Keep the real export check independent of the business inventory. Adding, revising or removing a business feature does not require generator test edits or per-feature OpenAPI tests. Verify feature behavior through assembly, HTTP, client tests and independent QA of the published document.
+OpenAPI generation is a transverse property of the definitions and registration machinery. Exercise structural behavior with controlled definitions and the actual generator. Keep the real export check independent of the business inventory. Adding, revising or removing a business feature does not require generator test edits or per-feature OpenAPI tests. Verify feature behavior through assembly and HTTP tests and independent QA of the published document and compiled client.
 
 Each public `operationId` is the normalized full versioned path followed by the HTTP method in camelCase. Encode every segment once. Ignore a trailing slash for naming while preserving the published URL for transport. A collision stops generation and identifies both method/path pairs. Cover a parent with its own operation and a child, multiple verbs, or two versions when touching those behaviors. Domain tables and repositories do not acquire HTTP version names.
 

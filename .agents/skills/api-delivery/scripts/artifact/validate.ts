@@ -701,7 +701,7 @@ function genericGrants(request: Block[], approvals: string[] = []) {
     )
     check(
       file && !rest.length && isGenericSuite('api', file) && !Object.hasOwn(grants, file),
-      'Expected one distinct generic suite per --allow-generic'
+      'Expected one distinct generic test or support path per --allow-generic'
     )
     grants[file] = spec
   }

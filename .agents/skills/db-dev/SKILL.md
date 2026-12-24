@@ -16,6 +16,8 @@ For delegated `technical-advice` and `implementation`, follow the [DB JSON excha
 
 ## Implementation
 
+Use [TypeBox test boundaries](../shared/powercoach-db-contract.md#typebox-test-boundaries) for Test Feedback. Flag any business test under `packages/data-typebox` and request metadata-driven coverage for generator gaps.
+
 Use `implementation` as `db-dev`. Require the current ticket, validated spec, complete Test Ready and applicable corrections. Inspect the tests and previous findings before changing production. Test files, setup, assertions, coverage, snapshots and helpers stay read-only. For a test gap, stop the affected work and return `Test Feedback` through Delivery with the reproduction and expected rule. A valid failing test calls for a production correction.
 
 1. Keep schema declarations in `packages/db/src/lib/schema` and re-export the table through its barrel. Use native nullability, defaults, unique/index constraints and foreign keys, including composite relationships where distinct valid records can form an invalid pair. Put reusable helpers in `src/utils` and shared types in `src/types`. Use consistent relative re-exports in barrels and established aliases across modules.

@@ -54,7 +54,7 @@ Every local worker envelope starts with `$<skill>` and a separate `Mode: <mode>`
 
 ## Test integrity and feedback
 
-Before each TDD pass (`test`, `test-feedback`, `test-review`, `test-qa`, including retries), capture the [generic suites](../../shared/powercoach-api-contract.md#business-and-generic-suites). Verify the same private snapshot at every receipt including a blocker. The [shared inventory](../../shared/scripts/integrity.ts) tracks additions, changes, renames and deletions under the API OpenAPI scripts, RTK scripts and RTK source tree, plus generator and generated-module test names. It also protects all DB and TypeBox suites, support and test commands on API writer passes. Business tickets have no exceptions.
+Before each TDD pass (`test`, `test-feedback`, `test-review`, `test-qa`, including retries), capture the [generic suites](../../shared/powercoach-api-contract.md#business-and-generic-suites). Verify the same private snapshot at every receipt including a blocker. The [shared inventory](../../shared/scripts/integrity.ts) tracks additions, changes, renames and deletions of tests and support throughout `packages/data-react`, as well as OpenAPI script tests and generator and generated-module test names. It also protects all DB and TypeBox suites, support and test commands on API writer passes. Business tickets have no exceptions.
 
 ~~~sh
 snapshot="$(mktemp -d)/tdd.json"
@@ -62,7 +62,7 @@ node .agents/skills/api-delivery/scripts/artifact/validate.ts --role api-tdd --s
 node .agents/skills/api-delivery/scripts/artifact/validate.ts --role api-tdd --stage test --exchange --snapshot "$snapshot"
 ~~~
 
-For explicitly approved transverse work only, check the active ticket and PM decision. At dispatch append one `--allow-generic '<spec>#<SR>=<suite-path>'` per affected suite. For example, `--allow-generic 'apps/api/docs/specifications/transverse/react-generation.md#SR-001=packages/data-react/src/lib/rtk/generated/endpoints.generated.test.ts'`. The CLI binds these paths to the active transverse member in the private snapshot. In a linked correction only members with current findings can receive a grant. Each changed file must appear in that member's returned Test Ready. Never grant a blanket exemption to a linked batch or pass this option at receipt or to Dev. A correction inherits the approved boundary and needs a fresh snapshot.
+For explicitly approved transverse work only, check the active ticket and PM decision. At dispatch append one `--allow-generic '<spec>#<SR>=<path>'` per affected generic suite or protected support file. For example, `--allow-generic 'apps/api/docs/specifications/transverse/react-generation.md#SR-001=packages/data-react/src/lib/rtk/generated/endpoints.generated.test.ts'`. The CLI binds these paths to the active transverse member in the private snapshot. In a linked correction only members with current findings can receive a grant. Each changed file must appear in that member's returned Test Ready. Never grant a blanket exemption to a linked batch or pass this option at receipt or to Dev. A correction inherits the approved boundary and needs a fresh snapshot.
 
 Reject any unauthorized diff before accepting Test Ready or starting Dev. Preserve evidence and distinguish concurrent work. Route restoration of unauthorized TDD changes to TDD against the original baseline. Recheck that baseline before retrying. Give Review the results and diffs without exposing private snapshots. Never accept a standalone result as a substitute for an exchange.
 

@@ -20,6 +20,7 @@ Use this reference within the role already assigned. Consult the [DB contract](.
 | How does an enum reach both layers? | [Muscle chain](../../../packages/db/src/lib/schema/muscles.ts) and [publication status](../../../packages/db/src/lib/schema/exercises.ts) derive literal tuples with [enumValues](../../../packages/db/src/utils/enumValues.ts). Text column metadata guides TypeScript and generation. The SQL `CHECK` enforces allowed strings. A native PostgreSQL enum would change the storage type. |
 | Which exports are generated? | The [generator](../../../packages/data-typebox/scripts/generate.ts) scans exported `PgTable` objects, orders their Drizzle export names, refines fields with `drizzle-typebox` callbacks and writes `src/lib/models.generated.ts` next to the [barrel](../../../packages/data-typebox/src/lib/index.ts). Check the public package separately. |
 | Which types require deliberate handling? | The [custom timestamp](../../../packages/db/src/lib/schema/timestamps.ts) reads an ISO string and is emitted with `date-time` format. Numeric bounds, TypeBox enums, required keys, null unions and omitted writes vary per field and operation. Check the installed `drizzle-typebox` output for a new kind. |
+| Which columns are read-only? | Inspect `generated.type` and `generatedIdentity.type` on public Drizzle columns. The `always` mode excludes a field from insert and update. A default alone leaves it writable. Apply the [TypeBox test boundaries](../shared/powercoach-db-contract.md#typebox-test-boundaries) across all tables. |
 
 ## Commands
 

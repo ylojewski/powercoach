@@ -34,13 +34,12 @@ export function validTests(area: Area, paths: string[]) {
 
 // Scan every filename, including ones that could not be granted as valid artifact paths.
 function protectedSuite(path: string) {
+  // Both generated packages reserve all tests and support for generic contracts.
+  if (path.startsWith('packages/data-react/') || path.startsWith('packages/data-typebox/'))
+    return suite.test(path) || support.test(path)
   return (
     suite.test(path) &&
     (path.startsWith('apps/api/scripts/openapi/') ||
-      path.startsWith('packages/data-react/scripts/rtk/') ||
-      path.startsWith('packages/data-react/src/lib/rtk/') ||
-      path.startsWith('packages/data-typebox/scripts/') ||
-      path.startsWith('packages/data-typebox/src/lib/') ||
       /(?:\/generate|\.generated)\.(?:test|spec)\./.test(path))
   )
 }

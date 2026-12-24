@@ -10,6 +10,8 @@ Probe both accepted and rejected operations as applicable. Include boundary valu
 
 ## Generated models
 
+Keep any domain-specific consumer probe in the disposable QA workspace outside `packages/data-typebox`. Follow the [TypeBox test boundaries](../../shared/powercoach-db-contract.md#typebox-test-boundaries) when reporting missing coverage.
+
 Load `@powercoach/db` and `@powercoach/data-typebox` from a consuming workspace with those dependencies. Compare the exported Drizzle table keys with `selectSchemas`, `insertSchemas` and `updateSchemas` separately, including removals and renamed keys. Validate representative values against the compiled models using TypeBox and the expected format registrations. Distinguish a missing property, an explicit null, an invalid value and a defaulted value. Compile a small consumer using the actual declarations and `Static` for any promised static behavior. Exercise a clean regeneration and a second build in the same copy when relevant. A generator test alone cannot demonstrate a working public import.
 
 ## Decision

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { validateRequest, validateResult } from './validate.ts'
@@ -220,12 +220,12 @@ test('the reviewer assigns a test defect to TDD and cannot give source approval 
   assert.throws(() => validateResult({ ...tdd, inputs: [keep, feedback, ruling] }, keep))
 })
 
-test('private snapshots enforce generic grants, reporting and Dev integrity even on blockers', (t) => {
+function typeboxWorkspace(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'db-artifacts-'))
   t.after(() => rmSync(root, { force: true, recursive: true }))
   const cli = fileURLToPath(new URL('./validate.ts', import.meta.url))
-  const generic = 'packages/data-typebox/scripts/generate.test.ts'
   mkdirSync(join(root, 'packages/data-typebox/scripts'), { recursive: true })
+  mkdirSync(join(root, 'packages/data-typebox/test'), { recursive: true })
   const save = (name: string, value: unknown) =>
     writeFileSync(join(root, name), JSON.stringify(value))
   function run(...args: string[]) {
@@ -235,6 +235,29 @@ test('private snapshots enforce generic grants, reporting and Dev integrity even
     })
     if (status !== 0) throw new Error(stderr)
   }
+  return { run, save }
+}
+
+test('a domain ticket cannot add TypeBox tests or fixtures outside the generator directories', (t) => {
+  const { run, save } = typeboxWorkspace(t)
+  const suite = 'packages/data-typebox/test/feature.test.ts'
+  const fixture = 'packages/data-typebox/test/fixture.ts'
+  save('request', tdd)
+  run('dispatch', 'request', 'before')
+  save('result', { ...testReady, tests: [path, suite, fixture] })
+  save(suite, 'new suite')
+  save(fixture, 'new fixture')
+  assert.throws(() => run('receive', 'request', 'result', 'before'), (error: Error) => {
+    assert.match(error.message, /Test integrity violation/)
+    assert.ok(error.message.includes(suite))
+    assert.ok(error.message.includes(fixture))
+    return true
+  })
+})
+
+test('private snapshots enforce generic grants, reporting and Dev integrity even on blockers', (t) => {
+  const { run, save } = typeboxWorkspace(t)
+  const generic = 'packages/data-typebox/scripts/generate.test.ts'
   assert.throws(() => validateRequest({ ...tdd, grants: [generic] }))
   const cross = { ...ticket, spec: 'packages/db/docs/specifications/transverse/generation.md' }
   save('tdd', { ...tdd, grants: [generic], inputs: [{ ...spec, ticket: cross }] })

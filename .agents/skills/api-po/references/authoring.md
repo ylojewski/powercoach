@@ -28,6 +28,8 @@ Follow the [French specification rules](../../shared/delivery.md#specification-l
 
 Use `@powercoach/data-react/rtk` for the current client and `@powercoach/api/openapi.json` for the document. Historical imports in experimental examples are not evidence of present exports. Keep those examples unchanged outside an approved revision.
 
+A feature spec may describe its public client operation. Keep generic client guarantees in transverse scope. The [React test boundaries](../../shared/powercoach-api-contract.md#react-test-boundaries) apply to both kinds of ticket.
+
 For a proposed breaking change, identify the affected request/response behavior and released consumers. Ask for the intended coexistence, migration or retirement outcome where it matters. Cover the previous and proposed contracts during any approved overlap. Avoid inventing a second path, release policy, traffic switch or sunset date. When a resource moves between features, compare the response header `x-feature-name` and the published OpenAPI tag as well as the URL, payload and operation ID. A folder rename that preserves these surfaces is an internal change.
 
 If an operation accepts writes, specify who can change which fields, server-owned values, unknown keys, omission, null, defaults, and observable failure and persistence semantics when applicable. Recheck new model fields for consumer visibility and scope. Define public formats, bounds and enumerated values from approved behavior. An upstream schema alone cannot confer read or write rights.

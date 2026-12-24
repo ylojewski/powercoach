@@ -80,6 +80,8 @@ node "$validator" dispatch "$request" "$snapshot"
 node "$validator" receive "$request" "$result" "$snapshot"
 ~~~
 
-Omit the snapshot argument for other roles. Verify the same exact request and receipt. A PO returning a standalone dependency proposal uses the shared intent check instead of the local receipt command. Validate the resumed local exchange normally. For a generic TDD change authorized by a `packages/db/docs/specifications/transverse/` ticket, add `grants` to that request with only approved repo-relative suite paths. Report all changed grants in Test Ready. A domain ticket may cite an unchanged generic suite in `impact`. Keep all other owners' tests protected.
+Omit the snapshot argument for other roles. Verify the same exact request and receipt. A PO returning a standalone dependency proposal uses the shared intent check instead of the local receipt command. Validate the resumed local exchange normally.
+
+For generic TDD changes authorized by a `packages/db/docs/specifications/transverse/` ticket, list only approved repo-relative paths in `grants`. This includes all TypeBox suites and test support across the package, including new files. Report all changed grants in Test Ready. A domain ticket cites unchanged generic suites in `impact`. Apply the [TypeBox test boundaries](../../shared/powercoach-db-contract.md#typebox-test-boundaries) independently of the grants. Keep all other owners' tests protected.
 
 Validate all exchanges against the actual candidate, including PM authority, source ownership, completeness of corrections and evidence.
