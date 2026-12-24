@@ -159,10 +159,12 @@ In `packages/data-react`, `react:generate` runs `scripts/rtk/generate.ts`. Resol
 
 Use the [repository toolchain](delivery.md#toolchain). Run commands through each package's scripts.
 
+For real PostgreSQL tests, select one public `DatabaseTarget` from `@powercoach/db` per file using `appTest.at(target)` from `@/test/utils`. DB applies migrations and paired seeds through that target. The test owns its scenario data. Keep migration numbers, seed lists and Git branches out of API tests. A target fixes the database state while the API and generated models evolve. Advance the target when the feature needs a newer schema.
+
 | Claim | Evidence that answers it |
 |---|---|
 | A rule selects the right organization or handles an empty normalized code | Call the service with explicit inputs and a typed repository. Assert outputs and relevant reads. |
-| A SQL read respects scope, ordering and missing rows | Execute the query against an isolated migrated and seeded PostgreSQL instance. Reuse `@powercoach/util-fixture` and use the IDs PostgreSQL assigned. |
+| A SQL read respects scope, ordering and missing rows | Exercise the repository on the isolated target using the `db` fixture. Reuse `@powercoach/util-fixture` where helpful and use the IDs PostgreSQL assigned. |
 | A route accepts a request and serializes the intended response or error | Exercise the mounted Fastify app with `inject` using PostgreSQL Testcontainers. Observe status, headers and the JSON actually sent. Restore deliberately missing or inconsistent fixture state. |
 | OpenAPI describes the mounted tree | Inspect the **regenerated** exported document, method/path pairs, operation IDs, version and resolvable local references. Keep business error assertions in HTTP tests. |
 | React constructs and caches an operation | Use a real Redux store with API reducer/middleware and observed fetch calls. Compare identical and distinct arguments and hook/imperative access. Fetch interception proves client behavior. SQL and server behavior require the HTTP/DB check above. |

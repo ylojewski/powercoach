@@ -1,5 +1,5 @@
 ---
-revision: 5
+revision: 6
 date: 2026-12-22
 ---
 
@@ -7,18 +7,19 @@ date: 2026-12-22
 
 ## Vue d’ensemble
 
-Home occupe toute la surface disponible du Manager sur `/` et sur les cinq
-routes des rubriques. Un seul
+Home occupe toute la surface disponible du Manager sur l’accueil et les
+cinq rubriques du coach ou d’un athlète. Un seul
 [Tiles](../../../../packages/ui/docs/design-system/components/Tiles.md)
 de Powercoach UI contient exactement deux tuiles. La tuile `sidebar` contient
-uniquement le lien de retour à l’accueil. Un seul
+le lien de retour à l’accueil du coach puis les menus du coach et des
+athlètes. Un seul
 [Rails](../../../../packages/ui/docs/design-system/components/Rails.md)
 remplit toute la largeur et toute la hauteur de `content`, même quand tous
 les panneaux sont repliés. Les noms des deux tuiles ne sont pas affichés.
 
 ## Lien de retour à l’accueil
 
-Sur `/` et les cinq routes des rubriques, le lien porte le nom accessible
+Sur toutes ces routes, le lien porte le nom accessible
 « Accueil Powercoach ». Seul le P de Powercoach UI
 ([LogoIcon](../../../../packages/ui/docs/design-system/components/LogoIcon.md))
 est visible. Il mesure `3rem` de côté, soit `48px` avec une taille de police
@@ -27,39 +28,98 @@ racine de `16px`. Home affiche la variante `glossy-on-white` par défaut et
 
 Le lien occupe le premier emplacement de `72 × 72px` dans le flux de
 `sidebar`, à gauche de la barre horizontale ou en haut de la barre
-verticale. Le P est centré sur les deux axes de cet emplacement. Le reste
-de la barre est vide et inactif.
+verticale. Le P est centré sur les deux axes de cet emplacement.
 
 Au clic ou au clavier, le lien mène à `/` sans paramètres de recherche ni
 fragment. Les cinq rails se replient sans rechargement. Précédent permet
-de retrouver la rubrique quittée. Si l’adresse est déjà
+de retrouver la page quittée. Si l’adresse est déjà
 exactement `/`, l’activation laisse l’adresse et l’historique inchangés.
 
-## Rubriques et navigation
+## Personnes dans la barre
 
-Les cinq rails présentent les libellés suivants dans cet ordre, quelle que
-soit l’orientation. Les cinq panneaux restent vides, y compris à l’ouverture.
+Home utilise le coach et les athlètes renvoyés par
+[`GET /v1/coach/roster`](../../../api/docs/specifications/v1/coach/roster.md)
+sans filtre d’organisation. Les athlètes apparaissent dans l’ordre reçu.
+Chaque avatar affiche en majuscules l’initiale du prénom et celle du nom
+de la personne. Le menu présente son prénom et son nom complets.
 
-| Libellé    | Destination |
-| ---------- | ----------- |
-| `programs` | `/programs` |
-| `reviews`  | `/reviews`  |
-| `messages` | `/messages` |
-| `notes`    | `/notes`    |
-| `stats`    | `/stats`    |
+Dans la barre verticale, un séparateur horizontal de `1px` sur toute la
+largeur suit le P. Viennent ensuite le coach, un second séparateur identique
+puis un avatar par athlète, sans séparateur entre athlètes. Dans la barre
+horizontale, cet ordre se lit de gauche à droite et les deux séparateurs
+verticaux de `1px` occupent toute la hauteur. Si la liste est vide, le
+coach reste seul entre les deux séparateurs.
 
-L’URL détermine la sélection. Sur `/`, tous les rails sont repliés et
-l’adresse reste `/`. Sur chacune des cinq routes, seul le rail correspondant
-est ouvert. Les paramètres de recherche et le fragment ne changent pas la
-sélection. Les chemins inconnus, y compris les sous-chemins non déclarés
-des rubriques, conservent le traitement 404 habituel.
+Chaque personne occupe une case de `72 × 72px`. Le P, le coach et les
+deux séparateurs restent fixes. Si la place manque, seule la liste des
+athlètes défile dans l’axe de la barre. Les cases gardent leur taille.
+
+## Menus des avatars
+
+[AvatarMenu](../../../../packages/ui/docs/design-system/components/AvatarMenu.md)
+suit l’orientation de la barre. Chaque bouton de taille `md` reste centré
+sur les deux axes de sa case, même quand son menu est ouvert ou sa rubrique
+active (`disableTranslation`). Son nom accessible suit le modèle
+« Navigation de Prénom Nom ».
+
+Le survol de toute la case inactive, marges comprises, lui donne le fond
+`bg-muted` de la variante `ghost` de
+[Button](../../../../packages/ui/docs/design-system/components/Button.md).
+Seul le bouton ouvre le menu. Le survol du bouton, le clic, l’appui tactile
+et l’activation au clavier suivent le comportement d’AvatarMenu. Ces gestes
+laissent l’URL, l’historique et la sélection inchangés. Les flèches suivent
+l’orientation du menu. Les marges de la case ne déclenchent aucune action.
+
+Sous le nom complet, le menu présente ces six liens dans cet ordre.
+Le lien `home` mène à l’accueil de la personne. Les cinq autres liens
+reprennent les libellés et l’ordre des cinq rails dans les deux orientations.
+
+| Libellé    | Icône            | Coach       | Athlète            |
+| ---------- | ---------------- | ----------- | ------------------ |
+| `home`     | `Home`           | `/`         | `/<slug>`          |
+| `programs` | `Dumbbell`       | `/programs` | `/<slug>/programs` |
+| `reviews`  | `MonitorPlay`    | `/reviews`  | `/<slug>/reviews`  |
+| `messages` | `MessagesSquare` | `/messages` | `/<slug>/messages` |
+| `notes`    | `NotebookPen`    | `/notes`    | `/<slug>/notes`    |
+| `stats`    | `ChartLine`      | `/stats`    | `/<slug>/stats`    |
+
+## Adresses et sélection
+
+Pour chaque athlète, `<slug>` désigne la valeur complète du champ
+`athletes[].slug` reçu de l’API. Home la reprend telle quelle dans les six
+adresses et compare le segment entier pour retrouver la personne. Le Manager
+ne recompose le slug ni à partir du nom actuel ni à partir de l’identifiant.
+
+En attendant les données, Home garde le P et les routes du coach utilisables
+sans afficher d’avatar fictif. Un accès direct à une adresse d’athlète
+attend les données pour identifier la personne. Après réception de la liste,
+un slug sans correspondance suit le traitement 404 habituel. Les chemins
+inconnus, y compris les sous-chemins non déclarés des rubriques, conservent
+ce traitement.
+
+L’URL détermine la personne et la sélection. Les paramètres de recherche et le
+fragment ne les modifient pas. Les cinq panneaux restent vides.
+
+- Sur `/` et `/<slug>`, tous les rails sont repliés et aucune case n’est
+  active. L’adresse de l’accueil de l’athlète conserve son slug.
+- Sur une rubrique, seul le rail correspondant est ouvert. Seuls l’avatar
+  de la personne consultée et le lien de cette rubrique dans son menu sont
+  actifs. Toute sa case passe en thème inversé, sombre en thème clair et
+  claire en thème sombre. Cette inversion prime sur le fond de survol.
+  Ouvrir un autre menu conserve la sélection.
+
+## Navigation
+
+Activer un lien de menu mène à la destination de la personne dont le menu
+est ouvert et ferme le menu. Changer de personne par ce moyen reste possible
+pour une même rubrique. Les rails, eux, conservent la personne de l’URL.
 
 Activer un rail fermé au pointeur ou au clavier ouvre sa destination et
 ajoute une étape à l’historique. Réactiver le rail ouvert laisse son panneau,
-l’URL et l’historique inchangés. Précédent et Suivant rétablissent la
-sélection de l’adresse retrouvée.
+l’URL et l’historique inchangés. Précédent et Suivant rétablissent la personne
+et la sélection de l’adresse retrouvée.
 
-Lors d’un accès direct, la première image visible présente déjà la bonne
+Lors d’un accès direct, la première image visible de Rails présente déjà la bonne
 orientation et les panneaux dans l’état attendu. Pendant la navigation
 interne entre ces adresses et les changements de disposition, Home conserve
 la même instance de Rails, sans rechargement, clignotement ni sélection
@@ -121,14 +181,31 @@ Depuis `/stats?periode=7#detail`, cliquer sur le P mène à `/` et replie
 `stats`. Même après un second clic sur le P, Précédent rétablit directement
 `/stats?periode=7#detail` avec `stats` ouvert.
 
+### EX-005 - Consulter une athlète depuis le menu
+
+Sur `/reviews`, la case du coach est active. Survoler le bouton « Navigation
+de Léa Le Gall » affiche le nom de Léa puis ses six liens. La case du coach
+reste active. Si l’API fournit le slug `lea-le-gall-42`, choisir `home`
+mène à `/lea-le-gall-42`. Les cinq rails sont repliés et aucune case
+n’est active. Activer le rail `notes` mène à `/lea-le-gall-42/notes`.
+La case de Léa s’inverse et son menu signale `notes` comme lien actif.
+
+### EX-006 - Retrouver un favori après une correction de nom
+
+L’API renvoie désormais « Léa Martin » avec le même slug `lea-le-gall-42`.
+À l’ouverture de `/lea-le-gall-42/notes?annee=2026#bilan`, la case `LM`
+est active et le rail `notes` ouvert. Le menu présente « Léa Martin ».
+Changer de rail vers `stats` utilise toujours le segment `lea-le-gall-42`.
+
 ## Cas d’utilisation
 
 ### UC-001 - Ouvrir Home
 
 À l’ouverture de `/`, les deux tuiles couvrent ensemble la surface disponible
 sans contour extérieur de Tiles. L’adresse reste `/`. La tuile `sidebar`
-affiche uniquement le P. Dès la première image visible, `content`
-présente les cinq rails repliés dans l’ordre prévu.
+affiche le P puis les personnes dès que leurs données sont disponibles.
+Dès la première image visible, `content` présente les cinq rails repliés
+dans l’ordre prévu.
 
 ### UC-002 - Redimensionner Home sous le seuil
 
@@ -162,7 +239,7 @@ reste déployé sans clignotement ni nouvelle ouverture.
 
 ### UC-005 - Accéder directement à une rubrique
 
-En ouvrant chacune des cinq destinations, avec ou sans paramètres de
+En ouvrant chacune des cinq destinations du coach, avec ou sans paramètres de
 recherche et fragment, on voit dès la première image le seul panneau
 correspondant déployé et vide. Par exemple, `/stats?periode=7#detail`
 ouvre `stats`. Un sous-chemin non déclaré comme `/stats/detail` reste en 404.
@@ -176,24 +253,26 @@ supplémentaire.
 
 ### UC-007 - Suivre l’historique sans recharger Rails
 
-Après plusieurs changements de rubrique, Précédent et Suivant retrouvent
-le rail de chaque URL ou les cinq rails repliés sur `/`. Pendant tout le
+Après plusieurs changements de rubrique ou de personne, Précédent et Suivant
+retrouvent la personne et le rail de chaque URL ou les cinq rails repliés
+sur l’accueil correspondant. Pendant tout le
 parcours, le même Rails reste affiché sans rechargement, clignotement ni
 passage par une sélection provisoire.
 
 ### UC-008 - Repérer le lien dans les deux orientations
 
-Sur `/` et dans chaque rubrique, le lien « Accueil Powercoach » occupe les
+Sur chaque accueil et dans chaque rubrique, le lien « Accueil Powercoach » occupe les
 `72px` à gauche de la barre du haut sous `48rem`, puis les `72px` en haut
 de la barre de gauche dès `48rem`. Le P de `3rem` de côté reste centré sur les
-deux axes dans ce premier emplacement quand on
-franchit le seuil dans les deux sens. Cliquer ailleurs dans la barre
-laisse l’URL et la sélection inchangées.
+deux axes dans ce premier emplacement quand on franchit le seuil dans les
+deux sens. Cliquer dans une zone vide de la barre laisse l’URL et la
+sélection inchangées.
 
 ### UC-009 - Activer le P au pointeur ou au clavier
 
-Depuis chacune des cinq rubriques, cliquer sur le lien ou le sélectionner
-au clavier puis appuyer sur Entrée ramène à `/` et replie tous les rails
+Depuis l’accueil d’un athlète ou chacune des cinq rubriques de toute
+personne, cliquer sur le lien ou le sélectionner au clavier puis appuyer
+sur Entrée ramène à `/` et replie tous les rails
 sans rechargement. Les paramètres de recherche et le fragment disparaissent,
 y compris depuis une adresse telle que `/?periode=7#detail`. Une nouvelle
 activation sur `/` ne crée aucune étape d’historique. Après un retour depuis
@@ -206,9 +285,74 @@ s’affiche en `glossy-on-white` par défaut. Activer le mode sombre affiche
 `glossy-on-black`. Revenir au mode clair rétablit `glossy-on-white`.
 Le P conserve sa taille et son centrage dans le lien « Accueil Powercoach ».
 
+### UC-011 - Afficher les personnes renvoyées par l’API
+
+Avant réception des données, le P et les rails du coach fonctionnent déjà
+et aucun avatar fictif n’apparaît. À réception de la réponse sans filtre,
+le coach occupe la case entre les deux séparateurs. Chaque athlète reçu
+a ensuite sa propre case, dans l’ordre de la réponse, même en cas
+d’homonymie. Chacun porte les initiales de son prénom et de son nom.
+Avec une liste vide, l’espace après le second séparateur reste vide.
+
+### UC-012 - Parcourir une longue liste dans les deux orientations
+
+En vertical, les deux séparateurs traversent toute la largeur de la barre.
+En horizontal, ils traversent toute sa hauteur. Dans les deux cas, on peut
+faire défiler les athlètes jusqu’au dernier dans l’axe de la barre, sans
+déplacer le P, le coach ou les séparateurs. Les cases restent carrées,
+sans séparateur entre athlètes. Le menu suit l’orientation de la barre.
+
+### UC-013 - Survoler une case puis ouvrir un menu
+
+Survoler la marge d’une case inactive colore tout le carré comme un bouton
+`ghost` survolé. Le menu reste fermé. Atteindre le bouton centré ouvre
+le menu sans déplacer l’avatar. Cliquer sur l’avatar ou ouvrir son menu
+au tactile ou au clavier ne navigue pas. Le menu identifié par le nom
+complet présente les six liens avec les libellés, icônes et destinations
+prévus. Fermer le menu sans suivre de lien laisse la page et l’historique
+inchangés.
+
+### UC-014 - Choisir un accueil dans un menu
+
+Depuis une rubrique, suivre `home` dans le menu du coach mène à `/`.
+Dans le menu d’un athlète, le même lien mène à `/<slug>`. Dans les deux
+cas, le menu se ferme, les rails se replient et aucune case ne reste
+active. Le prochain rail ouvert conserve le contexte de cet accueil.
+
+### UC-015 - Changer de personne ou de rubrique
+
+Pour chacune des cinq rubriques, suivre le lien d’un athlète ouvre son
+panneau à `/<slug>/<rubrique>`. Choisir cette même rubrique dans le menu
+d’un autre athlète change le slug et déplace la sélection sur sa case.
+L’ouvrir ensuite dans le menu du coach mène à `/<rubrique>`. À chaque
+étape, seuls la case et le lien de rubrique de la personne consultée sont
+actifs. Changer de rail au pointeur ou au clavier conserve le préfixe de
+l’adresse de cette personne.
+
+### UC-016 - Reconnaître la personne active
+
+En thème clair, toute la case active est sombre. En thème sombre, elle
+est claire. La survoler conserve cette inversion. Ouvrir le menu d’une
+autre personne ne lui transfère pas la sélection. Revenir à l’un des
+accueils retire l’inversion.
+
+### UC-017 - Accéder directement à une adresse d’athlète
+
+À l’ouverture d’un accueil ou d’une rubrique d’athlète, l’adresse demandée
+est conservée pendant le chargement. Dès que les données permettent de
+reconnaître le slug complet, la personne et les panneaux correspondent
+à l’adresse, y compris avec paramètres et fragment. Deux homonymes sont
+distingués par leurs slugs. Un changement de nom dans les données laisse
+les anciens favoris utilisables avec le nom et les initiales à jour.
+Un segment absent de la réponse reçue, même s’il partage la fin d’un slug
+connu, ou un sous-chemin inconnu mène à la 404 habituelle.
+
 ## Hors périmètre
 
-- Ajouter du contenu aux panneaux ou un autre élément dans `sidebar`.
-- Modifier l’épaisseur des séparateurs ou les animations de Tiles et de Rails.
+- Ajouter du contenu aux panneaux ou une sélection d’organisation.
+- Calculer ou modifier les slugs dans le Manager.
+- Ajouter des écrans d’erreur, une relance ou des données de secours.
+- Modifier le séparateur entre les tuiles ou les animations de Tiles, de
+  Rails et d’AvatarMenu.
 - Modifier le traitement des routes inconnues ou la navigation des drawers
   définie dans [BottomSheetMigration](./BottomSheetMigration.md).

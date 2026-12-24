@@ -8,6 +8,8 @@ Use the single positive issue number supplied to `$delivery`. If missing, invali
 
 Run `pnpm --silent issue:intent --delivery <id>`. Capture complete stdout separately from stderr, for example in a private file outside the checkout. On success decode the JSON once. The script checks the GitHub response against the requested issue number and `origin`. Save `number`, `title`, `area`, `body` and the repository identity (owner and name only) in the host checkpoint. An inaccessible issue, PR, empty description, malformed title, unsupported area or command failure blocks here, before services. Resume this step after correction. Never fetch the intent yourself, infer an area or use a chat summary.
 
+Immediately after decoding the issue, call `mcp__codex_app__set_thread_title` on the current host thread with the returned `title` verbatim. Omit `threadId`. Apply this step again if the issue is reread after a title correction.
+
 Before starting services, pass the saved `number` and exact `title` as separate arguments to `pnpm --silent issue:checkout --check-title "$id" "$title"`. Never interpolate issue text into shell source. This read-only preview checks the full prospective commit message with the repository's commitlint and verifies that the normalized branch is available locally and on `origin`. Save the printed branch on success.
 
 On failure, report the diagnostic and stop. For a collision, confirm with Yann whether to resume the matching delivery from its checkpoint or correct the issue. Repeat step 1 after a title correction. Never rewrite the title or add a branch suffix yourself. If commitlint or a Git check could not run, restore the toolchain or access and retry only the preview.

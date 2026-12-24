@@ -1,4 +1,4 @@
-export * from './athletes'
+export { athletes } from './athletes'
 export * from './athleteDisciplines'
 export * from './athleteDisciplineMovements'
 export * from './coachOrganizations'

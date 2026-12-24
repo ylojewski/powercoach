@@ -5,7 +5,7 @@
     "build": "config build:tsdown",
     "db:down": "docker compose -f docker-compose.dev.yml down --volumes --remove-orphans",
     "db:drop": "tsx --tsconfig tsconfig.src.json scripts/drop.ts",
-    "db:generate": "pnpm run db:kit generate --config=drizzle.config.js",
+    "db:generate": "tsx --tsconfig tsconfig.src.json scripts/generate.ts",
     "db:kit": "tsx --tsconfig tsconfig.src.json node_modules/drizzle-kit/bin.cjs",
     "db:migrate": "pnpm run db:kit migrate --config=drizzle.config.js",
     "db:reset": "pnpm db:drop && pnpm db:migrate && pnpm db:seed",
@@ -23,6 +23,12 @@
     "typecheck": "config typecheck",
     "typecheck:src": "config typecheck:src",
     "typecheck:test": "config typecheck:test"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "dependencies": {
     "@powercoach/util-env": "workspace:*",

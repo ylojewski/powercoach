@@ -20,6 +20,10 @@ export declare const loadEnv: () => Readonly<{
   NODE_ENV: import("@powercoach/util-env").NodeEnv;
   DATABASE_URL: string;
 }>, resetCachedEnv: () => void;
+export declare const targets: readonly ["create_metadata", "create_roster", "add_organization_membership", "create_exercise_catalog", "seed_exercise_catalog", "add_athlete_slug"];
+export type DatabaseTarget = (typeof targets)[number];
+export declare function migrateTo(pg: Client, target: DatabaseTarget): Promise<void>;
+export declare function migrateWithSeeds(pg: Client, target: string, root: string): Promise<void>;
 export declare const athletes: import("drizzle-orm/pg-core").PgTableWithColumns<{
   name: "athletes";
   schema: undefined;
@@ -142,6 +146,25 @@ export declare const athletes: import("drizzle-orm/pg-core").PgTableWithColumns<
       baseColumn: never;
       identity: undefined;
       generated: undefined;
+    }, {}, {}>;
+    slug: import("drizzle-orm/pg-core").PgColumn<{
+      name: "slug";
+      tableName: "athletes";
+      dataType: "string";
+      columnType: "PgText";
+      data: string;
+      driverParam: string;
+      notNull: true;
+      hasDefault: true;
+      isPrimaryKey: false;
+      isAutoincrement: false;
+      hasRuntimeDefault: false;
+      enumValues: [string, ...string[]];
+      baseColumn: never;
+      identity: undefined;
+      generated: {
+        type: "always";
+      };
     }, {}, {}>;
   };
   dialect: "pg";

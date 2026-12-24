@@ -3,8 +3,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig(
   buildConfig(import.meta.url, {
-    globalSetup: true,
+    globalSetup: 'postgres',
     include: ['scripts'],
-    setup: true
+    setup: 'postgres'
   })
 )

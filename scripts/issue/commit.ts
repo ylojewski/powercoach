@@ -27,9 +27,11 @@ function printPrBody(args: string[]) {
   process.stdout.write(body)
 }
 
-export async function commit(args: string[]) {
-  if (args[0] === '--pr-body') return printPrBody(args)
+export async function commit(argv: string[]) {
+  if (argv[0] === '--pr-body') return printPrBody(argv)
 
+  const noVerify = argv[0] === '--no-verify'
+  const args = noVerify ? argv.slice(1) : argv
   const expected = args.length === 3 && args[1] === '--expect-title' ? args[2] : undefined
   const id = issueNumber(expected ? args.slice(0, 1) : args)
   const title = await issueTitle(id)
@@ -41,9 +43,11 @@ export async function commit(args: string[]) {
   ) {
     throw new Error('The current branch must match type/scope/slug, e.g. fix/api/handle-errors.')
   }
-  execFileSync('git', ['commit', '-m', title, '-m', commitBody(id, branch)], {
-    stdio: 'inherit'
-  })
+  execFileSync(
+    'git',
+    ['commit', ...(noVerify ? ['--no-verify'] : []), '-m', title, '-m', commitBody(id, branch)],
+    { stdio: 'inherit' }
+  )
 }
 
 run(import.meta.url, commit)

@@ -144,6 +144,7 @@ export type Athlete = {
   id: number;
   lastName: string;
   organizationId: number;
+  slug: string;
 };
 export type Coach = {
   email: string;

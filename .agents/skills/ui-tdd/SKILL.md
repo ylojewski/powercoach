@@ -55,6 +55,8 @@ Return the shared `Blocked` artifact if validation fails.
 
 ## Workflow
 
+Follow the [test output rules](../shared/delivery.md#test-output). Resolve React warnings by awaiting the relevant interaction or update before assertions.
+
 1. Map each `UC-*` to observable public tests.
 2. Add consumer-usage tests for `EX-*` examples that contain code.
 3. Preserve `UC-*`, `EX-*`, and applicable finding IDs in test names.

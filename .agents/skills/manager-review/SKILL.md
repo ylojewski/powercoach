@@ -9,6 +9,8 @@ Require `Mode: source-review` and the [current review inputs](../manager-deliver
 
 Keep source read-only and leave rendered QA to `manager-qa`. Return `Review Go`, `Review Ko`, or `Blocked` only to `manager-delivery`.
 
+Apply the [test output rules](../shared/delivery.md#test-output). Return `Review Ko` for noisy tests, unresolved warnings or hidden errors in public or internal tests.
+
 Review the approved spec, implementation, relevant tests, package checks, folder roles and consumer boundaries. Use `Test Ready` when included in the authorized envelope. On correction, recheck findings and affected paths while retaining unaffected conclusions.
 
 Inspect every active `PM Visual Assets` item and copy the block verbatim in the result. Use only its implications for source or tests when judging the candidate.

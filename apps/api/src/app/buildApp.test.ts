@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 import { type Env, resetCachedEnv } from '@/core'
 import { createRealEnv, invalidEnv, testEnv } from '@/test/fixtures'
-import { getAjvOptions } from '@/test/utils'
+import { appTest, getAjvOptions } from '@/test/utils'
 
 import { ajvOptions } from './ajvOptions'
 import {
@@ -20,6 +20,7 @@ import {
   registerFeatures
 } from './buildApp'
 
+appTest.at('add_athlete_slug')
 spyOnConsole(['error'])
 
 describe('buildApp', () => {

@@ -1,0 +1,989 @@
+<div id="pc-review" lang="fr">
+<style>
+#pc-review {
+  --paper:light-dark(#ffffff,#0d1117);--surface:light-dark(#f6f8fa,#151b23);--ink:light-dark(#1f2328,#e6edf3);
+  --subtle:light-dark(#57606a,#a2afbf);--rule:light-dark(#d1d9e0,#373f47);--hair:light-dark(#e9edf0,#252d36);
+  --link:light-dark(#075fbf,#79bcff);--focus:light-dark(#0969da,#4493f8);--soft:light-dark(#eaf4ff,#142940);
+  --add:light-dark(#176c36,#56d274);--minus:light-dark(#c12a34,#ff8884);--mint:light-dark(#e5fbe9,#102b1c);
+  --rose:light-dark(#ffebe9,#381b21);--gain:light-dark(#adf2bf,#1e5636);--loss:light-dark(#ffcbc8,#70272e);
+  --greenbtn:light-dark(#1a7f37,#238636);--on-green:light-dark(#fff,#fff);
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;
+  --tint:light-dark(#e8ecf1,#262e38);--press:light-dark(#dbe4ed,#33404d);
+  --round:8px;
+  background:var(--paper);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  container:review / inline-size;font-variant-numeric:tabular-nums;width:100%;isolation:isolate;
+  border:1px solid var(--rule);border-radius:12px;min-width:0;text-align:left;
+}
+#pc-review *{box-sizing:border-box;min-width:0}
+#pc-review [hidden]{display:none!important}
+#pc-review .ic{display:inline-block;width:16px;height:16px;flex-shrink:0;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#pc-review button,#pc-review textarea{font:inherit;color:inherit;letter-spacing:inherit;margin:0}
+#pc-review button{touch-action:manipulation;cursor:var(--cursor-interaction,default);border:0;background:transparent;padding:0;min-height:34px}
+#pc-review button{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.25;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+#pc-review button:disabled{opacity:.42;cursor:default}
+#pc-review :focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+#pc-review button:not(:disabled):active{background:var(--press)}
+#pc-review .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pc-review .grow{flex:1}
+#pc-review .dim{color:var(--subtle)}
+#pc-review .stats{display:inline-flex;align-items:center;gap:7px;font:600 12px/1.5 var(--mono);white-space:nowrap;flex-shrink:0}
+#pc-review .plus{color:var(--add)}
+#pc-review .minus{color:var(--minus)}
+#pc-review .control{display:inline-flex;justify-content:center;align-items:center;border:1px solid var(--rule);border-radius:7px;background:var(--surface);padding:0 10px;font-size:13px;font-weight:500;gap:7px;max-width:100%}
+#pc-review .space{margin-left:auto}
+#pc-review .control.primary{color:var(--on-green);background:var(--greenbtn);border-color:var(--greenbtn);font-weight:600}
+#pc-review .counter{flex:none;padding:0 5px;font:11px/15px var(--mono);border-radius:8px;background:var(--tint);color:var(--subtle)}
+#pc-review .reviewFiles{display:block;width:100%;height:auto;min-height:0;margin:0;background:var(--paper);padding:4px 8px;border-bottom:1px solid var(--rule)}
+#pc-review .fileFilters{display:flex;align-items:flex-start;gap:6px;padding:0 0 3px 6px;margin-bottom:3px;border-bottom:1px solid var(--hair);font-size:12px;color:var(--subtle)}
+#pc-review .filterOptions{display:flex;flex:1;gap:0 18px;flex-wrap:wrap}
+#pc-review .fileFilters label{display:flex;align-items:center;gap:7px;min-height:34px}
+#pc-review .fileFilters input{margin:0;width:15px;height:15px;accent-color:var(--focus)}
+#pc-review .fileFilters label:has(input:checked){color:var(--ink)}
+#pc-review #pt-files{display:block;height:auto;min-height:0;max-height:560px;max-height:clamp(360px,85cqi,560px);margin:0;padding:0;overflow:auto;scroll-padding-block:6px;overflow-anchor:none}
+#pc-review .branches{display:block;height:auto;min-height:0;margin:0;padding:0;margin-inline-start:11px;padding-inline-start:6px;border-inline-start:1px solid var(--hair)}
+#pc-review .reviewFiles .entry,#pc-review .reviewFiles .groupName{appearance:none;display:flex;width:100%;height:auto;min-height:22px;align-items:center;justify-content:flex-start;gap:5px;padding:2px 6px;font-size:12px;line-height:16px;text-align:left;border-radius:4px;overflow-wrap:anywhere;white-space:normal}
+#pc-review .reviewFiles .ic{width:13px;height:13px}
+#pc-review .fileFilters .ic{width:18px;height:18px}
+#pc-review .groupName{color:var(--ink);font-weight:550}
+#pc-review .groupName .ic:first-child{transform:rotate(-90deg)}
+#pc-review .groupName[aria-expanded=true] .ic:first-child{transform:none}
+#pc-review .groupName .ic:nth-child(2){color:var(--link)}
+#pc-review .entry{position:relative;font-weight:400}
+#pc-review .entry[aria-current=true]{background:var(--soft);box-shadow:inset 2px 0 var(--focus)}
+#pc-review .entry[aria-current=true] .fn{font-weight:600;color:var(--link)}
+#pc-review .entry .flag{font:600 11px var(--mono);flex-shrink:0}
+#pc-review .allFiles .entry[data-status="M"]{--fileColor:var(--link)}
+#pc-review .allFiles .entry[data-status="A"]{--fileColor:var(--add)}
+#pc-review .allFiles .entry[data-status="D"]{--fileColor:var(--minus)}
+#pc-review .allFiles .entry[data-status="N"]{--fileColor:var(--subtle)}
+#pc-review .allFiles .entry[data-status] :is(.fn,.ic,.flag){color:var(--fileColor)}
+#pc-review .iconBtn{border-radius:6px;width:34px;flex-shrink:0}
+#pc-review .fileBar{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;background:var(--surface);padding:4px 7px;border-radius:11px 11px 0 0;border-bottom:1px solid var(--rule)}
+#pc-review .pathName{display:flex;flex:1;align-items:center;justify-content:flex-start;text-align:left;border-radius:6px;padding:2px 4px;font-weight:400}
+#pc-review #pt-path{overflow-wrap:anywhere;line-height:1.35}
+#pc-review #pt-path b{font-weight:600}
+#pc-review .pathName[aria-expanded=true] .ic:last-child{transform:rotate(180deg)}
+#pc-review .pager{display:flex;align-items:center;flex:none;margin-inline-start:auto}
+#pc-review .fileIdx{color:var(--subtle);font:12px var(--mono);text-align:center;white-space:nowrap}
+#pc-review .reviewFooter{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:4px 7px;background:var(--surface);border-top:1px solid var(--rule);border-radius:0 0 11px 11px;color:var(--subtle);font-size:13px}
+#pc-review .stage button{scroll-margin-bottom:60px}
+#pc-review .reviewFooter .go{padding:0}
+#pc-review #pt-backup{margin-inline-end:auto;color:var(--ink)}
+#pc-review #pt-backup .ic{width:18px;height:18px}
+#pc-review .backupCopy{padding:8px 10px 0;color:var(--subtle);font-size:13px;border-top:1px solid var(--rule)}
+#pc-review .backupCopy:empty{display:none}
+#pc-review .reviewFooter .go:disabled{background:var(--tint);border-color:var(--rule);color:var(--subtle);opacity:.7}
+#pc-review .go .ic{width:19px;height:19px;stroke-width:2.5}
+#pc-review .notice{color:var(--subtle);font-size:13px;padding:16px}
+#pc-review .stage{margin:0;line-height:1.58;font-size:13px;font-family:var(--mono);font-variant-ligatures:none;font-variant-numeric:tabular-nums;tab-size:2;background:var(--paper);overflow-wrap:anywhere}
+#pc-review .lines{padding:9px 0}
+#pc-review .line{display:flex;align-items:stretch;min-height:var(--row);position:relative}
+#pc-review .cell{display:flex;align-items:stretch;flex:1;min-width:0;position:relative}
+#pc-review .lineCode{display:block;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;border-left:1px solid var(--hair);user-select:text;-webkit-user-select:text}
+#pc-review .sign{user-select:none;-webkit-user-select:none;flex:none;width:10px;text-align:center;color:var(--subtle)}
+#pc-review .cell.insert{background:var(--mint)}
+#pc-review .cell.delete{background:var(--rose)}
+#pc-review .cell.insert .lineNum{background:color-mix(in srgb,var(--gain) 58%,var(--mint))}
+#pc-review .cell.delete .lineNum{background:color-mix(in srgb,var(--loss) 62%,var(--rose))}
+#pc-review .insert .sign{color:var(--add)}
+#pc-review .delete .sign{color:var(--minus)}
+#pc-review .tok-kw{color:light-dark(#b62139,#ff7b72)}
+#pc-review .tok-val,#pc-review .tok-prop{color:light-dark(#0550ae,#79c0ff)}
+#pc-review .tok-str{color:light-dark(#0a376d,#a5d6ff)}
+#pc-review .tok-fun{color:light-dark(#6639ba,#d2a8ff)}
+#pc-review .tok-typ{color:light-dark(#92400e,#ffa657)}
+#pc-review .tok-com{color:light-dark(#57606a,#a3b2c2);font-style:italic}
+#pc-review .lineCode mark{background:transparent;color:inherit;border-radius:2px}
+#pc-review .insert mark{background:var(--gain)}
+#pc-review .delete mark{background:var(--loss)}
+#pc-review .comment{margin:8px 12px 13px;border:1px solid var(--rule);border-radius:8px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);overflow-wrap:anywhere}
+#pc-review .commentTop{padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--rule);border-radius:8px 8px 0 0;font-weight:600}
+#pc-review .commentBody{padding:12px;white-space:pre-wrap;font-size:14px}
+#pc-review .editor{background:var(--soft);border-color:var(--focus);padding:6px 9px 9px}
+#pc-review textarea{width:100%;font-size:16px;min-height:90px;padding:10px;resize:vertical;border-radius:6px;border:1px solid var(--rule);background:var(--paper);display:block;margin:10px 0}
+#pc-review .editor textarea{min-height:68px;margin:6px 0 0;line-height:1.4;scroll-margin-block:4rem 60px}
+#pc-review .primary:not(:disabled):active{background:var(--greenbtn)}
+#pc-review .textBtn{color:var(--link);font-weight:500;padding:0 6px;border-radius:5px}
+#pc-review .removeNote{color:var(--minus)}
+#pc-review .noteCount{color:var(--link);font-size:12px;font-weight:600}
+#pc-review .warning{font-size:13px;color:var(--minus)}
+#pc-review .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(hover:hover){
+ #pc-review button:not(:disabled):not(.primary):not([aria-pressed=true]):not([aria-current=true]):hover{background:var(--tint)}
+ #pc-review .cell:not(.insert,.delete,.chosen):hover{background:var(--surface)}
+ #pc-review button.primary:not(:disabled):hover{filter:brightness(.93)}
+}
+#pc-review {box-sizing:border-box;--row:18px}
+#pc-review .stage{line-height:var(--row);font-size:13px}
+#pc-review .lines{padding:0}
+#pc-review .lineNum{display:flex;flex:none;user-select:none;-webkit-user-select:none}
+#pc-review .numberSpace,#pc-review .lineNum .ln{display:block;width:max(24px,calc(var(--digits,2) * 1ch + 8px));flex:none;font:12px/var(--row) var(--mono)}
+#pc-review .lineNum .ln{min-height:var(--row);text-align:right;padding:0 3px 0 0;letter-spacing:-0.02em;color:var(--subtle);border-radius:0;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+#pc-review .fileLine{display:flex;align-items:stretch;justify-content:flex-start;width:100%;min-height:var(--row);gap:0;text-align:left;font:inherit;letter-spacing:-0.04em;color:light-dark(#89939e,#9da7b3)}
+#pc-review .zeroName{border-left:1px solid var(--hair);padding:0 3px 0 2px}
+#pc-review .fileLine:focus-visible,#pc-review .fileLine:hover{color:var(--link)}
+#pc-review .fileLine.noted{box-shadow:inset 3px 0 var(--focus)}
+#pc-review .lineNum button.ln{display:flex;align-items:flex-start;justify-content:flex-end}
+#pc-review .sign{flex:none;padding:0}
+#pc-review .lineCode{padding:0 3px 0 2px;letter-spacing:-0.04em;line-height:var(--row);min-height:var(--row)}
+#pc-review .line .cell.chosen{background:light-dark(#fff4b7,#453713)}
+#pc-review .line .cell.chosen .lineNum{background:light-dark(#fae788,#69541d)}
+#pc-review .line .cell .lineNum button.ln.selected,#pc-review .line .cell .lineNum button.ln:focus-visible{background:var(--focus);color:var(--paper)}
+#pc-review .line .noted{box-shadow:inset 3px 0 var(--focus);color:var(--link)}
+#pc-review .lineChoice{padding:5px 10px;gap:6px;color:var(--ink);background:var(--soft);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#pc-review .lineChoice .grow{flex:1 1 124px}
+#pc-review .comment.activeNote{border-color:var(--focus)}
+#pc-review .notice:empty{display:none}
+#pc-review .notice{font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#pc-review .editor .anchorInfo{flex:1 1 148px;overflow-wrap:anywhere;font-size:12px;color:var(--subtle)}
+#pc-review .editor .anchorInfo strong{font-weight:550;color:var(--ink)}
+#pc-review .editor .warning:not(:empty){margin-top:6px}
+#pc-review .meta{font:12px/1.5 var(--mono);color:var(--subtle);background:var(--surface);padding:5px 12px;overflow-wrap:anywhere}
+#pc-review.expanded{display:flex;flex-direction:column;height:var(--review-height)}
+#pc-review.expanded :is(.fileBar,.fileFilters,.reviewFooter,.backupCopy){flex:none}
+#pc-review.expanded .reviewFooter{position:static}
+#pc-review.expanded .stage{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
+#pc-review.expanded .reviewFiles{display:flex;flex-direction:column;max-height:50%}
+#pc-review.expanded #pt-files{max-height:none;overscroll-behavior:contain}
+#pc-review.expanded .backupCopy textarea{min-height:60px;max-height:calc(var(--review-height) * .2)}
+@media(hover:hover){
+ #pc-review .line .cell .lineNum button.ln:not(:disabled):hover{background:var(--focus);color:var(--paper)}
+ #pc-review .groupName:hover{background:var(--surface)}
+}
+@container review (max-width:730px){
+ #pc-review .fileBar{padding:3px 5px;gap:4px}
+ #pc-review .stage{font-size:12px}
+ #pc-review .comment{margin:6px}
+}
+@container review (max-width:540px){
+ #pc-review .stats{display:none}
+ #pc-review .branches{margin-inline-start:7px;padding-inline-start:3px}
+ #pc-review .control{padding:0 8px}
+ #pc-review .fileIdx{font-size:11px}
+ #pc-review .pathName .ic:first-child{display:none}
+}
+@media(pointer:coarse){
+ #pc-review{--row:21px}
+ #pc-review button{min-height:44px}
+ #pc-review .iconBtn{min-width:44px}
+ #pc-review .fileFilters label{min-height:44px}
+ #pc-review .reviewFiles .entry,#pc-review .reviewFiles .groupName{min-height:24px}
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="pt-folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="pt-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16M6 9h1m-1 3h1m-1 3h1"/></symbol>
+    <symbol id="pt-doc" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/></symbol>
+    <symbol id="pt-chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8m-8 4h5"/></symbol>
+    <symbol id="pt-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="pt-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="pt-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="pt-comment" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 11h6m-3-3v6"/></symbol>
+  </defs>
+</svg>
+<div class="fileBar">
+  <button type="button" class="pathName" id="pt-tree" aria-expanded="false" aria-controls="pt-nav">
+    <svg class="ic dim" aria-hidden="true"><use href="#pt-panel"/></svg>
+    <span id="pt-path" aria-live="polite"></span>
+    <svg class="ic" aria-hidden="true"><use href="#pt-down"/></svg>
+  </button>
+  <span id="pt-stats" class="stats"></span>
+  <div class="pager" role="group" aria-label="Navigation entre les fichiers">
+    <button id="pt-back" class="iconBtn" type="button" aria-label="Fichier précédent"><svg class="ic" aria-hidden="true"><use href="#pt-prev"/></svg></button>
+    <span class="fileIdx" id="pt-index"></span>
+    <button id="pt-nextFile" class="iconBtn" type="button" aria-label="Fichier suivant"><svg class="ic" aria-hidden="true"><use href="#pt-next"/></svg></button>
+  </div>
+</div>
+<nav class="reviewFiles" id="pt-nav" aria-label="Fichiers du dépôt" hidden>
+  <div class="fileFilters">
+    <div class="filterOptions">
+      <label class="cursor-interaction"><input id="pt-includeAgents" type="checkbox">Inclure les fichiers dist et agent</label>
+      <label class="cursor-interaction"><input id="pt-showAll" type="checkbox">Voir tous les fichiers</label>
+      <label class="cursor-interaction"><input id="pt-ignoreSpace" type="checkbox" checked>Ignorer les espaces</label>
+    </div>
+    <button id="pt-collapseAll" class="iconBtn" type="button" aria-label="Tout replier" aria-controls="pt-files">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 4.5V4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-.5"/>
+        <rect x="2" y="7" width="15" height="15" rx="2"/>
+        <path d="M6 14.5h7"/>
+      </svg>
+    </button>
+  </div>
+  <div id="pt-files"></div>
+</nav>
+<div id="pt-alert" class="notice warning" role="alert"></div>
+<div id="pt-result" class="sr" aria-live="polite"></div>
+<div id="pt-code" class="stage" aria-label="Code et commentaires"></div>
+<footer id="pt-footer" class="reviewFooter">
+  <button class="iconBtn" type="button" id="pt-backup" disabled aria-label="Sauvegarder la revue sans la valider">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
+      <path d="M7 3v6h9V3M7 21v-8h10v8M13 6v1"/>
+    </svg>
+  </button>
+  <span id="pt-commentCount" aria-live="polite" aria-atomic="true">Aucun commentaire</span>
+  <button class="iconBtn control primary go" id="pt-go" type="button" disabled aria-label="Envoyer les commentaires à Codex" aria-describedby="pt-commentCount">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+  </button>
+</footer>
+<div id="pt-backupCopy" class="backupCopy" role="status"></div>
+<script id="pt-snapshot" type="application/json">
+__REVIEW_DATA__
+</script>
+<script>
+(async () => {
+  'use strict'
+  const root = document.getElementById('pc-review')
+  const el = key => root.querySelector('#pt-' + key)
+  const promptCopy = el('backupCopy')
+  // The wide conversation is capped at 1024px. An iPad with a trackpad can also report MacIntel.
+  let displayMode = window.openai?.displayMode
+  let maxHeight = window.openai?.maxHeight
+  function fitReview() {
+    const mac = navigator.platform?.startsWith('Mac') && !navigator.maxTouchPoints
+    const expanded = mac && (displayMode === 'fullscreen' || root.clientWidth > 1024)
+    root.classList.toggle('expanded',expanded)
+    if (!expanded) {
+      root.style.removeProperty('--review-height')
+      return
+    }
+    // The frame follows its content. Budget for the Mac overlay (48px) and panel padding (32px) on each side.
+    const screenHeight = window.screen.availHeight || window.screen.height
+    const panelHeight = window.outerWidth > window.innerWidth && window.outerHeight > 0
+      ? window.outerHeight - 2 * (48 + 32) : (screenHeight || 1000) * .8
+    const limit = Number.isFinite(maxHeight) && maxHeight > 0 ? Math.min(maxHeight,panelHeight) : panelHeight
+    // Leave room inside the panel for the frame's own padding and rounding at both edges.
+    const height = Math.max(1,Math.floor(limit) - 2 * 12)
+    root.style.setProperty('--review-height',height + 'px')
+  }
+  window.addEventListener('resize',fitReview)
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitReview)).observe(root)
+  fitReview()
+  // The host can restore the conversation while a large diff is decompressing.
+  let hostState = window.openai?.widgetState
+  let onState
+  window.addEventListener('openai:set_globals', event => {
+    const globals = event.detail?.globals
+    if (globals && ('displayMode' in globals || 'maxHeight' in globals)) {
+      if ('displayMode' in globals) displayMode = globals.displayMode
+      if ('maxHeight' in globals) maxHeight = globals.maxHeight
+      fitReview()
+    }
+    const saved = globals?.widgetState
+    if (!saved) return
+    hostState = saved
+    onState?.(saved)
+  })
+  let data = JSON.parse(el('snapshot').textContent)
+  if (data.gzip) {
+    try {
+      const bytes = Uint8Array.from(atob(data.gzip), c => c.charCodeAt(0))
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+      data = await new Response(stream).json()
+    } catch {
+      el('alert').textContent = 'Décompression indisponible sur ce client. Demande une revue limitée à un dossier.'
+      return
+    }
+  }
+  const { files, id, base, head } = data
+  if (!files.length) {
+    root.textContent = 'Aucun changement dans cette sélection.'
+    return
+  }
+  for (const f of files) {
+    f.listedOnly = f.status === 'N' && !Array.isArray(f.after)
+    f.hunks ??= []
+    f.after ??= []
+    f.before ??= []
+    if (f.removed) {
+      // The unchanged context is shared by the two sides of the diff.
+      let pos = 0
+      f.hunks.forEach(([, ,y,n],i) => {
+        while (pos < y) f.before.push(f.after[pos++])
+        for (const line of f.removed[i]) f.before.push(line)
+        pos = y+n
+      })
+      while (pos < f.after.length) f.before.push(f.after[pos++])
+      delete f.removed
+    }
+  }
+  const node = (tag, cls, text) => {
+    const n = document.createElement(tag)
+    if (cls) n.className = cls
+    if (text !== undefined) n.textContent = text
+    return n
+  }
+  const span = (cls,t) => node('span',cls,t)
+  const icon = key => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
+    svg.setAttribute('class','ic')
+    svg.setAttribute('aria-hidden','true')
+    const use = document.createElementNS(svg.namespaceURI,'use')
+    use.setAttribute('href','#pt-' + key)
+    svg.append(use)
+    return svg
+  }
+  const btn = (label, cls, fn, aria) => {
+    const b = node('button',cls,label)
+    b.type = 'button'
+    if (aria) b.setAttribute('aria-label',aria)
+    if (fn) b.addEventListener('click',fn)
+    return b
+  }
+  const paths = new Map(files.map(f => [f.p,f]))
+  const optionalDir = /(^|\/)(?:dist|\.?(?:agents?|skills?))\//i
+  const agentDoc = /(^|\/)(?:readme(?:\.[^/]+)?|(?:agents?|skills?)(?:\.(?:md|mdx|txt|rst))?)$|\.skill$/i
+  const changes = files.filter(f => f.status !== 'N' && !f.treeOnly)
+  const sourceOnly = list => list.filter(f => !optionalDir.test(f.p) && !agentDoc.test(f.p))
+  const sourceFiles = sourceOnly(files), sourceChanges = sourceOnly(changes)
+  const listFor = (includeAgents,showAll) => {
+    if (showAll) return includeAgents ? files : sourceFiles
+    return includeAgents ? changes : sourceChanges
+  }
+  const fileName = f => f.p.slice(f.p.lastIndexOf('/') + 1)
+  const directory = f => f.p.slice(0,f.p.lastIndexOf('/') + 1)
+  const version = side => side === 'before' ? 'Avant · ' + base : head === 'local' ? 'Version locale' : 'Après · ' + head
+  const lines = c => 'L' + c.debut + (c.fin === c.debut ? '' : '–' + c.fin)
+  const ranges = c => c.portee === 'fichier' ? [] : c.portee === 'diff' ? [c.avant,c.apres] : [c]
+  const location = c => c.portee === 'fichier' ? 'Fichier entier' :
+    ranges(c).map(r => version(r.version) + ' · ' + lines(r)).join(' / ')
+  const describe = c => c.fichier + ' · ' + location(c)
+  const encoder = new TextEncoder()
+  function valid(c) {
+    const f = paths.get(c?.fichier)
+    if (!f || typeof c.commentaire !== 'string' || !c.commentaire.trim()) return false
+    if (c.portee === 'fichier') return c.debut == null && c.fin == null && c.version == null
+    if (c.portee === 'diff' && (c.avant?.version !== 'before' || c.apres?.version !== 'after')) return false
+    return ['lignes','diff'].includes(c.portee) && ranges(c).every(r =>
+      ['before','after'].includes(r.version) && Number.isInteger(r.debut) && Number.isInteger(r.fin) &&
+      r.debut > 0 && r.debut <= r.fin && r.fin <= f[r.version].length)
+  }
+  function restore(saved) {
+    const m = saved?.modelContent
+    const includeAgents = m?.revue === id && saved?.privateContent?.includeAgents === true
+    const first = paths.get(data.first)
+    const showAll = m?.revue === id ? saved?.privateContent?.showAll === true :
+      !changes.length || first?.status === 'N' || first?.treeOnly === true
+    const list = listFor(includeAgents,showAll)
+    const ignoreSpace = saved?.privateContent?.ignoreSpace !== false
+    const s = {i:Math.max(0,list.indexOf(first)),includeAgents,showAll,ignoreSpace,notes:[]}
+    if (m?.revue !== id) return s
+    if (Array.isArray(m.commentaires)) {
+      s.notes = m.commentaires.map(c => ({portee:'lignes',...c})).filter(valid)
+    }
+    const index = list.indexOf(paths.get(m.fichier))
+    if (index >= 0) s.i = index
+    return s
+  }
+  const storageKey = 'powercoach:review:' + data.scope + ':' + id
+  const stores = ['localStorage','sessionStorage']
+  function readLocal() {
+    return stores.map(key => {
+      try { return JSON.parse(window[key].getItem(storageKey)) }
+      catch { return null }
+    })
+  }
+  function compatible(saved) {
+    return saved?.modelContent?.revue === id && Array.isArray(saved.modelContent.commentaires) &&
+      (!saved.privateContent?.scope || saved.privateContent.scope === data.scope)
+  }
+  function editedAt(saved) {
+    return saved?.privateContent?.editedAt ?? (saved?.modelContent?.commentaires?.length ? 1 : 0)
+  }
+  function newer(a,b) {
+    return compatible(a) && (!compatible(b) || (editedAt(a) !== editedAt(b)
+      ? editedAt(a) > editedAt(b)
+      : (a.privateContent?.updatedAt || 0) > (b.privateContent?.updatedAt || 0)))
+  }
+  function latest(...values) {
+    return values.reduce((best,value) => newer(value,best) ? value : best,null)
+  }
+  let current = latest(data.saved,hostState,window.openai?.widgetState,...readLocal())
+  let state = restore(current)
+  const visibleFiles = () => listFor(state.includeAgents,state.showAll)
+  const file = () => visibleFiles()[state.i]
+  const localNotes = () => state.notes.filter(c => c.fichier === file().p)
+  const snapshot = (notes=state.notes) => ({
+    modelContent:{revue:id,base,cible:head,fichier:file()?.p ?? null,commentaires:notes},
+    privateContent:{scope:data.scope,includeAgents:state.includeAgents,showAll:state.showAll,ignoreSpace:state.ignoreSpace}
+  })
+  let editing = null, start = null, selected = null, draft = null
+  let sending = false, backingUp = false, draftTimer
+  function resumeDraft() {
+    const item = current?.privateContent?.draft
+    if (!item || typeof item.text !== 'string') return
+    const anchor = item.index === -1 ? item.anchor : state.notes[item.index]
+    if (anchor?.fichier !== file()?.p || !valid({...anchor,commentaire:'draft'})) return
+    editing = anchor
+    draft = item
+  }
+  resumeDraft()
+  function flush() {
+    clearTimeout(draftTimer)
+    draftTimer = null
+    if (!current || typeof window.openai?.setWidgetState !== 'function') return
+    try {
+      const value = JSON.parse(JSON.stringify(current))
+      if (encoder.encode(JSON.stringify(value)).length >= 16384) delete value.privateContent.draft
+      Promise.resolve(window.openai.setWidgetState(value)).catch(() => {})
+    } catch { /* The host may not support persistence. */ }
+  }
+  function save(changed=false,delay=false) {
+    const value = snapshot()
+    const stamp = Math.max(Date.now(),(current?.privateContent?.updatedAt || 0)+1)
+    value.privateContent.updatedAt = stamp
+    value.privateContent.editedAt = changed ? stamp : editedAt(current)
+    if (draft) value.privateContent.draft = draft
+    current = value
+    promptCopy.replaceChildren()
+    drawFooter()
+    const json = JSON.stringify(value)
+    for (const key of stores) {
+      try { window[key].setItem(storageKey,json); break }
+      catch { /* Storage may be unavailable in the embedded editor. */ }
+    }
+    clearTimeout(draftTimer)
+    if (delay) draftTimer = setTimeout(flush,200)
+    else flush()
+  }
+  onState = saved => {
+    if (editing || start || !newer(saved,current)) return
+    current = saved
+    state = restore(saved)
+    resumeDraft()
+    resetView()
+    render()
+  }
+  const resume = () => onState(latest(hostState,window.openai?.widgetState,...readLocal()))
+  const leave = () => { if (draftTimer) flush() }
+  window.addEventListener('pagehide',leave)
+  window.addEventListener('pageshow',resume)
+  document.addEventListener('visibilitychange',() => {
+    if (document.hidden) leave()
+    else resume()
+  })
+
+  function summary() {
+    return ['Go — reprends ma revue ' + id + ' (' + base + ' → ' + head + ').',
+      ...state.notes.map((c,i) => (i+1) + '. ' + describe(c) + String.fromCharCode(10) + c.commentaire)
+    ].join(String.fromCharCode(10,10))
+  }
+  function copyFallback(text) {
+    const box = node('textarea')
+    box.setAttribute('aria-label','Revue à copier dans la conversation')
+    box.readOnly = true
+    box.value = text
+    box.rows = 5
+    promptCopy.replaceChildren(box)
+    box.focus()
+    box.select()
+  }
+  // Only an explicit press on the disk can request a workspace checkpoint.
+  async function backupReview() {
+    if (!data.record || !current || backingUp || sending || !editedAt(current)) return
+    if (draftTimer) flush()
+    promptCopy.replaceChildren()
+    const json = JSON.stringify(current)
+    if (encoder.encode(json).length >= 16384) {
+      promptCopy.textContent = 'Le brouillon est trop long pour la sauvegarde. Raccourcis-le puis réessaie.'
+      return
+    }
+    const prompt = '$review sauvegarde ' + id + String.fromCharCode(10) + json
+    if (typeof window.openai?.sendFollowUpMessage !== 'function') return copyFallback(prompt)
+    backingUp = true
+    drawFooter()
+    try {
+      await window.openai.sendFollowUpMessage({
+        title:'Sauvegarder la revue sur le Mac via ce fil, sans la valider' + (draft ? ' (brouillon inclus)' : ''),
+        prompt
+      })
+    } catch { copyFallback(prompt) }
+    finally { backingUp = false; drawFooter() }
+  }
+  async function sendReview() {
+    if (!state.notes.length || sending || editing || backingUp) return
+    resetView()
+    if (typeof window.openai?.sendFollowUpMessage !== 'function') return copyFallback(summary())
+    sending = true
+    drawFooter()
+    try {
+      await window.openai.sendFollowUpMessage({
+        title:'Envoyer la revue à Codex avec les fichiers et les lignes',
+        prompt:summary()
+      })
+    } catch {
+      if (state.notes.length) copyFallback(summary())
+    } finally {
+      sending = false
+      drawFooter()
+    }
+  }
+  function removeComment(c) {
+    state.notes = state.notes.filter(item => item !== c)
+    editing = null
+    resetView()
+    render()
+    save(true)
+    el('result').textContent = 'Commentaire supprimé · ' + describe(c)
+  }
+  function comment(c) {
+    const card = node('div','comment')
+    const top = node('div','commentTop row')
+    const edit = btn('Modifier','textBtn',() => openEditor(c))
+    const remove = btn('Supprimer','textBtn removeNote',() => removeComment(c))
+    edit.disabled = remove.disabled = Boolean(editing)
+    top.append(icon('chat'),span('grow',location(c)),edit,remove)
+    card.append(top,node('div','commentBody',c.commentaire))
+    return card
+  }
+  function showTree(open) {
+    el('nav').hidden = !open
+    el('tree').setAttribute('aria-expanded',String(open))
+    if (open) drawFiles()
+    else el('files').replaceChildren()
+  }
+  // The generator supplies the traversal order used by the previous/next buttons.
+  const expandedDirs = new Set()
+  let treeSelection
+  el('collapseAll').onclick = () => {
+    expandedDirs.clear()
+    drawFiles()
+    el('result').textContent = 'Tous les dossiers sont repliés'
+  }
+  function drawFiles() {
+    const nav = el('files')
+    const revealSelection = file() !== treeSelection
+    treeSelection = file()
+    nav.classList.toggle('allFiles',state.showAll)
+    const list = visibleFiles()
+    const folder = () => ({dirs:new Map(),indices:[],changedFiles:0})
+    const tree = folder()
+    // Count all filtered descendants, even when their rows aren't mounted.
+    list.forEach((f,i) => {
+      let parent = tree, path = ''
+      for (const part of f.p.split('/').slice(0,-1)) {
+        path += part + '/'
+        if (!parent.dirs.has(part)) parent.dirs.set(part,folder())
+        parent = parent.dirs.get(part)
+        if (f.status !== 'N') parent.changedFiles++
+        if (revealSelection && f === treeSelection) expandedDirs.add(path)
+      }
+      parent.indices.push(i)
+    })
+    function fileButton(i) {
+      const f = list[i]
+      const count = state.notes.filter(c => c.fichier === f.p).length
+      const title = f.p + ', ' + ({A:'ajouté',D:'supprimé',M:'modifié',N:'inchangé'})[f.status]
+      const entry = btn('','entry',() => navigate(i),title)
+      entry.dataset.status = f.status
+      entry.setAttribute('aria-current',String(i === state.i))
+      const glyph = icon('doc')
+      glyph.classList.add('dim')
+      entry.append(glyph,span('fn grow',fileName(f)))
+      if (count) entry.append(icon('chat'),span('noteCount',count))
+      if (f.status !== 'N') entry.append(span('flag '+({A:'plus',D:'minus',M:'dim'})[f.status],f.status))
+      return entry
+    }
+    function mount(parent,dir,prefix) {
+      for (const [part,child] of dir.dirs) {
+        const key = prefix + part + '/'
+        const header = btn('','groupName')
+        header.append(icon('down'),icon('folder'),span('grow',part))
+        if (child.changedFiles) header.append(span('counter',child.changedFiles))
+        parent.append(header)
+        let branch
+        function display(open) {
+          header.setAttribute('aria-expanded',String(open))
+          if (open) {
+            branch = node('div','branches')
+            mount(branch,child,key)
+            header.after(branch)
+          } else {
+            branch?.remove()
+            branch = null
+          }
+        }
+        header.onclick = () => {
+          if (branch) expandedDirs.delete(key)
+          else expandedDirs.add(key)
+          display(!branch)
+        }
+        display(expandedDirs.has(key))
+      }
+      for (const i of dir.indices) parent.append(fileButton(i))
+    }
+    el('collapseAll').disabled = tree.dirs.size === 0
+    const rows = document.createDocumentFragment()
+    mount(rows,tree,'')
+    nav.replaceChildren(rows)
+    nav.scrollTop = 0
+  }
+  function drawFooter() {
+    const count = state.notes.length
+    const label = count === 0 ? 'Aucun commentaire' : count === 1 ? '1 commentaire' : count + ' commentaires'
+    const counter = el('commentCount')
+    if (counter.textContent !== label) counter.textContent = label
+    el('backup').hidden = !data.record
+    el('backup').disabled = !editedAt(current) || backingUp || sending
+    el('go').disabled = !count || Boolean(editing) || sending || backingUp
+  }
+  const visibleHunks = f => state.ignoreSpace ? f.cleanHunks ?? f.hunks : f.hunks
+  function drawControls() {
+    const f = file()
+    const total = visibleFiles().length
+    el('includeAgents').checked = state.includeAgents
+    el('includeAgents').disabled = files.length === sourceFiles.length
+    el('showAll').checked = state.showAll
+    el('ignoreSpace').checked = state.ignoreSpace
+    el('index').textContent = (f ? state.i+1 : 0) + '/' + total
+    el('back').disabled = state.i === 0 || Boolean(editing)
+    el('nextFile').disabled = state.i >= total-1 || Boolean(editing)
+    el('tree').disabled = zero.disabled = Boolean(editing)
+    drawFooter()
+    if (!f) {
+      el('path').textContent = 'Aucun fichier visible'
+      el('tree').setAttribute('aria-label','Afficher les fichiers')
+      el('stats').hidden = true
+      return
+    }
+    const stats = visibleHunks(f).reduce(([a,d],[,del,,ins]) => [a+ins,d+del],[0,0])
+    el('path').replaceChildren(span('dim',directory(f)),node('b','',fileName(f)))
+    el('tree').setAttribute('aria-label','Choisir un fichier · ' + f.p)
+    el('stats').replaceChildren(span('plus','+'+stats[0]),span('minus','−'+stats[1]))
+    el('stats').hidden = Boolean(f.binary || f.protected || f.status === 'N')
+  }
+
+  function rowsForFile() {
+    const f = file(), rows = []
+    if (f.status === 'N') return f.after.map((_,i) => ({before:0,after:i+1}))
+    let a = 0, b = 0
+    function context(end) {
+      while (a < end) rows.push({before:++a,after:++b})
+    }
+    for (const [x,del,y,ins] of visibleHunks(f)) {
+      context(x)
+      for (let k=0; k<del; k++) rows.push({before:x+k+1,after:0,changed:true})
+      for (let k=0; k<ins; k++) rows.push({before:0,after:y+k+1,changed:true})
+      a = x+del
+      b = y+ins
+    }
+    context(f.before.length)
+    return rows
+  }
+  function syntax(text,spans) {
+    const code = span('lineCode')
+    if (text.length > 2000) { code.textContent = text; return code }
+    const token = /\/\/.*|\/\*.*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\x60(?:\\.|[^\x60\\])*\x60|\b(?:export|import|from|const|let|var|function|return|interface|type|async|await|try|finally|catch|new|throw|if|else|of|for|in|while|extends|class|as|default|typeof|void|readonly|def|with|raise|yield|break|continue)\b|\b(?:true|false|null|undefined|\d+)\b|\b[A-Za-z_$][\w$]*(?=\()|\b[A-Z][\w$]*\b/g
+    const append = (target,str) => {
+      if (!/\.(?:[cm]?[jt]sx?|py|json|ya?ml)$/.test(file().p)) { target.append(str); return }
+      let pos = 0
+      for (const match of str.matchAll(token)) {
+        const word = match[0]
+        const kind = word.startsWith('/') ? 'com' : /['"\x60]/.test(word[0]) ? 'str' :
+          /^(true|false|null|undefined|\d+)$/.test(word) ? 'val' :
+          str[match.index+word.length] === '(' ? 'fun' : /^[A-Z]/.test(word) ? 'typ' : 'kw'
+        target.append(str.slice(pos,match.index),span('tok-'+kind,word))
+        pos = match.index+word.length
+      }
+      target.append(str.slice(pos))
+    }
+    if (!spans?.length) append(code,text)
+    else {
+      // Python offsets count Unicode code points, including non-BMP characters.
+      const chars = Array.from(text)
+      let pos = 0
+      for (const [from,to] of spans) {
+        append(code,chars.slice(pos,from).join(''))
+        const mark = node('mark')
+        append(mark,chars.slice(from,to).join(''))
+        code.append(mark)
+        pos = to
+      }
+      append(code,chars.slice(pos).join(''))
+    }
+    return code
+  }
+  const code = el('code')
+  const positions = {before:[],after:[]}
+  let renderedFile, renderedHunks, rows = []
+  const marked = new Set(), cards = new Map()
+  const zero = btn('','fileLine',() => annotate({portee:'fichier'}))
+  zero.id = 'pt-zero'
+  const fileNotes = node('div','fileNotes')
+  const gutter = (row,side) => {
+    const n = row[side]
+    if (!n) return span('ln')
+    const b = btn(n,'ln',null,'Commenter · ' + version(side) + ' · ligne ' + n)
+    b.dataset.side = side
+    b.dataset.line = n
+    positions[side][n] = {row,button:b}
+    return b
+  }
+  // Keep the entire diff in the document. Annotations only update their own nodes.
+  function drawCode() {
+    const f = file()
+    if (renderedFile === f && renderedHunks === visibleHunks(f)) return
+    renderedFile = f
+    renderedHunks = visibleHunks(f)
+    code.scrollTop = 0
+    marked.clear()
+    positions.before = []
+    positions.after = []
+    zero.setAttribute('aria-label','Commenter le fichier ' + f.p)
+    zero.replaceChildren()
+    if (f.before.length) zero.append(span('numberSpace'))
+    if (f.after.length) zero.append(span('numberSpace'))
+    zero.append(span('sign'),span('zeroName',fileName(f)))
+    code.replaceChildren(zero,fileNotes)
+    code.style.setProperty('--digits', String(Math.max(f.before.length,f.after.length)).length)
+    if (f.mode) code.append(node('div','meta','Mode Git · ' + f.mode.join(' → ')))
+    rows = rowsForFile()
+    if (f.binary) { code.append(node('div','notice','Fichier binaire ou sous-module · ' + f.status)); return }
+    if (f.protected || f.listedOnly) {
+      code.append(node('div','notice',f.protected ? 'Contenu masqué par précaution.' : 'Le contenu de ce fichier inchangé ne tient pas dans cette revue.'))
+      return
+    }
+    if (!rows.length) {
+      code.append(node('div','notice',f.status === 'A' ? 'Fichier vide ajouté' : f.status === 'D' ? 'Fichier vide supprimé' : 'Fichier vide'))
+      return
+    }
+    const body = node('div','lines')
+    rows.forEach((r,index) => {
+      const line = node('div','line')
+      r.element = line
+      r.index = index
+      const cell = node('div','cell')
+      if (r.changed) cell.classList.add(r.after ? 'insert' : 'delete')
+      const numbers = span('lineNum')
+      if (f.before.length) numbers.append(gutter(r,'before'))
+      if (f.after.length) numbers.append(gutter(r,'after'))
+      const text = r.after ? f.after[r.after-1] : f.before[r.before-1]
+      const spans = r.changed && (r.after ? f.marks?.after[r.after] : f.marks?.before[r.before])
+      const content = rows.length > 2000 && !r.changed ? span('lineCode',text) : syntax(text,spans)
+      cell.append(numbers,span('sign',r.changed ? (r.after ? '+' : '−') : ''),content)
+      line.append(cell)
+      body.append(line)
+      const noEol = []
+      if (f.noEolBefore && r.before === f.before.length) noEol.push('avant')
+      if (f.noEolAfter && r.after === f.after.length) noEol.push('après')
+      if (noEol.length) body.append(node('div','meta','Aucun saut de ligne final · ' + noEol.join(' et ')))
+    })
+    code.append(body)
+  }
+  function forLines(c,fn) {
+    for (const r of ranges(c)) {
+      if (!Number.isInteger(r.debut) || !Number.isInteger(r.fin) || r.debut < 1 || r.fin > file()[r.version].length) continue
+      for (let i=r.debut; i<=r.fin; i++) fn(positions[r.version][i])
+    }
+  }
+  function place(c,element) {
+    if (c.portee === 'fichier') fileNotes.append(element)
+    else {
+      const ends = ranges(c).map(r => positions[r.version][r.fin].row.index)
+      rows[Math.max(...ends)].element.after(element)
+    }
+  }
+  function drawComments() {
+    for (const card of cards.values()) card.remove()
+    cards.clear()
+    for (const b of marked) b.classList.remove('noted')
+    marked.clear()
+    code.querySelector('.editor')?.remove()
+    const notes = localNotes()
+    zero.classList.toggle('noted',notes.some(c => c.portee === 'fichier'))
+    for (const c of notes) {
+      if (c === editing) place(c,editorBox())
+      else {
+        const card = comment(c)
+        cards.set(c,card)
+        place(c,card)
+      }
+      forLines(c,({button}) => { marked.add(button); button.classList.add('noted') })
+    }
+    if (editing && !notes.includes(editing)) place(editing,editorBox())
+    highlight(editing || selected)
+  }
+  function editorBox() {
+    const anchor = editing
+    const modifying = state.notes.includes(anchor)
+    const box = node('div','comment editor')
+    const heading = node('div','row')
+    const info = span('anchorInfo')
+    info.append(node('strong','',fileName(file())), ' · ', location(anchor))
+    heading.append(icon('comment'),info)
+    const input = node('textarea')
+    input.setAttribute('aria-label','Commentaire pour ' + describe(anchor))
+    input.placeholder = 'Ton commentaire…'
+    input.rows = 2
+    input.value = draft?.text ?? anchor.commentaire
+    const error = node('div','warning')
+    error.setAttribute('role','alert')
+    const actions = node('div','row space')
+    const done = btn(modifying ? 'Enregistrer' : 'Ajouter','control primary',() => {
+      const c = {...anchor,commentaire:input.value.trim()}
+      if (!valid(c)) return
+      const notes = modifying ? state.notes.map(item => item === anchor ? c : item) : [...state.notes,c]
+      const reserve = Math.max(...files.map(f => encoder.encode(f.p).length))
+      if (encoder.encode(JSON.stringify(snapshot(notes))).length + reserve > 15900) {
+        error.textContent = 'Limite de mémorisation atteinte. Raccourcis le commentaire ou copie ton brouillon et annule pour envoyer les autres commentaires avec la coche.'
+        return
+      }
+      state.notes = notes
+      editing = null
+      draft = null
+      selected = c
+      render()
+      save(true)
+    })
+    done.disabled = !input.value.trim()
+    input.oninput = () => {
+      done.disabled = !input.value.trim()
+      error.textContent = ''
+      draft = {index:state.notes.indexOf(anchor),text:input.value}
+      if (!modifying) draft.anchor = anchor
+      save(true,true)
+    }
+    const cancel = () => {
+      editing = null
+      selected = null
+      if (draft) { draft = null; save(true) }
+      render()
+    }
+    input.onkeydown = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); done.click() }
+      if (e.key === 'Escape') cancel()
+    }
+    actions.append(btn('Annuler','textBtn',cancel),done)
+    heading.append(actions)
+    box.append(heading,error,input)
+    return box
+  }
+  function openEditor(anchor) {
+    if (editing) return
+    resetView()
+    editing = anchor
+    render()
+    // Let native focus reveal the textarea as the keyboard opens.
+    code.querySelector('.editor textarea').focus()
+  }
+  const highlights = new Set()
+  function highlight(c) {
+    for (const element of highlights) element.classList.remove('chosen','selected','activeNote')
+    highlights.clear()
+    if (!c) return
+    const card = cards.get(c)
+    if (card) { card.classList.add('activeNote'); highlights.add(card) }
+    forLines(c,({button,row}) => {
+      button.classList.add('selected')
+      row.element.firstChild.classList.add('chosen')
+      highlights.add(button)
+      highlights.add(row.element.firstChild)
+    })
+  }
+  function annotate(scope) {
+    openEditor({fichier:file().p,...scope,commentaire:''})
+  }
+  const choice = node('div','row lineChoice')
+  function cancelStart() {
+    start = null
+    choice.remove()
+    highlight(null)
+  }
+  function rangeOf(side,a,b) {
+    return {version:side,debut:Math.min(a,b),fin:Math.max(a,b)}
+  }
+  function finishRange(row) {
+    // Unchanged lines have two numbers. Prefer the side where selection began.
+    const first = start.row
+    const other = start.side === 'before' ? 'after' : 'before'
+    for (const side of [start.side,other]) {
+      if (first[side] && row[side]) {
+        annotate({portee:'lignes',...rangeOf(side,first[side],row[side])})
+        return
+      }
+    }
+    // A deletion and an addition belong to different revisions of this file.
+    const segment = rows.slice(Math.min(first.index,row.index),Math.max(first.index,row.index)+1)
+    function bounds(side) {
+      const firstNumber = segment.find(r => r[side])[side]
+      const lastNumber = segment.findLast(r => r[side])[side]
+      return rangeOf(side,firstNumber,lastNumber)
+    }
+    annotate({portee:'diff',avant:bounds('before'),apres:bounds('after')})
+  }
+  code.addEventListener('click',e => {
+    const b = e.target.closest('button[data-line]')
+    if (!b || editing) return
+    const side = b.dataset.side, n = Number(b.dataset.line)
+    const {row} = positions[side][n]
+    if (start) { finishRange(row); return }
+    showTree(false)
+    selected = null
+    start = {side,row}
+    highlight(rangeOf(side,n,n))
+    const label = 'Départ L' + n + ' · Touche la dernière ligne'
+    choice.replaceChildren(span('grow',label),
+      btn('Cette ligne','control',() => finishRange(row)),
+      btn('Annuler','textBtn',cancelStart))
+    row.element.after(choice)
+    el('result').textContent = label + ' ou retouche le même numéro.'
+  })
+  root.addEventListener('keydown',e => {
+    if (e.key === 'Escape' && start) cancelStart()
+  })
+  function resetView() {
+    cancelStart()
+    selected = null
+    showTree(false)
+    promptCopy.replaceChildren()
+  }
+  function navigate(i) {
+    if (editing || !visibleFiles()[i]) return
+    state.i = i
+    resetView()
+    render()
+    save()
+    if (!root.classList.contains('expanded') && root.getBoundingClientRect().top < 0) {
+      el('tree').scrollIntoView?.({block:'start'})
+    }
+  }
+  function render() {
+    drawControls()
+    if (!file()) {
+      renderedFile = null
+      code.replaceChildren()
+      showTree(true)
+      el('result').textContent = 'Aucun fichier visible'
+      return
+    }
+    drawCode()
+    drawComments()
+    el('result').textContent = file().p
+  }
+  el('ignoreSpace').onchange = () => {
+    state.ignoreSpace = el('ignoreSpace').checked
+    render()
+    save()
+  }
+  el('includeAgents').onchange = el('showAll').onchange = () => {
+    const current = file()
+    state.includeAgents = el('includeAgents').checked
+    state.showAll = el('showAll').checked
+    const list = visibleFiles()
+    const index = list.indexOf(current)
+    state.i = index >= 0 ? index : Math.max(0,list.indexOf(paths.get(data.first)))
+    selected = null
+    render()
+    showTree(true)
+    save()
+  }
+  el('tree').onclick = () => { cancelStart(); showTree(el('nav').hidden) }
+  el('backup').onclick = backupReview
+  el('go').onclick = sendReview
+  el('back').onclick = () => navigate(state.i-1)
+  el('nextFile').onclick = () => navigate(state.i+1)
+  render()
+})()
+</script>
+</div>

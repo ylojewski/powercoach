@@ -43,7 +43,6 @@
     "@powercoach/config": "workspace:*",
     "@powercoach/util-fixture": "workspace:*",
     "@powercoach/util-test": "workspace:*",
-    "@testcontainers/postgresql": "^11.9.0",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.15.6",
     "@vitest/coverage-v8": "^5.1.1",

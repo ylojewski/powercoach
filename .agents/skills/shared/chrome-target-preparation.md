@@ -12,9 +12,11 @@ Check the resulting URL before interacting or collecting evidence. If an unexpec
 
 ## Prepare one target
 
-The [startup worker](../brave-connect/SKILL.md#startup) already has its Brave connection and uses the Manager origin. For an inspection, first run [`$brave-connect` in session mode](../brave-connect/SKILL.md#session) in this worker, even after a successful startup. Use the origin specified by the target skill.
+The [startup worker](../brave-connect/SKILL.md#startup) uses its existing Brave connection and the Manager origin.
 
-1. Create a fresh tab with `browser.tabs.new()` and navigate to the exact origin. Verify the resulting URL before proceeding.
+For an inspection, `manager-inspect` and `ui-inspect` begin with [`$brave-connect` in session mode](../brave-connect/SKILL.md#session) in the current worker, even after a successful startup. This connection step requires no existing tab or CDP session. Use the origin specified by the inspection skill.
+
+1. Once the local connection succeeds, create a fresh tab with `browser.tabs.new()` and navigate to the exact origin. Verify the resulting URL before proceeding.
 2. Acquire the tab’s CDP capability using `tab.capabilities.get("cdp")` and read its documentation. Send `Page.enable` and `Runtime.enable`. Wait for `document.readyState === "complete"`, verify the origin again and exclude redirects and error documents.
 3. On setup failure close the new tab. On success return the tab and enabled CDP binding to the caller in the same session. The caller owns inspection and any verdict. It closes its own tabs in `finally` at the end of the pass, including failures.
 

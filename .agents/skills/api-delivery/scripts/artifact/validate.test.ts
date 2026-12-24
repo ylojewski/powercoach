@@ -669,10 +669,10 @@ test('TDD owns internal tests, test support and public tests, with impact and ex
   const paths = [
     internal,
     'apps/api/test/fixtures/env.ts',
-    'apps/api/test/utils/app.ts',
+    'apps/api/test/utils/appTest.ts',
     'apps/api/src/app/repositories/findCoachByEmail.test.ts',
     'packages/data-react/scripts/rtk/generate.test.ts',
-    'apps/api/test/setup.ts',
+    'apps/api/test/utils/buildDummyApp.ts',
     'apps/api/vitest.config.js',
     'packages/data-react/src/__snapshots__/a.snap'
   ]
@@ -680,7 +680,7 @@ test('TDD owns internal tests, test support and public tests, with impact and ex
   for (const bad of [
     ready('Test').replace(/- Impact: .*\n/, ''),
     ready('Test').replace(/- Evidence: .*/, '- Evidence: none'),
-    ready('Test').replace(tests, 'apps/api/test/setup.ts')
+    ready('Test').replace(tests, 'apps/api/test/utils/buildDummyApp.ts')
   ]) {
     assert.throws(() => validateResult(wire(bad, sr), { role: 'api-tdd' }))
   }
@@ -774,7 +774,7 @@ test('an API ruling requires a prior TDD decision on every disputed ID', () => {
     /TDD decision/
   )
   const second = feedback.slice(feedback.indexOf('  - TF-001')).replace('TF-001', 'TF-002')
-  const report = feedback + '\n' + second.replace(internal, 'apps/api/test/utils/app.ts')
+  const report = feedback + '\n' + second.replace(internal, 'apps/api/test/utils/appTest.ts')
   const answer = response('corrected').replace(
     '- Addresses:',
     '  - TF-002\n    - Decision: keep\n    - Reason: Existing test is valid.\n- Addresses:'
@@ -939,7 +939,7 @@ test('one decision per TF, no invented history and a refusal leaves the contract
   const second = feedback
     .slice(feedback.indexOf('  - TF-001'))
     .replace('TF-001', 'TF-002')
-    .replace(internal, 'apps/api/test/utils/app.ts')
+    .replace(internal, 'apps/api/test/utils/appTest.ts')
   const multiple = feedback + '\n' + second
   const answer = response('keep').replace(
     '- Addresses:',

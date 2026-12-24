@@ -1,11 +1,11 @@
+import { createRequire } from "node:module";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 // src/vitest/buildConfig.ts
 function buildConfig(importUrl, config) {
 	const { exclude, globalSetup, include, setup } = config ?? {};
 	const root = dirname(fileURLToPath(importUrl));
-	const globalSetupFile = globalSetup === true ? "test/globalSetup.ts" : globalSetup || "";
-	const setupFile = setup === true ? "test/setup.ts" : setup || "";
+	const { resolve } = createRequire(importUrl);
 	return {
 		resolve: { tsconfigPaths: true },
 		root,
@@ -35,8 +35,8 @@ function buildConfig(importUrl, config) {
 				}
 			},
 			globals: true,
-			...globalSetupFile && { globalSetup: [globalSetupFile] },
-			...setupFile && { setupFiles: [setupFile] }
+			...globalSetup && { globalSetup: [globalSetup === "postgres" ? resolve("@powercoach/util-test/postgres/globalSetup") : "test/globalSetup.ts"] },
+			...setup && { setupFiles: [setup === "postgres" ? resolve("@powercoach/util-test/postgres/setup") : "test/setup.ts"] }
 		}
 	};
 }

@@ -3,8 +3,10 @@ import { LOW_BAR_SQUAT, REFERENCE_COLLECTIONS } from '@powercoach/util-fixture'
 import { type ReferencesResponse } from '@/features'
 import { appTest } from '@/test/utils'
 
+const test = appTest.at('seed_exercise_catalog')
+
 describe('GET /v1/references references route', () => {
-  appTest('returns the seeded flat reference tables', async ({ app }) => {
+  test('returns the seeded flat reference tables', async ({ app }) => {
     const response = await app.inject({
       method: 'GET',
       url: '/v1/references'

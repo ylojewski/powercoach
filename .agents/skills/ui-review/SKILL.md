@@ -45,7 +45,7 @@ Use `$ui-stack` when the approved contract imports Base UI behavior.
 
 1. Inspect all active PM assets, the complete target family, its public barrels, stories, internal tests, and cross-family composition surfaces.
 2. Follow the [duplication checks](references/code-review-checklist.md#duplication) when the target suggests repeated design-system intent.
-3. Run target tests, lint, source and test typechecks, coverage, and build from `packages/ui`.
+3. Run target tests, lint, source and test typechecks, coverage, and build from `packages/ui`. Apply the [test output rules](../shared/delivery.md#test-output). Return `Review Ko` for noisy tests, unresolved warnings or hidden errors in public or internal tests.
 4. Evaluate every applicable checklist item, verify each ticket `Scope` was
    implemented, and verify `Non-scope` behavior was not changed unless the
    current spec required it. In linked batch mode, judge cross-family changes

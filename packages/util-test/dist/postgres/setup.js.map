@@ -1,0 +1,1 @@
+{"version":3,"file":"setup.js","names":[],"sources":["../../src/lib/postgres/setup.ts"],"sourcesContent":["import { inject } from 'vitest'\n\n// Tests must never fall back to the developer's connection string.\ndelete process.env.DATABASE_URL\nprocess.env.npm_package_version = inject('packageVersion')\n"],"mappings":";;AAGA,OAAO,QAAQ,IAAI;AACnB,QAAQ,IAAI,sBAAsB,OAAO,gBAAgB"}

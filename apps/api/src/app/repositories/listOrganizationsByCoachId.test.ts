@@ -7,12 +7,15 @@ import {
 } from '@powercoach/util-fixture'
 import { eq } from 'drizzle-orm'
 
+import { seedDemo } from '@/test/fixtures'
 import { appTest } from '@/test/utils'
 
 import { listOrganizationsByCoachId } from './listOrganizationsByCoachId'
 
+const test = appTest.at('add_athlete_slug', seedDemo)
+
 describe('listOrganizationsByCoachId repository', () => {
-  appTest('returns the coach organizations ordered by id', async ({ db }) => {
+  test('returns the coach organizations ordered by id', async ({ db }) => {
     const [coach] = await db
       .select({ id: coaches.id })
       .from(coaches)
@@ -29,7 +32,7 @@ describe('listOrganizationsByCoachId repository', () => {
     ])
   })
 
-  appTest('returns an empty list when the coach has no organizations', async ({ db }) => {
+  test('returns an empty list when the coach has no organizations', async ({ db }) => {
     const [coach] = await db
       .insert(coaches)
       .values(NO_ORGANIZATIONS_COACH)

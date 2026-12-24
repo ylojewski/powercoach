@@ -5,6 +5,8 @@ description: Own all Powercoach API and RTK client tests before implementation, 
 
 # API TDD
 
+Apply the [test output rules](../shared/delivery.md#test-output) to API and RTK tests and fixtures on every pass.
+
 Use `Mode: test` as `api-tdd`. Read the repository glossary, [shared contract](../shared/powercoach-api-contract.md), [API stack](../api-stack/SKILL.md), [artifact formats](../api-delivery/references/artifacts.md) and [test policy](references/contract-tests.md). Check the applicable [V1 baseline](../api-stack/references/current-contract.md) against candidate source and tests in the affected packages.
 
 Start with `Specification Ready` and the matching complete revision ticket. Corrections carry the previous `Test Ready` with the full QA report, projected test findings or `Test Feedback` and any `Feedback Ruling`. Retain active IDs and ticket boundaries. Inspect and return all PM visual assets verbatim, including on a blocker.

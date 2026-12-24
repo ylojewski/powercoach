@@ -4,13 +4,13 @@ import { withCoach } from '@/core'
 import { type Repository } from '@/types'
 
 import {
-  parseOrganizationId,
   type RosterQuerystring,
   type RosterResponse,
   rosterQuerystringSchema,
   rosterResponseSchema
-} from './schemas'
-import { getRoster } from './service'
+} from '../schemas'
+import { getRoster } from '../services'
+import { parseOrganizationId } from '../utils'
 
 export function registerRosterRoutes(app: FastifyInstance, repository: Repository) {
   app.route<{ Querystring: RosterQuerystring; Reply: RosterResponse }>({
@@ -22,12 +22,13 @@ export function registerRosterRoutes(app: FastifyInstance, repository: Repositor
       )
 
       return {
-        athletes: athletes.map(({ email, firstName, id, lastName, organizationId }) => ({
+        athletes: athletes.map(({ email, firstName, id, lastName, organizationId, slug }) => ({
           email,
           firstName,
           id,
           lastName,
-          organizationId
+          organizationId,
+          slug
         })),
         coach: {
           email: coach.email,

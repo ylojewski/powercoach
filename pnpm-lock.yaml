@@ -111,9 +111,6 @@ importers:
       '@powercoach/util-test':
         specifier: workspace:*
         version: link:../../packages/util-test
-      '@testcontainers/postgresql':
-        specifier: ^11.9.0
-        version: 11.9.0
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
@@ -156,6 +153,9 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.8.1))
+      lucide-react:
+        specifier: ^0.561.0
+        version: 0.561.0(react@19.2.3)
       react:
         specifier: ^19.2.2
         version: 19.2.3
@@ -582,6 +582,15 @@ importers:
 
   packages/util-test:
     dependencies:
+      '@testcontainers/postgresql':
+        specifier: ^11.9.0
+        version: 11.9.0
+      drizzle-orm:
+        specifier: ^0.44.7
+        version: 0.44.7(@neondatabase/serverless@1.0.2)(@types/pg@8.15.6)(pg@8.16.3)
+      pg:
+        specifier: ^8.16.3
+        version: 8.16.3
       zod:
         specifier: ^4.1.12
         version: 4.1.12
@@ -607,9 +616,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.1
         version: 5.1.1(vitest@5.1.1)
-      pg:
-        specifier: ^8.16.3
-        version: 8.16.3
       react:
         specifier: ^19.2.2
         version: 19.2.3

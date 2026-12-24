@@ -9,6 +9,8 @@ DB Delivery owns this step once per reviewed candidate after isolated QA Go and 
 
 ## Apply only what is missing
 
+Keep the current development and preview commands until the planned restart with an empty schema. At that point, prepare development and preview databases with the [ordered migration and seed pairs](../../shared/powercoach-db-contract.md#database-targets). For an existing local database, apply only pending steps and preserve the checks below. Keep production on migrations alone.
+
 - For pending migrations, inspect the **entire** pending sequence. `pnpm --filter @powercoach/db db:migrate` applies all of it. Run it from the root with the verified target and matching DB build only when every pending step is reviewed, validated in isolation, non-destructive and safe for the current rows. Skip it when current. Stop on unrelated pending work, possible loss, ambiguous mappings or unsafe locks. Recheck the journal and affected schema before adding data.
 - For required demo data, look up stable keys and actual relationships. Preserve existing rows and IDs. Use a transaction to insert only missing synthetic records and links. Validate the operation on a disposable database first, including a repeat that adds nothing. Use database-assigned IDs, guard against duplicates and verify the result before commit. Roll back on conflict or ambiguity. The [`db:seed` wrapper](../../../../packages/db/scripts/seed.ts) always runs [main](../../../../packages/db/src/lib/seeds/main.ts) and writes seed metadata even with `PULL_SLUG`. It is non-idempotent. Never replay it to synchronize development.
 

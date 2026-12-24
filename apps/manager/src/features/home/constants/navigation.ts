@@ -5,6 +5,7 @@ export enum HomeNavigationPath {
 }
 
 export const homeSections = ['programs', 'reviews', 'messages', 'notes', 'stats'] as const
+export type HomeSection = (typeof homeSections)[number]
 
 export const homeNavigation = {
   homeIndex: () => HomeNavigationPath.Index

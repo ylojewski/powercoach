@@ -40,11 +40,13 @@ Only the host [commits, pushes and verifies one PR](.agents/skills/delivery/SKIL
 
 **All agents are strictly forbidden to navigate outside `http://localhost:3000` and `http://localhost:6006` or to access or manipulate personal tabs.** Use only fresh controlled tabs in **Brave** on the Mac, including for requests from an iPad. Follow the [navigation rules](.agents/skills/shared/chrome-target-preparation.md#navigation) throughout each pass.
 
-- `brave-connect` in [session mode](.agents/skills/brave-connect/SKILL.md#session) lets each authorized inspection worker connect to Brave before opening any tab. The startup worker can be a different agent.
+Use [`brave-connect`](.agents/skills/brave-connect/SKILL.md#connect-in-this-session) for every Brave extension connection. In both `startup` and `session` modes, `brave-connect` uses `$chrome:control-chrome` to initialize the runtime and select Brave with `agent.browsers.get("brave")`.
+
+- Each authorized inspection worker starts with [`brave-connect` in session mode](.agents/skills/brave-connect/SKILL.md#session) before opening any tab. The startup worker can be a different agent.
 - `manager-inspect` prepares a new controlled tab at `http://localhost:3000`.
 - `ui-inspect` prepares a new controlled tab at `http://localhost:6006`.
 - `ui-inspect-animation` captures animation evidence using the prepared tab and CDP session.
 
-Only `brave-connect` opens the extension connection. Use the [shared browser procedure](.agents/skills/shared/chrome-target-preparation.md) for the temporary startup target and each inspection target. If preparation fails, recover through Delivery. Never substitute another browser surface, headless automation, a different port or DOM-only evidence for rendered QA.
+Use the [shared browser procedure](.agents/skills/shared/chrome-target-preparation.md) for the temporary startup target and each inspection target. If preparation fails, recover through Delivery. Never substitute another browser surface, headless automation, a different port or DOM-only evidence for rendered QA.
 
 Package-local instructions are authoritative if a package defines them.

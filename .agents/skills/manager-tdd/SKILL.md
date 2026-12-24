@@ -13,6 +13,7 @@ Return only `Test Ready` or `Blocked`. Send it to `manager-delivery` for delegat
 
 ## Scope
 
+- Enforce the [test output rules](../shared/delivery.md#test-output) in Manager tests and helpers, including expected route errors.
 - In `apps/manager`, own the public executable contract. Internal implementation tests belong to `manager-dev`.
 - Expect a meaningful red result for new behavior before implementation. Apply the [Manager checks](../shared/powercoach-manager-contract.md#checks) without weakening passing regressions.
 - Do not weaken a spec to make tests pass.
