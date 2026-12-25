@@ -83,7 +83,7 @@ function HomeSidebar({
         <LogoIcon
           aria-hidden="true"
           className="size-[3rem]"
-          variant={dark ? 'glossy-on-black' : 'glossy-on-white'}
+          variant={dark ? 'white-outline' : 'black-outline'}
         />
       </Link>
       {roster && (

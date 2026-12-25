@@ -36,7 +36,7 @@ export function LoadingCoverCascade({
   ...props
 }: LoadingCoverCascadeProps): ReactElement {
   const parentCoordinator = useContext(loadingCoverCoordinatorContext)
-  const { everyMemberResolved, registry } = useLoadingCoverRegistry()
+  const { everyMemberResolved, readEveryMemberResolved, registry } = useLoadingCoverRegistry()
   const state = useMemo<LoadingCoverCascadeState>(
     () => ({ resolved: everyMemberResolved }),
     [everyMemberResolved]
@@ -44,7 +44,7 @@ export function LoadingCoverCascade({
   const resolvedClassName = resolveLoadingCoverStateProp(className, state)
   const resolvedStyle = resolveLoadingCoverStateProp(style, state)
 
-  useLoadingCoverMembership({ registry: parentCoordinator, value: everyMemberResolved })
+  useLoadingCoverMembership({ registry: parentCoordinator, value: readEveryMemberResolved })
 
   const element = useRender<LoadingCoverCascadeState & Record<string, unknown>, HTMLElement>({
     defaultTagName: 'div',

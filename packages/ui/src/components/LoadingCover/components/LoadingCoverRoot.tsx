@@ -19,12 +19,14 @@ import {
   type LoadingCoverAnnouncementContextValue
 } from '../constants/loadingCoverAnnouncementContext'
 import { loadingCoverCoordinatorContext } from '../constants/loadingCoverCoordinatorContext'
-import { useLoadingCoverDirectionChange } from '../hooks/useLoadingCoverDirectionChange'
 import { useLoadingCoverLoadingChange } from '../hooks/useLoadingCoverLoadingChange'
 import { useLoadingCoverMembership } from '../hooks/useLoadingCoverMembership'
+import { useLoadingCoverPlayback } from '../hooks/useLoadingCoverPlayback'
 import { useLoadingCoverRegistry } from '../hooks/useLoadingCoverRegistry'
+import { useLoadingCoverTargetChange } from '../hooks/useLoadingCoverTargetChange'
 import { resolveLoadingCoverStateProp } from '../utils/resolveLoadingCoverStateProp'
 import { LoadingCoverLogo } from './LoadingCoverLogo'
+import { LoadingCoverSurface } from './LoadingCoverSurface'
 
 export type LoadingCoverVisualState = 'hidden' | 'revealing' | 'revealed' | 'unrevealing'
 
@@ -44,23 +46,23 @@ export type LoadingCoverRootProps = Omit<
   useRender.ComponentProps<'div', LoadingCoverRootState>,
   'className' | 'ref' | 'style'
 > & {
+  animationState?: 'idle' | 'paused' | 'running'
   'aria-label'?: string
   className?: string | ((state: LoadingCoverRootState) => string | undefined)
   fullscreen?: boolean
   loading: boolean
-  logo?: ReactElement | null
   ref?: Ref<HTMLElement>
   revealAnimationProps?: LoadingCoverRevealAnimationProps
   style?: CSSProperties | ((state: LoadingCoverRootState) => CSSProperties | undefined)
 }
 
 export function LoadingCoverRoot({
+  animationState = 'running',
   'aria-label': statusLabel = 'Loading',
   children,
   className,
   fullscreen = false,
   loading,
-  logo,
   ref,
   render,
   revealAnimationProps,
@@ -123,13 +125,30 @@ export function LoadingCoverRoot({
     registry: parentAnnouncement,
     value: branchHasBusyFullscreen
   })
-  useLoadingCoverDirectionChange({
+
+  const handleRevealComplete = useCallback(
+    (revealed: boolean, reportCompletion = true) => {
+      if (revealed) {
+        setContentMounted(!loading)
+        setMembersSettled(false)
+        setVisualState('revealed')
+      } else {
+        setContentMounted(true)
+        setMembersSettled(true)
+        setVisualState('hidden')
+      }
+
+      if (reportCompletion) onRevealComplete?.(revealed)
+    },
+    [loading, onRevealComplete]
+  )
+
+  useLoadingCoverTargetChange({
+    blocked,
     direction,
-    loading,
+    fullscreen,
+    onReachTarget: handleRevealComplete,
     revealTarget,
-    setContentMounted,
-    setMembersSettled,
-    setVisualState,
     visualState
   })
   useLoadingCoverLoadingChange({
@@ -158,27 +177,23 @@ export function LoadingCoverRoot({
     }
   }, [contentMounted, loading, membersSettled, visualState])
 
-  useLayoutEffect(() => {
-    if (
-      loading ||
-      visualState !== 'revealed' ||
-      !contentMounted ||
-      !membersSettled ||
-      (coordinated && !descendantCoordinator.everyMemberResolved)
-    ) {
-      return
-    }
-
-    setRevealTarget(false)
-    setVisualState('unrevealing')
-  }, [
-    contentMounted,
-    coordinated,
-    descendantCoordinator.everyMemberResolved,
-    loading,
-    membersSettled,
-    visualState
-  ])
+  const playback = useLoadingCoverPlayback({
+    animationState,
+    fullscreen,
+    onExit() {
+      // A child can restart in this commit, before the next registry snapshot renders.
+      if (coordinated && !descendantCoordinator.readEveryMemberResolved()) return
+      setRevealTarget(false)
+      setVisualState('unrevealing')
+    },
+    ready:
+      visualState === 'revealed' &&
+      !loading &&
+      contentMounted &&
+      membersSettled &&
+      (!coordinated || descendantCoordinator.everyMemberResolved),
+    withdrawing: visualState === 'unrevealing'
+  })
 
   useLayoutEffect(() => {
     if (
@@ -195,29 +210,25 @@ export function LoadingCoverRoot({
     setVisualState('revealing')
   }, [coordinated, descendantCoordinator.everyMemberResolved, loading, visualState])
 
-  const handleRevealComplete = useCallback(
-    (revealed: boolean) => {
-      if (revealed) {
-        setContentMounted(!loading)
-        setMembersSettled(false)
-        setVisualState('revealed')
-      } else {
-        setContentMounted(true)
-        setMembersSettled(true)
-        setVisualState('hidden')
-      }
+  const prepareLayer = useCallback((layer: HTMLDivElement | null) => {
+    // Commit the hidden geometry before the layout effect requests reveal.
+    layer?.getBoundingClientRect()
+  }, [])
 
-      onRevealComplete?.(revealed)
-    },
-    [loading, onRevealComplete]
-  )
-  const resolvedLogo = logo === undefined ? <LoadingCoverLogo /> : logo
   const layer = activeLayer ? (
     <div
+      ref={prepareLayer}
       className={
-        fullscreen
-          ? `pointer-events-auto fixed inset-0 z-[2147483647] grid [&_[data-reveal-surface]]:size-full [&>[data-motion=reveal]]:size-full`
-          : `pointer-events-auto absolute inset-0 z-10 grid [&_[data-reveal-surface]]:size-full [&>[data-motion=reveal]]:size-full`
+        mergeProps<'div'>(
+          {
+            className: `
+            inset-0 grid
+            [&_[data-reveal-surface]]:size-full [&>[data-motion=reveal]]:size-full
+          `
+          },
+          { className: fullscreen ? 'fixed z-[2147483647]' : 'absolute z-10' },
+          { className: blocked ? 'pointer-events-auto' : 'pointer-events-none' }
+        ).className
       }
       data-loading-cover-layer=""
     >
@@ -242,25 +253,12 @@ export function LoadingCoverRoot({
         onRevealChange={onRevealChange}
         onRevealComplete={handleRevealComplete}
         onRevealStart={onRevealStart}
-        render={
-          <div
-            aria-hidden="true"
-            className={
-              // prettier-ignore
-              `
-                pointer-events-none flex size-full items-center justify-center
-                bg-background text-foreground select-none
-                data-[reveal-source]:bg-transparent data-[reveal-source]:[&>*]:invisible
-              `
-            }
-            inert
-          />
-        }
+        render={<LoadingCoverSurface playback={playback} />}
         reveal={revealTarget}
         scale={1}
         unrevealBehavior="continue"
       >
-        {resolvedLogo}
+        <LoadingCoverLogo />
       </RevealAnimation>
     </div>
   ) : null

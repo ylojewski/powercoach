@@ -1614,16 +1614,14 @@ export declare interface LoadingCoverCascadeState {
     resolved: boolean;
 }
 
-export declare function LoadingCoverLogo({ variant, ...props }: LoadingCoverLogoProps): ReactElement;
+export declare function LoadingCoverLogo(props: LoadingCoverLogoProps): ReactElement;
 
 export declare namespace LoadingCoverLogo {
     export type Props = LoadingCoverLogoProps;
     export type State = LoadingCoverLogoState;
 }
 
-export declare interface LoadingCoverLogoProps extends LogoIconProps {
-    variant?: 'foreground' | 'background' | null | undefined;
-}
+export declare type LoadingCoverLogoProps = ComponentPropsWithRef<'svg'>;
 
 export declare type LoadingCoverLogoState = Record<string, never>;
 
@@ -1635,7 +1633,7 @@ export declare interface LoadingCoverNamespace {
 
 export declare type LoadingCoverRevealAnimationProps = Omit<RevealAnimationProps, 'children' | 'contentMode' | 'render' | 'reveal' | 'scale' | 'unrevealBehavior'>;
 
-export declare function LoadingCoverRoot({ 'aria-label': statusLabel, children, className, fullscreen, loading, logo, ref, render, revealAnimationProps, style, ...props }: LoadingCoverRootProps): ReactElement;
+export declare function LoadingCoverRoot({ animationState, 'aria-label': statusLabel, children, className, fullscreen, loading, ref, render, revealAnimationProps, style, ...props }: LoadingCoverRootProps): ReactElement;
 
 export declare namespace LoadingCoverRoot {
     export type Props = LoadingCoverRootProps;
@@ -1643,11 +1641,11 @@ export declare namespace LoadingCoverRoot {
 }
 
 export declare type LoadingCoverRootProps = Omit<useRender.ComponentProps<'div', LoadingCoverRootState>, 'className' | 'ref' | 'style'> & {
+    animationState?: 'idle' | 'paused' | 'running';
     'aria-label'?: string;
     className?: string | ((state: LoadingCoverRootState) => string | undefined);
     fullscreen?: boolean;
     loading: boolean;
-    logo?: ReactElement | null;
     ref?: Ref<HTMLElement>;
     revealAnimationProps?: LoadingCoverRevealAnimationProps;
     style?: CSSProperties | ((state: LoadingCoverRootState) => CSSProperties | undefined);
@@ -1662,23 +1660,61 @@ export declare interface LoadingCoverRootState {
 
 export declare type LoadingCoverVisualState = 'hidden' | 'revealing' | 'revealed' | 'unrevealing';
 
-export declare function Logo({ variant, ...props }: LogoProps): ReactElement;
+export declare function Logo({ animationState, loop, variant, ...props }: LogoProps): ReactElement;
 
-export declare function LogoIcon({ variant, ...props }: LogoIconProps): ReactElement;
+declare const LOGO_COLLECTION: {
+    readonly 'black-outline': {
+        readonly coach: "#FFFFFF";
+        readonly outline: "#010103";
+        readonly power: "#FFB400";
+    };
+    readonly 'current-color': {
+        readonly coach: "currentColor";
+        readonly outline: null;
+        readonly power: "currentColor";
+    };
+    readonly 'white-outline': {
+        readonly coach: "#000000";
+        readonly outline: "#FFFFFF";
+        readonly power: "#FFB400";
+    };
+};
+
+declare const LOGO_ICON_COLLECTION: {
+    readonly 'black-outline': {
+        readonly fill: "#FFB400";
+        readonly outline: "#010103";
+    };
+    readonly 'current-color': {
+        readonly fill: "currentColor";
+        readonly outline: null;
+    };
+    readonly 'white-outline': {
+        readonly fill: "#FFB400";
+        readonly outline: "#FFFFFF";
+    };
+};
+
+export declare function LogoIcon({ animationState, loop, onPlaybackComplete, variant, ...props }: LogoIconProps): ReactElement;
 
 export declare interface LogoIconProps extends VariantProps<typeof logoIconVariants>, SVGProps<SVGSVGElement> {
+    animationState?: 'idle' | 'running' | 'paused';
+    loop?: boolean;
+    onPlaybackComplete?: () => void;
 }
 
-export declare const logoIconVariants: (props?: ({
-    variant?: "background" | "amber-on-black" | "black-on-amber" | "black-on-white" | "current-color" | "flat-outlined" | "glossy" | "glossy-on-black" | "glossy-on-white" | "mono-amber" | "mono-black" | "mono-white" | "white-on-black" | "foreground" | null | undefined;
-} & ClassProp) | undefined) => string;
+export declare const logoIconVariants: (props?: ClassProp & {
+    variant?: keyof typeof LOGO_ICON_COLLECTION | 'animated';
+}) => string;
 
 export declare interface LogoProps extends VariantProps<typeof logoVariants>, SVGProps<SVGSVGElement> {
+    animationState?: 'idle' | 'running' | 'paused';
+    loop?: boolean;
 }
 
-export declare const logoVariants: (props?: ({
-    variant?: "black" | "white" | "amber-on-black" | "black-on-amber" | "black-on-white" | "current-color" | "flat-outlined" | "glossy" | "glossy-on-black" | "glossy-on-white" | "mono-amber" | "mono-black" | "mono-white" | "white-on-black" | null | undefined;
-} & ClassProp) | undefined) => string;
+export declare const logoVariants: (props?: ClassProp & {
+    variant?: keyof typeof LOGO_COLLECTION | 'animated';
+}) => string;
 
 export declare interface MediaQueryInput {
     min?: Breakpoint | number;

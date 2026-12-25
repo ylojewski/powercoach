@@ -1,26 +1,18 @@
 import { cva } from 'class-variance-authority'
+import { type ClassProp } from 'class-variance-authority/types'
 
-// Les nouveaux SVG portent leurs couleurs directement sur leurs tracés.
-export const logoIconVariants = cva('', {
-  defaultVariants: {
-    variant: 'foreground'
-  },
+import { type LOGO_ICON_COLLECTION } from './logoIconCollection'
+
+export const logoIconVariants: (
+  props?: ClassProp & { variant?: keyof typeof LOGO_ICON_COLLECTION | 'animated' }
+) => string = cva('stroke-none', {
+  defaultVariants: { variant: 'black-outline' },
   variants: {
     variant: {
-      'amber-on-black': null,
-      background: '[&_.container]:fill-background',
-      'black-on-amber': null,
-      'black-on-white': null,
-      'current-color': null,
-      'flat-outlined': null,
-      foreground: '[&_.container]:fill-foreground',
-      glossy: null,
-      'glossy-on-black': null,
-      'glossy-on-white': null,
-      'mono-amber': null,
-      'mono-black': null,
-      'mono-white': null,
-      'white-on-black': null
+      animated: 'fill-current',
+      'black-outline': 'fill-[#FFB400]',
+      'current-color': 'fill-current',
+      'white-outline': 'fill-[#FFB400]'
     }
   }
 })

@@ -2,15 +2,9 @@ import { type ReactElement } from 'react'
 
 import { LOGO_ICON_PATHS } from '../constants/logoIconPaths'
 
-export function LogoIconOutline(): ReactElement {
+export function LogoIconOutline({ color }: { color: string }): ReactElement {
   return (
-    <g
-      fill="#010103"
-      stroke="#010103"
-      strokeWidth="30"
-      strokeLinejoin="miter"
-      strokeMiterlimit="4.5"
-    >
+    <g fill={color} stroke={color} strokeWidth="30" strokeLinejoin="miter" strokeMiterlimit="4.5">
       <path d={LOGO_ICON_PATHS.L1} />
       <path d={LOGO_ICON_PATHS.L2} />
       <path d={LOGO_ICON_PATHS.L3} />

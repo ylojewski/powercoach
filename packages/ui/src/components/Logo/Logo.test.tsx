@@ -5,53 +5,51 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { type LogoProps } from '../..'
 import { Logo, logoVariants } from '../Logo'
 
-const COLLECTION = [
-  'glossy',
-  'glossy-on-white',
-  'glossy-on-black',
-  'black-on-white',
-  'white-on-black',
-  'black-on-amber',
-  'amber-on-black',
-  'mono-black',
-  'mono-white',
-  'mono-amber',
-  'flat-outlined',
-  'current-color'
-] as const
-const HISTORICAL = [undefined, 'black', 'white', null] as const
-const COLLECTION_VIEW_BOX = '0 0 2172 724' as const
+const STATIC_VARIANTS = ['black-outline', 'white-outline', 'current-color'] as const
+const COLLECTION = [...STATIC_VARIANTS, 'animated'] as const
+const STATIC_VIEW_BOX = '0 0 2172 724' as const
 
 describe('Logo', () => {
   it('UC-001 / UC-007 / UC-008 - exposes native SVG props and the same variant choices for the component and class helper', () => {
     expectTypeOf<SVGProps<SVGSVGElement>>().toExtend<LogoProps>()
     expectTypeOf<ComponentProps<typeof Logo>>().toEqualTypeOf<LogoProps>()
-    expectTypeOf<LogoProps['variant']>().toEqualTypeOf<
-      (typeof COLLECTION)[number] | (typeof HISTORICAL)[number]
-    >()
+    expectTypeOf<LogoProps['variant']>().toEqualTypeOf<(typeof COLLECTION)[number] | undefined>()
     expectTypeOf<NonNullable<Parameters<typeof logoVariants>[0]>['variant']>().toEqualTypeOf<
       LogoProps['variant']
     >()
   })
 
-  it.each(COLLECTION)('UC-001 / EX-001 - renders the original SVG canvas for %s', (variant) => {
-    render(<Logo variant={variant} role="img" aria-label="Powercoach" />)
-
-    const svg = screen.getByRole('img', { name: 'Powercoach' })
-
-    expect(svg).toBeInstanceOf(SVGSVGElement)
-    expect(svg).toHaveAttribute('width', '2172')
-    expect(svg).toHaveAttribute('height', '724')
-    expect(svg).toHaveAttribute('viewBox', COLLECTION_VIEW_BOX)
+  it('UC-004 / UC-005 / EX-002 - accepts optional playback controls on the public SVG', () => {
+    expectTypeOf<LogoProps['animationState']>().toEqualTypeOf<
+      'idle' | 'running' | 'paused' | undefined
+    >()
+    expectTypeOf<LogoProps['loop']>().toEqualTypeOf<boolean | undefined>()
   })
 
+  it.each([...STATIC_VARIANTS, undefined])(
+    'UC-001 / EX-001 - renders the static SVG canvas for %s',
+    (variant) => {
+      render(<Logo variant={variant} role="img" aria-label="Powercoach" />)
+
+      const svg = screen.getByRole('img', { name: 'Powercoach' })
+
+      expect(svg).toBeInstanceOf(SVGSVGElement)
+      expect(svg).toHaveAttribute('width', '2172')
+      expect(svg).toHaveAttribute('height', '724')
+      expect(svg).toHaveAttribute('viewBox', STATIC_VIEW_BOX)
+    }
+  )
+
   it('UC-002 / UC-003 / EX-001 - keeps the gallery decorative and lets current-color inherit changes from its support', () => {
-    const gallery = COLLECTION.map((variant) => ({ ref: createRef<SVGSVGElement>(), variant }))
+    const gallery = [...COLLECTION, undefined].map((variant) => ({
+      ref: createRef<SVGSVGElement>(),
+      variant
+    }))
     const renderGallery = (backgroundColor: string, color: string) => (
       <div style={{ backgroundColor, color }}>
         {gallery.map(({ ref, variant }) => (
           <Logo
-            key={variant}
+            key={variant ?? 'default'}
             ref={ref}
             variant={variant}
             width={300}
@@ -74,34 +72,55 @@ describe('Logo', () => {
       expect(ref.current).toHaveAttribute('aria-hidden', 'true')
       expect(ref.current).toHaveAttribute('width', '300')
       expect(ref.current).toHaveAttribute('height', '100')
-      expect(ref.current).toHaveAttribute('viewBox', COLLECTION_VIEW_BOX)
     }
   })
 
-  it('UC-004 / UC-005 / EX-002 - retains the historical canvas when variant is omitted, undefined, black, white or null', () => {
-    const omitted = createRef<SVGSVGElement>()
-    const variants = HISTORICAL.map((variant) => ({ ref: createRef<SVGSVGElement>(), variant }))
+  it('UC-001 / EX-001 - uses the static canvas when the variant is omitted', () => {
+    render(<Logo role="img" aria-label="Powercoach" />)
 
-    render(
-      <div style={{ backgroundColor: '#999999', color: 'blue', fill: 'purple' }}>
-        <Logo ref={omitted} aria-hidden="true" />
-        {variants.map(({ variant, ref }) => (
-          <Logo key={String(variant)} ref={ref} variant={variant} aria-hidden="true" />
-        ))}
-      </div>
+    expect(screen.getByRole('img', { name: 'Powercoach' })).toHaveAttribute(
+      'viewBox',
+      STATIC_VIEW_BOX
     )
+  })
 
-    for (const ref of [omitted, ...variants.map((item) => item.ref)]) {
-      expect(ref.current).toHaveAttribute('width', '285')
-      expect(ref.current).toHaveAttribute('height', '27')
-      expect(ref.current).toHaveAttribute('viewBox', '0 0 285 27')
+  it('UC-004 / UC-005 / EX-002 - retains the 16:9 animated frame across playback commands', () => {
+    const playback = (animationState?: 'idle' | 'running' | 'paused', loop?: boolean) => (
+      <Logo
+        role="img"
+        aria-label="Powercoach"
+        variant="animated"
+        width={320}
+        height={180}
+        animationState={animationState}
+        loop={loop}
+      />
+    )
+    const { rerender } = render(playback())
+
+    for (const [state, loop] of [
+      [undefined, undefined],
+      ['paused', false],
+      ['running', undefined],
+      ['paused', false],
+      ['running', false],
+      ['idle', false],
+      ['running', true]
+    ] as const) {
+      rerender(playback(state, loop))
+      const svg = screen.getByRole('img', { name: 'Powercoach' })
+      const [, , width, height] = svg.getAttribute('viewBox')?.split(/\s+/).map(Number) ?? []
+      expect(Number(width) / Number(height)).toBeCloseTo(16 / 9, 6)
+      expect(svg).toBeVisible()
     }
   })
 
   it.each(COLLECTION)(
     'UC-006 / EX-003 - keeps the second %s visible as its neighbour changes',
     (variant) => {
-      const replacement = variant === 'mono-black' ? 'mono-white' : 'mono-black'
+      const replacement = variant === 'white-outline' ? 'black-outline' : 'white-outline'
+      const playback =
+        variant === 'animated' ? { animationState: 'running' as const, loop: true } : {}
       const pair = (state: 'visible' | 'hidden' | 'replaced' | 'removed') => (
         <div>
           {state !== 'removed' && (
@@ -109,24 +128,26 @@ describe('Logo', () => {
               aria-hidden="true"
               style={{ display: state === 'hidden' ? 'none' : 'block' }}
               variant={state === 'replaced' ? replacement : variant}
+              {...(state === 'replaced' ? {} : playback)}
             />
           )}
-          <Logo role="img" aria-label="Powercoach" variant={variant} />
+          <Logo role="img" aria-label="Powercoach" variant={variant} {...playback} />
         </div>
       )
       const { rerender } = render(pair('visible'))
+      const frame = screen.getByRole('img', { name: 'Powercoach' }).getAttribute('viewBox')
 
       for (const state of ['hidden', 'replaced', 'removed'] as const) {
         rerender(pair(state))
         const second = screen.getByRole('img', { name: 'Powercoach' })
 
         expect(second).toBeVisible()
-        expect(second).toHaveAttribute('viewBox', COLLECTION_VIEW_BOX)
+        expect(second.getAttribute('viewBox')).toBe(frame)
       }
     }
   )
 
-  it.each(['glossy', 'white'] as const)(
+  it.each(COLLECTION)(
     'UC-007 / EX-003 - forwards the ref, attributes and pointer events to the named %s SVG',
     (variant) => {
       const ref = createRef<SVGSVGElement>()
@@ -162,32 +183,26 @@ describe('Logo', () => {
     }
   )
 
-  it('UC-008 / EX-002 - defaults to black unless the caller explicitly selects white or null', () => {
-    const primary = logoVariants({ variant: 'black' })
-    const secondary = logoVariants({ variant: 'white' })
-    const base = logoVariants({ variant: null })
+  it('UC-008 / EX-001 - defaults to black-outline for omitted and undefined variants', () => {
+    const primary = logoVariants({ variant: 'black-outline' })
 
     expect(logoVariants()).toBe(primary)
     expect(logoVariants({})).toBe(primary)
     expect(logoVariants({ variant: undefined })).toBe(primary)
-    expect(logoVariants({ className: 'marque' })).toBe(`${primary} marque`)
-    expect(primary).not.toBe(secondary)
-    expect(primary).not.toBe(base)
-    expect(secondary).not.toBe(base)
-    expect(base).not.toBe('')
-    expect(primary).toContain(base)
-    expect(secondary).toContain(base)
+    expect(logoVariants({ className: 'marque' })).toBe(
+      logoVariants({ className: 'marque', variant: 'black-outline' })
+    )
   })
 
-  it.each([...COLLECTION, ...HISTORICAL])(
+  it.each([...COLLECTION, undefined])(
     'UC-008 / EX-003 - accepts class or className with %s',
     (variant) => {
       const classes = logoVariants({ variant })
 
       expect(classes).toBeTypeOf('string')
-      expect(logoVariants({ className: 'marque', variant })).toBe(`${classes} marque`.trim())
-      expect(logoVariants({ class: ['marque', { active: true }], variant })).toBe(
-        `${classes} marque active`.trim()
+      expect(logoVariants({ className: 'marque', variant }).split(/\s+/)).toContain('marque')
+      expect(logoVariants({ class: ['marque', { active: true }], variant }).split(/\s+/)).toEqual(
+        expect.arrayContaining(['marque', 'active'])
       )
     }
   )

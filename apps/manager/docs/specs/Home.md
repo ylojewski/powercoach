@@ -1,6 +1,6 @@
 ---
-revision: 6
-date: 2026-12-22
+revision: 7
+date: 2026-12-25
 ---
 
 # Home
@@ -23,8 +23,8 @@ Sur toutes ces routes, le lien porte le nom accessible
 « Accueil Powercoach ». Seul le P de Powercoach UI
 ([LogoIcon](../../../../packages/ui/docs/design-system/components/LogoIcon.md))
 est visible. Il mesure `3rem` de côté, soit `48px` avec une taille de police
-racine de `16px`. Home affiche la variante `glossy-on-white` par défaut et
-`glossy-on-black` en mode sombre.
+racine de `16px`. Home affiche le P en couleur avec un contour
+noir en mode clair (`black-outline`) et blanc en mode sombre (`white-outline`).
 
 Le lien occupe le premier emplacement de `72 × 72px` dans le flux de
 `sidebar`, à gauche de la barre horizontale ou en haut de la barre
@@ -154,7 +154,7 @@ défaut de Tiles et de Rails.
 ### EX-001 - Home étroite
 
 Pour une surface disponible de `390 × 800px` sous le seuil, `sidebar` mesure
-`390 × 72px`. Le P `glossy-on-white` est centré dans le premier
+`390 × 72px`. Le P `black-outline` est centré dans le premier
 carré de `72px` à gauche en mode clair.
 Rails remplit les `390 × 728px` de `content` en dessous.
 Sur `/`, les cinq rails horizontaux sont repliés, sans bordure à gauche
@@ -163,7 +163,7 @@ ni à droite.
 ### EX-002 - Home large
 
 Pour une surface disponible de `1200 × 800px` au-dessus du seuil, `sidebar`
-mesure `72 × 800px`. En mode sombre, le P `glossy-on-black` est centré
+mesure `72 × 800px`. En mode sombre, le P `white-outline` est centré
 dans le premier carré de `72px` en haut de la barre.
 Rails remplit les `1128 × 800px` de `content` à droite.
 Sur `/reviews`, le panneau vide de `reviews` est ouvert entre les rails
@@ -280,10 +280,12 @@ une rubrique, Précédent rétablit son adresse et son panneau ouvert.
 
 ### UC-010 - Changer de thème
 
-Dans les deux orientations, sur `/` comme dans chaque rubrique, le P
-s’affiche en `glossy-on-white` par défaut. Activer le mode sombre affiche
-`glossy-on-black`. Revenir au mode clair rétablit `glossy-on-white`.
-Le P conserve sa taille et son centrage dans le lien « Accueil Powercoach ».
+Dans les deux orientations, sur chaque accueil et dans chaque rubrique,
+le P reste visible quand on change de thème. La variante `black-outline`
+du mode clair cède la place à `white-outline` en mode sombre. Revenir
+au mode clair rétablit `black-outline`. Le P de `3rem` reste centré dans
+le premier emplacement de `72 × 72px`. Le lien conserve son nom accessible
+« Accueil Powercoach ».
 
 ### UC-011 - Afficher les personnes renvoyées par l’API
 

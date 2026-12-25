@@ -4,7 +4,7 @@ import { type LoadingCoverRegistryContextValue } from '../constants/loadingCover
 
 export interface UseLoadingCoverMembershipProps {
   registry: LoadingCoverRegistryContextValue | null
-  value: boolean
+  value: boolean | (() => boolean)
 }
 
 export function useLoadingCoverMembership({
@@ -16,16 +16,11 @@ export function useLoadingCoverMembership({
   const setMember = registry?.setMember
 
   useLayoutEffect(() => {
-    if (setMember === undefined || removeMember === undefined) {
-      return
-    }
-
-    setMember(member, value)
-
+    if (!removeMember) return
     return () => removeMember(member)
-  }, [member, removeMember, setMember])
+  }, [member, removeMember])
 
   useLayoutEffect(() => {
-    setMember?.(member, value)
+    setMember?.(member, typeof value === 'function' ? value() : value)
   }, [member, setMember, value])
 }

@@ -2,24 +2,40 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { type VariantProps } from 'class-variance-authority'
 import { type ReactElement, type SVGProps } from 'react'
 
-import HistoricalLogo from '@/src/assets/logo.svg?react'
-
 import { LOGO_COLLECTION } from '../constants/logoCollection'
 import { logoVariants } from '../constants/logoVariants'
 import { LogoFaces } from './LogoFaces'
 import { LogoGlossy } from './LogoGlossy'
 import { LogoOutline } from './LogoOutline'
 
-export interface LogoProps extends VariantProps<typeof logoVariants>, SVGProps<SVGSVGElement> {}
+export interface LogoProps extends VariantProps<typeof logoVariants>, SVGProps<SVGSVGElement> {
+  animationState?: 'idle' | 'running' | 'paused'
+  loop?: boolean
+}
 
-export function Logo({ variant, ...props }: LogoProps): ReactElement {
-  const svgProps = mergeProps<'svg'>(props, { className: logoVariants({ variant }) })
+export function Logo({
+  animationState = 'idle',
+  loop = false,
+  variant = 'black-outline',
+  ...props
+}: LogoProps): ReactElement {
+  const svgProps = mergeProps<'svg'>({ className: logoVariants({ variant }) }, props)
 
-  if (variant === undefined || variant === null || variant === 'black' || variant === 'white') {
-    return <HistoricalLogo {...svgProps} />
+  if (variant === 'animated') {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="1920"
+        height="1080"
+        viewBox="0 0 2560 1440"
+        {...svgProps}
+      >
+        <LogoGlossy animationState={animationState} loop={loop} />
+      </svg>
+    )
   }
 
-  const { background, power, coach } = LOGO_COLLECTION[variant]
+  const { coach, outline, power } = LOGO_COLLECTION[variant]
 
   return (
     <svg
@@ -29,9 +45,8 @@ export function Logo({ variant, ...props }: LogoProps): ReactElement {
       viewBox="0 0 2172 724"
       {...svgProps}
     >
-      {background && <rect x="0" y="0" width="2172" height="724" fill={background} />}
-      {variant === 'flat-outlined' && <LogoOutline />}
-      {power === null ? <LogoGlossy /> : <LogoFaces power={power} coach={coach} />}
+      {outline && <LogoOutline color={outline} />}
+      <LogoFaces power={power} coach={coach} />
     </svg>
   )
 }

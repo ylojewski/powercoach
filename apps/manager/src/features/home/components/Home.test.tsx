@@ -164,7 +164,7 @@ function getSidebar(container: HTMLElement): HTMLElement {
 
 function expectHomeLink(
   sidebar: HTMLElement,
-  variant: LogoIconProps['variant'] = 'glossy-on-white'
+  variant: LogoIconProps['variant'] = 'black-outline'
 ): void {
   const link = within(sidebar).getByRole('link')
   expect(link).toHaveAccessibleName('Accueil Powercoach')
@@ -585,17 +585,14 @@ describe('Home', () => {
         const { container } = renderHome(path)
         await screen.findByRole('button', { name: 'Navigation de Alex Roy' })
         await resize(container.querySelectorAll('[data-layout]').item(0), width)
-        const fallback = systemDark ? 'glossy-on-black' : 'glossy-on-white'
+        const fallback = systemDark ? 'white-outline' : 'black-outline'
         const selected = path === '/' ? undefined : coach
         expectHomeLink(getSidebar(container), fallback)
         expectActiveAvatar(selected)
         await act(async () => {
           document.body.classList.add(theme)
         })
-        expectHomeLink(
-          getSidebar(container),
-          theme === 'dark' ? 'glossy-on-black' : 'glossy-on-white'
-        )
+        expectHomeLink(getSidebar(container), theme === 'dark' ? 'white-outline' : 'black-outline')
         expectActiveAvatar(selected)
         await act(async () => {
           document.body.classList.remove(theme)
@@ -605,29 +602,33 @@ describe('Home', () => {
       }
     )
 
-    it.each(['/', ...sections.map((section) => '/' + section)])(
-      'switches the home mark in both orientations on %s',
-      async (path) => {
-        const scheme = mockSystemTheme(false)
-        const resize = observeTilesSize()
-        render(<SystemTheme />)
-        const { container } = renderHome(path)
-        const tiles = container.querySelectorAll('[data-layout]').item(0)
-        for (const width of [390, 1200]) {
-          await resize(tiles, width)
-          expectHomeLink(getSidebar(container))
-          for (const matches of [true, false]) {
-            await act(async () => {
-              scheme.matches = matches
-              scheme.dispatchEvent(
-                Object.assign(new Event('change'), { matches, media: scheme.media })
-              )
-            })
-            expectHomeLink(getSidebar(container), matches ? 'glossy-on-black' : 'glossy-on-white')
-          }
+    it.each(
+      [coach, lea].flatMap(({ prefix }) => [
+        prefix || '/',
+        ...sections.map((section) => prefix + '/' + section)
+      ])
+    )('switches the home mark in both orientations on %s', async (path) => {
+      const scheme = mockSystemTheme(false)
+      const resize = observeTilesSize()
+      render(<SystemTheme />)
+      roster.respond(athletes)
+      const { container } = renderHome(path)
+      await screen.findByRole('button', { name: 'Navigation de Alex Roy' })
+      const tiles = container.querySelectorAll('[data-layout]').item(0)
+      for (const width of [390, 1200]) {
+        await resize(tiles, width)
+        expectHomeLink(getSidebar(container))
+        for (const matches of [true, false]) {
+          await act(async () => {
+            scheme.matches = matches
+            scheme.dispatchEvent(
+              Object.assign(new Event('change'), { matches, media: scheme.media })
+            )
+          })
+          expectHomeLink(getSidebar(container), matches ? 'white-outline' : 'black-outline')
         }
       }
-    )
+    })
   })
 
   it('reserves 72px above content below 3xl and 72px to its left from 3xl', () => {

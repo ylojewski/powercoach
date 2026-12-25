@@ -1,23 +1,22 @@
 import { mergeProps } from '@base-ui/react/merge-props'
-import { type ComponentPropsWithRef, type ReactElement } from 'react'
+import { useContext, type ComponentPropsWithRef, type ReactElement } from 'react'
 
-import { LogoIcon, type LogoIconProps } from '../../LogoIcon'
+import { LogoIcon } from '../../LogoIcon'
+import { loadingCoverPlaybackContext } from '../constants/loadingCoverPlaybackContext'
 
-export interface LoadingCoverLogoProps extends LogoIconProps {
-  variant?: 'foreground' | 'background' | null | undefined
-}
+export type LoadingCoverLogoProps = ComponentPropsWithRef<'svg'>
 
 export type LoadingCoverLogoState = Record<string, never>
 
-export function LoadingCoverLogo({
-  variant = 'foreground',
-  ...props
-}: LoadingCoverLogoProps): ReactElement {
+export function LoadingCoverLogo(props: LoadingCoverLogoProps): ReactElement {
+  const playback = useContext(loadingCoverPlaybackContext)
   return (
     <LogoIcon
       {...mergeProps<'svg'>(
         {
-          className: 'pointer-events-none block size-16 select-none'
+          className: 'pointer-events-none block select-none',
+          height: '4rem',
+          width: '4rem'
         },
         props,
         {
@@ -27,7 +26,8 @@ export function LoadingCoverLogo({
           tabIndex: -1
         } as ComponentPropsWithRef<'svg'>
       )}
-      variant={variant}
+      {...playback}
+      variant="animated"
     />
   )
 }
