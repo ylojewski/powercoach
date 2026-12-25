@@ -1,0 +1,726 @@
+@media (prefers-reduced-motion: no-preference) {
+  .pc-intro-active[data-loop] {
+    --pc-intro-turns: infinite;
+  }
+  .pc-intro-active[data-paused] {
+    --pc-intro-play: paused;
+  }
+
+  .pc-intro-active [class^='pc-intro-'] {
+    animation-duration: 3s;
+    animation-iteration-count: var(--pc-intro-turns, 1);
+    animation-play-state: var(--pc-intro-play, running);
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+
+  .pc-intro-active .pc-intro-focus {
+    animation-name: pc-intro-focus;
+  }
+  @keyframes pc-intro-focus {
+    0% {
+      transform: translate(708px, -566.8px) scale(2.7, 2.7);
+      animation-timing-function: cubic-bezier(0.25, 0.04, 0.43, 1);
+    }
+    9.4333333% {
+      transform: translate(723px, -470.48px) scale(2.42, 2.42);
+      animation-timing-function: cubic-bezier(0.27, 0.1, 0.32, 1);
+    }
+    15.9333333% {
+      transform: translate(543.92px, -453.36px) scale(2.24, 2.24);
+      animation-timing-function: cubic-bezier(0.16, 0.65, 0.31, 1);
+    }
+    24% {
+      transform: translate(572.96px, -401.2px) scale(2.12, 2.12);
+      animation-timing-function: cubic-bezier(0.52, 0, 0.7, 1);
+    }
+    29.7666667% {
+      transform: translate(614.76px, -345.88px) scale(2.04, 2.04);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.73, 0.5);
+    }
+    35.6666667% {
+      transform: translate(455.63px, -232.88px) scale(1.69, 1.69);
+      animation-timing-function: cubic-bezier(0.25, 0.32, 0.6, 0.77);
+    }
+    43% {
+      transform: translate(151.105px, -81.365px) scale(1.235, 1.235);
+      animation-timing-function: cubic-bezier(0.25, 0.46, 0.54, 0.86);
+    }
+    50% {
+      transform: translate(41.684px, -19.577px) scale(1.057, 1.057);
+      animation-timing-function: cubic-bezier(0.28, 0.39, 0.55, 1);
+    }
+    54.6666667% {
+      transform: translate(-3.74px, -10.86px) scale(1.03, 1.03);
+      animation-timing-function: cubic-bezier(0.4, 0, 0.68, 0.86);
+    }
+    59.5% {
+      transform: translate(-59.76px, -20.272px) scale(1.056, 1.056);
+      animation-timing-function: cubic-bezier(0.14, 0.72, 0.28, 1);
+    }
+    61.8333333% {
+      transform: translate(-23.395px, 2.69px) scale(1.015, 1.015);
+      animation-timing-function: cubic-bezier(0.22, 0.58, 0.48, 1);
+    }
+    68.8333333% {
+      transform: translate(-28.236px, -9.412px) scale(1.026, 1.026);
+      animation-timing-function: cubic-bezier(0.28, 0, 0.38, 1);
+    }
+    85.6666667%,
+    100% {
+      transform: translate(0px, 0px) scale(1, 1);
+    }
+  }
+  .pc-intro-active .pc-intro-load0-in {
+    animation-name: pc-intro-load0-in;
+  }
+  @keyframes pc-intro-load0-in {
+    0%,
+    2.1666667% {
+      opacity: 0;
+    }
+    2.9666667%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-load0 {
+    animation-name: pc-intro-load0;
+  }
+  @keyframes pc-intro-load0 {
+    0%,
+    2.1666667% {
+      transform: translate(106.09px, 344px) skewX(-24.61997733deg) translate(0px, 182px)
+        scale(0.28, 0.08) skewX(24.61997733deg) translate(-106.09px, -344px);
+      animation-timing-function: cubic-bezier(0.29, 0.2, 0.53, 0.98);
+    }
+    5.7666667% {
+      transform: translate(106.09px, 344px) skewX(-24.61997733deg) translate(0px, -24px)
+        scale(1, 1.31) skewX(24.61997733deg) translate(-106.09px, -344px);
+      animation-timing-function: cubic-bezier(0.18, 0.53, 0.34, 1);
+    }
+    9.4333333%,
+    100% {
+      transform: translate(106.09px, 344px) skewX(-24.61997733deg) translate(0px, 0px) scale(1, 1)
+        skewX(24.61997733deg) translate(-106.09px, -344px);
+    }
+  }
+  .pc-intro-active .pc-intro-load1-in {
+    animation-name: pc-intro-load1-in;
+  }
+  @keyframes pc-intro-load1-in {
+    0%,
+    4.5666667% {
+      opacity: 0;
+    }
+    5.3666667%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-load1 {
+    animation-name: pc-intro-load1;
+  }
+  @keyframes pc-intro-load1 {
+    0%,
+    4.5666667% {
+      transform: translate(147.09px, 344px) skewX(-24.61997733deg) translate(0px, 182px)
+        scale(0.28, 0.08) skewX(24.61997733deg) translate(-147.09px, -344px);
+      animation-timing-function: cubic-bezier(0.29, 0.2, 0.53, 0.98);
+    }
+    8.1666667% {
+      transform: translate(147.09px, 344px) skewX(-24.61997733deg) translate(0px, -24px)
+        scale(1, 1.31) skewX(24.61997733deg) translate(-147.09px, -344px);
+      animation-timing-function: cubic-bezier(0.18, 0.53, 0.34, 1);
+    }
+    11.8333333%,
+    100% {
+      transform: translate(147.09px, 344px) skewX(-24.61997733deg) translate(0px, 0px) scale(1, 1)
+        skewX(24.61997733deg) translate(-147.09px, -344px);
+    }
+  }
+  .pc-intro-active .pc-intro-load2-in {
+    animation-name: pc-intro-load2-in;
+  }
+  @keyframes pc-intro-load2-in {
+    0%,
+    6.9666667% {
+      opacity: 0;
+    }
+    7.7666667%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-load2 {
+    animation-name: pc-intro-load2;
+  }
+  @keyframes pc-intro-load2 {
+    0%,
+    6.9666667% {
+      transform: translate(188.09px, 344px) skewX(-24.61997733deg) translate(0px, 182px)
+        scale(0.28, 0.08) skewX(24.61997733deg) translate(-188.09px, -344px);
+      animation-timing-function: cubic-bezier(0.29, 0.2, 0.53, 0.98);
+    }
+    10.5666667% {
+      transform: translate(188.09px, 344px) skewX(-24.61997733deg) translate(0px, -24px)
+        scale(1, 1.31) skewX(24.61997733deg) translate(-188.09px, -344px);
+      animation-timing-function: cubic-bezier(0.18, 0.53, 0.34, 1);
+    }
+    14.2333333%,
+    100% {
+      transform: translate(188.09px, 344px) skewX(-24.61997733deg) translate(0px, 0px) scale(1, 1)
+        skewX(24.61997733deg) translate(-188.09px, -344px);
+    }
+  }
+  .pc-intro-active .pc-intro-letter-in {
+    animation-name: pc-intro-letter-in;
+  }
+  @keyframes pc-intro-letter-in {
+    0%,
+    9.3333333% {
+      opacity: 0;
+    }
+    10.4%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-initial {
+    animation-name: pc-intro-initial;
+  }
+  @keyframes pc-intro-initial {
+    0%,
+    9.3333333% {
+      transform: translate(-130px, 222px);
+      animation-timing-function: cubic-bezier(0.25, 0.22, 0.33, 0.98);
+    }
+    15.3% {
+      transform: translate(6px, -12px);
+      animation-timing-function: cubic-bezier(0.22, 0.58, 0.48, 1);
+    }
+    18.4333333%,
+    100% {
+      transform: translate(0px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-emblem-open {
+    animation-name: pc-intro-emblem-open;
+  }
+  @keyframes pc-intro-emblem-open {
+    0%,
+    9.3% {
+      transform: translate(76px, 0px);
+      animation-timing-function: cubic-bezier(0.22, 0.09, 0.43, 0.98);
+    }
+    15.6666667%,
+    100% {
+      transform: translate(472px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-emblem-pin {
+    animation-name: pc-intro-emblem-pin;
+  }
+  @keyframes pc-intro-emblem-pin {
+    0%,
+    9.3% {
+      transform: translate(-76px, 0px);
+      animation-timing-function: cubic-bezier(0.22, 0.09, 0.43, 0.98);
+    }
+    15.6666667%,
+    100% {
+      transform: translate(-472px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-enamel-open {
+    animation-name: pc-intro-enamel-open;
+  }
+  @keyframes pc-intro-enamel-open {
+    0%,
+    11% {
+      transform: translate(87px, 0px);
+      animation-timing-function: cubic-bezier(0.25, 0.12, 0.43, 1);
+    }
+    17.5%,
+    100% {
+      transform: translate(472px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-enamel-pin {
+    animation-name: pc-intro-enamel-pin;
+  }
+  @keyframes pc-intro-enamel-pin {
+    0%,
+    11% {
+      transform: translate(-87px, 0px);
+      animation-timing-function: cubic-bezier(0.25, 0.12, 0.43, 1);
+    }
+    17.5%,
+    100% {
+      transform: translate(-472px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-name-open {
+    animation-name: pc-intro-name-open;
+  }
+  @keyframes pc-intro-name-open {
+    0%,
+    30.8333333% {
+      transform: translate(330px, 0px);
+      animation-timing-function: cubic-bezier(0.44, 0.05, 0.69, 0.48);
+    }
+    35.6666667% {
+      transform: translate(635px, 0px);
+      animation-timing-function: cubic-bezier(0.25, 0.255, 0.59, 0.68);
+    }
+    43% {
+      transform: translate(1460px, 0px);
+      animation-timing-function: cubic-bezier(0.28, 0.39, 0.66, 0.8);
+    }
+    50% {
+      transform: translate(1910px, 0px);
+      animation-timing-function: cubic-bezier(0.32, 0.355, 0.56, 1);
+    }
+    54%,
+    100% {
+      transform: translate(2060px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-name-pin {
+    animation-name: pc-intro-name-pin;
+  }
+  @keyframes pc-intro-name-pin {
+    0%,
+    30.8333333% {
+      transform: translate(-330px, 0px);
+      animation-timing-function: cubic-bezier(0.44, 0.05, 0.69, 0.48);
+    }
+    35.6666667% {
+      transform: translate(-635px, 0px);
+      animation-timing-function: cubic-bezier(0.25, 0.255, 0.59, 0.68);
+    }
+    43% {
+      transform: translate(-1460px, 0px);
+      animation-timing-function: cubic-bezier(0.28, 0.39, 0.66, 0.8);
+    }
+    50% {
+      transform: translate(-1910px, 0px);
+      animation-timing-function: cubic-bezier(0.32, 0.355, 0.56, 1);
+    }
+    54%,
+    100% {
+      transform: translate(-2060px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-colour-open {
+    animation-name: pc-intro-colour-open;
+  }
+  @keyframes pc-intro-colour-open {
+    0%,
+    32.0666667% {
+      transform: translate(330px, 0px);
+      animation-timing-function: cubic-bezier(0.44, 0.05, 0.69, 0.48);
+    }
+    36.9% {
+      transform: translate(635px, 0px);
+      animation-timing-function: cubic-bezier(0.25, 0.255, 0.59, 0.68);
+    }
+    44.2333333% {
+      transform: translate(1460px, 0px);
+      animation-timing-function: cubic-bezier(0.28, 0.39, 0.66, 0.8);
+    }
+    51.2333333% {
+      transform: translate(1910px, 0px);
+      animation-timing-function: cubic-bezier(0.32, 0.355, 0.56, 1);
+    }
+    55.2333333%,
+    100% {
+      transform: translate(2060px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-colour-pin {
+    animation-name: pc-intro-colour-pin;
+  }
+  @keyframes pc-intro-colour-pin {
+    0%,
+    32.0666667% {
+      transform: translate(-330px, 0px);
+      animation-timing-function: cubic-bezier(0.44, 0.05, 0.69, 0.48);
+    }
+    36.9% {
+      transform: translate(-635px, 0px);
+      animation-timing-function: cubic-bezier(0.25, 0.255, 0.59, 0.68);
+    }
+    44.2333333% {
+      transform: translate(-1460px, 0px);
+      animation-timing-function: cubic-bezier(0.28, 0.39, 0.66, 0.8);
+    }
+    51.2333333% {
+      transform: translate(-1910px, 0px);
+      animation-timing-function: cubic-bezier(0.32, 0.355, 0.56, 1);
+    }
+    55.2333333%,
+    100% {
+      transform: translate(-2060px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-lock0-in {
+    animation-name: pc-intro-lock0-in;
+  }
+  @keyframes pc-intro-lock0-in {
+    0%,
+    47.0333333% {
+      opacity: 0;
+    }
+    49.3%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-lock0 {
+    animation-name: pc-intro-lock0;
+  }
+  @keyframes pc-intro-lock0 {
+    0%,
+    47.0333333% {
+      transform: translate(460px, 0px);
+      animation-timing-function: cubic-bezier(0.52, 0.04, 0.68, 0.53);
+    }
+    51.1666667% {
+      transform: translate(105px, 0px);
+      animation-timing-function: cubic-bezier(0.37, 0.59, 0.74, 0.98);
+    }
+    53%,
+    100% {
+      transform: translate(0px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-lock1-in {
+    animation-name: pc-intro-lock1-in;
+  }
+  @keyframes pc-intro-lock1-in {
+    0%,
+    50.2% {
+      opacity: 0;
+    }
+    52.4666667%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-lock1 {
+    animation-name: pc-intro-lock1;
+  }
+  @keyframes pc-intro-lock1 {
+    0%,
+    50.2% {
+      transform: translate(460px, 0px);
+      animation-timing-function: cubic-bezier(0.52, 0.04, 0.68, 0.53);
+    }
+    54.3333333% {
+      transform: translate(105px, 0px);
+      animation-timing-function: cubic-bezier(0.37, 0.59, 0.74, 0.98);
+    }
+    56.1666667%,
+    100% {
+      transform: translate(0px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-lock2-in {
+    animation-name: pc-intro-lock2-in;
+  }
+  @keyframes pc-intro-lock2-in {
+    0%,
+    53.5333333% {
+      opacity: 0;
+    }
+    55.8%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-lock2 {
+    animation-name: pc-intro-lock2;
+  }
+  @keyframes pc-intro-lock2 {
+    0%,
+    53.5333333% {
+      transform: translate(460px, 0px);
+      animation-timing-function: cubic-bezier(0.52, 0.04, 0.68, 0.53);
+    }
+    57.6666667% {
+      transform: translate(105px, 0px);
+      animation-timing-function: cubic-bezier(0.37, 0.59, 0.74, 0.98);
+    }
+    59.5%,
+    100% {
+      transform: translate(0px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-glide {
+    animation-name: pc-intro-glide;
+  }
+  @keyframes pc-intro-glide {
+    0%,
+    59.6666667% {
+      transform: translate(-290px, 0px);
+      animation-timing-function: cubic-bezier(0.31, 0.03, 0.35, 0.98);
+    }
+    80.6666667%,
+    100% {
+      transform: translate(2510px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-beam {
+    animation-name: pc-intro-beam;
+  }
+  @keyframes pc-intro-beam {
+    0%,
+    59.6666667% {
+      opacity: 0;
+    }
+    61.6666667%,
+    77.6666667% {
+      opacity: 1;
+    }
+    80.6666667%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .pc-intro-active .pc-intro-glint {
+    animation-name: pc-intro-glint;
+  }
+  @keyframes pc-intro-glint {
+    0%,
+    14.7333333% {
+      transform: translate(-50px, 0px);
+      animation-timing-function: cubic-bezier(0.29, 0.03, 0.43, 1);
+    }
+    26.4%,
+    100% {
+      transform: translate(655px, 0px);
+    }
+  }
+  .pc-intro-active .pc-intro-blink {
+    animation-name: pc-intro-blink;
+  }
+  @keyframes pc-intro-blink {
+    0%,
+    14.7333333% {
+      opacity: 0;
+    }
+    17%,
+    23.6666667% {
+      opacity: 1;
+    }
+    26.4%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .pc-intro-active .pc-intro-rush0 {
+    animation-name: pc-intro-rush0;
+  }
+  @keyframes pc-intro-rush0 {
+    0%,
+    31.6% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+      animation-timing-function: cubic-bezier(0.16, 0.65, 0.31, 1);
+    }
+    35.3246667% {
+      transform: translate(0px, 0px) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.65, 1);
+    }
+    41.6666667%,
+    100% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+    }
+  }
+  .pc-intro-active .pc-intro-rush0-on {
+    animation-name: pc-intro-rush0-on;
+  }
+  @keyframes pc-intro-rush0-on {
+    0%,
+    31.6% {
+      opacity: 0;
+    }
+    32.4333333%,
+    40.3333333% {
+      opacity: 1;
+    }
+    41.6666667%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .pc-intro-active .pc-intro-rush1 {
+    animation-name: pc-intro-rush1;
+  }
+  @keyframes pc-intro-rush1 {
+    0%,
+    34.2% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+      animation-timing-function: cubic-bezier(0.16, 0.65, 0.31, 1);
+    }
+    38.7633333% {
+      transform: translate(0px, 0px) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.65, 1);
+    }
+    46.5333333%,
+    100% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+    }
+  }
+  .pc-intro-active .pc-intro-rush1-on {
+    animation-name: pc-intro-rush1-on;
+  }
+  @keyframes pc-intro-rush1-on {
+    0%,
+    34.2% {
+      opacity: 0;
+    }
+    35.0333333%,
+    45.2% {
+      opacity: 1;
+    }
+    46.5333333%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .pc-intro-active .pc-intro-rush2 {
+    animation-name: pc-intro-rush2;
+  }
+  @keyframes pc-intro-rush2 {
+    0%,
+    31.6666667% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+      animation-timing-function: cubic-bezier(0.16, 0.65, 0.31, 1);
+    }
+    37.229% {
+      transform: translate(0px, 0px) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.65, 1);
+    }
+    46.7%,
+    100% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+    }
+  }
+  .pc-intro-active .pc-intro-rush2-on {
+    animation-name: pc-intro-rush2-on;
+  }
+  @keyframes pc-intro-rush2-on {
+    0%,
+    31.6666667% {
+      opacity: 0;
+    }
+    32.5%,
+    45.3666667% {
+      opacity: 1;
+    }
+    46.7%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .pc-intro-active .pc-intro-rush3 {
+    animation-name: pc-intro-rush3;
+  }
+  @keyframes pc-intro-rush3 {
+    0%,
+    33.3333333% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+      animation-timing-function: cubic-bezier(0.16, 0.65, 0.31, 1);
+    }
+    37.576% {
+      transform: translate(0px, 0px) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.65, 1);
+    }
+    44.8%,
+    100% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+    }
+  }
+  .pc-intro-active .pc-intro-rush3-on {
+    animation-name: pc-intro-rush3-on;
+  }
+  @keyframes pc-intro-rush3-on {
+    0%,
+    33.3333333% {
+      opacity: 0;
+    }
+    34.1666667%,
+    43.4666667% {
+      opacity: 1;
+    }
+    44.8%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .pc-intro-active .pc-intro-rush4 {
+    animation-name: pc-intro-rush4;
+  }
+  @keyframes pc-intro-rush4 {
+    0%,
+    36.3333333% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+      animation-timing-function: cubic-bezier(0.16, 0.65, 0.31, 1);
+    }
+    40.6006667% {
+      transform: translate(0px, 0px) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.65, 1);
+    }
+    47.8666667%,
+    100% {
+      transform: translate(0px, 0px) scale(0.03, 1);
+    }
+  }
+  .pc-intro-active .pc-intro-rush4-on {
+    animation-name: pc-intro-rush4-on;
+  }
+  @keyframes pc-intro-rush4-on {
+    0%,
+    36.3333333% {
+      opacity: 0;
+    }
+    37.1666667%,
+    46.5333333% {
+      opacity: 1;
+    }
+    47.8666667%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .pc-intro-active .pc-intro-build {
+    animation-name: pc-intro-build;
+    animation-timing-function: steps(1, end);
+  }
+  .pc-intro-active .pc-intro-still {
+    animation-name: pc-intro-still;
+    animation-timing-function: steps(1, end);
+  }
+  @keyframes pc-intro-build {
+    0% {
+      opacity: 1;
+    }
+    60%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes pc-intro-still {
+    0% {
+      opacity: 0;
+    }
+    60%,
+    100% {
+      opacity: 1;
+    }
+  }
+  .pc-intro-active .pc-intro-light {
+    opacity: 1;
+  }
+}

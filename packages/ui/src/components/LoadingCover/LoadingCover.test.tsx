@@ -1,15 +1,15 @@
 import { type useRender } from '@base-ui/react/use-render'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   createRef,
   type ComponentPropsWithRef,
   type ComponentType,
   type CSSProperties,
   type MouseEvent,
-  type ReactElement,
-  type Ref
+  type Ref,
+  type SVGProps
 } from 'react'
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { afterEach, assert, describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import * as PackageExports from '../..'
 import {
@@ -26,6 +26,26 @@ import {
   type LogoIconProps,
   type RevealAnimationProps
 } from '../..'
+import { RevealAnimation } from '../../animations/RevealAnimation/RevealAnimation'
+
+vi.mock('../../animations/RevealAnimation/RevealAnimation', { spy: true })
+
+vi.mock('../LogoIcon/LogoIcon', async (importActual) => {
+  const actual = await importActual<typeof import('../LogoIcon/LogoIcon')>()
+  return {
+    ...actual,
+    LogoIcon: (props: LogoIconProps) => (
+      <actual.LogoIcon
+        {...props}
+        ref={(svg) => {
+          if (svg) ICON_PROPS.set(svg, props)
+          if (typeof props.ref === 'function') return props.ref(svg)
+          if (props.ref) props.ref.current = svg
+        }}
+      />
+    )
+  }
+})
 
 interface LoadingCoverNamespaceContract {
   Cascade: ComponentType<LoadingCoverCascadeProps>
@@ -65,16 +85,17 @@ type ExpectedLoadingCoverRootProps = Omit<
   useRender.ComponentProps<'div', LoadingCoverRootState>,
   'className' | 'style' | 'ref'
 > & {
+  animationState?: 'idle' | 'paused' | 'running'
   'aria-label'?: string
   className?: string | ((state: LoadingCoverRootState) => string | undefined)
   fullscreen?: boolean
   loading: boolean
-  logo?: ReactElement | null
   ref?: Ref<HTMLElement>
   revealAnimationProps?: LoadingCoverRevealAnimationProps
   style?: CSSProperties | ((state: LoadingCoverRootState) => CSSProperties | undefined)
 }
 
+const ICON_PROPS = new WeakMap<SVGSVGElement, LogoIconProps>()
 const LOADING_COVER_FALLBACK: LoadingCoverNamespaceContract = {
   Cascade: () => null,
   Logo: () => null,
@@ -179,6 +200,38 @@ afterEach(() => {
 })
 
 describe('LoadingCover', () => {
+  function playback(
+    layer: HTMLElement,
+    surface: 'data-reveal-overlay-surface' | 'data-reveal-source' = 'data-reveal-overlay-surface'
+  ) {
+    const svg = getRequiredElement(
+      layer.querySelector<SVGSVGElement>(`[${surface}] [data-loading-cover-logo]`),
+      'Expected a loading icon on the reveal surface'
+    )
+    const props = ICON_PROPS.get(svg)
+    assert.isDefined(props)
+    return props
+  }
+
+  async function completeVisiblePlayback(layer: HTMLElement) {
+    await waitFor(() => expect(playback(layer).loop ?? false).toBe(false))
+    const { animationState, onPlaybackComplete } = playback(layer)
+    expect(animationState).toBe('running')
+    assert(
+      typeof onPlaybackComplete === 'function',
+      'Expected a visible playback completion handler'
+    )
+    await act(async () => {
+      onPlaybackComplete()
+    })
+  }
+
+  async function completeEntrance(layer: HTMLElement) {
+    const overlay = getRevealOverlay(layer)
+    await waitFor(() => expect(getComputedStyle(overlay).clipPath).toBe('inset(0 0 0 0)'))
+    completeCurrentRevealTarget(layer)
+  }
+
   it('UC-001 / UC-019 / EX-007 - exposes the public namespace, corrected Base UI prop aliases, and package assemblies', () => {
     expect(PACKAGE_EXPORTS.LoadingCover).toBeDefined()
     expect(Object.keys(PACKAGE_EXPORTS.LoadingCover).sort()).toEqual(['Cascade', 'Logo', 'Root'])
@@ -199,7 +252,14 @@ describe('LoadingCover', () => {
     expectTypeOf<PublicLoadingCover.Logo.State>().toEqualTypeOf<LoadingCoverLogoState>()
     expectTypeOf<LoadingCoverCascadeProps>().toEqualTypeOf<ExpectedLoadingCoverCascadeProps>()
     expectTypeOf<LoadingCoverRootProps>().toEqualTypeOf<ExpectedLoadingCoverRootProps>()
-    expectTypeOf<LoadingCoverLogoProps>().toMatchTypeOf<LogoIconProps>()
+    expectTypeOf<SVGProps<SVGSVGElement>>().toExtend<LoadingCoverLogoProps>()
+    expectTypeOf<
+      Extract<
+        'variant' | 'animationState' | 'loop' | 'onPlaybackComplete',
+        keyof LoadingCoverLogoProps
+      >
+    >().toBeNever()
+    expectTypeOf<Extract<'logo', keyof LoadingCoverRootProps>>().toBeNever()
     expectTypeOf<LoadingCoverLogoProps['ref']>().toEqualTypeOf<Ref<SVGSVGElement> | undefined>()
     expectTypeOf<LoadingCoverCascadeState>().toEqualTypeOf<{ resolved: boolean }>()
     expectTypeOf<LoadingCoverRootState>().toEqualTypeOf<{
@@ -273,7 +333,7 @@ describe('LoadingCover', () => {
     expect(cascade).not.toHaveAttribute('data-loading-cover-member-count')
   })
 
-  it('UC-002 / UC-003 / UC-004 / UC-005 / UC-016 / UC-018 / EX-001 / CR-002 - completes entrance before an immediate exit and releases content when unreveal starts', async () => {
+  it('UC-002 / UC-003 / UC-004 / UC-005 / UC-016 / UC-018 / EX-001 / CR-002 - finishes entrance and the current icon turn before exiting and releases content when unreveal starts', async () => {
     const onRevealChange = vi.fn()
     const onRevealComplete = vi.fn()
     const onRevealStart = vi.fn()
@@ -326,8 +386,8 @@ describe('LoadingCover', () => {
     expect(revealRoot).toHaveAttribute('data-content-mode', 'flow')
     expect(revealRoot).toHaveAttribute('data-unreveal-behavior', 'continue')
     expect(layer.querySelectorAll('[data-loading-cover-logo]')).toHaveLength(2)
+    await waitFor(() => expect(onRevealStart).toHaveBeenCalledWith(true))
     expect(onRevealChange).toHaveBeenCalledWith(true)
-    expect(onRevealStart).toHaveBeenCalledWith(true)
 
     view.rerender(renderRoot(false))
 
@@ -338,10 +398,18 @@ describe('LoadingCover', () => {
     expect(screen.queryByRole('button', { name: 'edit training plan' })).not.toBeInTheDocument()
     expect(onRevealChange).not.toHaveBeenCalledWith(false)
 
-    completeCurrentRevealTarget(layer)
+    await completeEntrance(layer)
 
+    expect(root).toHaveAttribute('data-loading-cover-state', 'revealed')
+    expect(content).toContainElement(applicationButton)
+    expect(content).toHaveAttribute('inert')
+    expect(screen.getByRole('status')).toHaveTextContent('Loading training plan')
+    expect(onRevealChange).not.toHaveBeenCalledWith(false)
+    expect(onRevealStart).not.toHaveBeenCalledWith(false)
+    await completeVisiblePlayback(layer)
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
 
+    expect(revealRoot).toHaveAttribute('data-active-unreveal-behavior', 'continue')
     expect(onRevealComplete).toHaveBeenCalledWith(true)
     expect(onRevealChange).toHaveBeenCalledWith(false)
     expect(onRevealStart).toHaveBeenCalledWith(false)
@@ -376,6 +444,21 @@ describe('LoadingCover', () => {
     ])
   })
 
+  it('UC-003 / EX-001 - mounts the cover with the hidden Reveal target before requesting entry', async () => {
+    const reveal = vi.mocked(RevealAnimation)
+    reveal.mockClear()
+    const onRevealStart = vi.fn()
+    render(
+      <LoadingCover.Root loading revealAnimationProps={{ onRevealStart }}>
+        Programme
+      </LoadingCover.Root>
+    )
+
+    await waitFor(() => expect(onRevealStart).toHaveBeenCalledWith(true))
+    expect(reveal.mock.calls[0]?.[0].reveal).toBe(false)
+    expect(reveal.mock.calls.at(-1)?.[0].reveal).toBe(true)
+  })
+
   it('UC-003 / UC-010 - unmounts mounted application children only after loading reaches complete coverage', async () => {
     const onRevealComplete = vi.fn()
     const renderRoot = (loading: boolean) => (
@@ -405,7 +488,7 @@ describe('LoadingCover', () => {
     expect(getRevealRoot(layer)).not.toHaveTextContent('covered application action')
     expect(screen.queryByRole('button', { name: 'covered application action' })).toBeNull()
 
-    completeCurrentRevealTarget(layer)
+    await completeEntrance(layer)
 
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'revealed'))
 
@@ -463,6 +546,7 @@ describe('LoadingCover', () => {
     expect(copyScale.style.transform).toContain('scale(1)')
     expect(layer).not.toHaveTextContent('unsafe animation children')
     expect(screen.queryByRole('button', { name: 'unsafe render' })).not.toBeInTheDocument()
+    await waitFor(() => expect(onRevealStart).toHaveBeenCalledWith(true))
     expect(onRevealChange).toHaveBeenCalledTimes(1)
     expect(onRevealChange).toHaveBeenLastCalledWith(true)
     expect(onRevealStart).toHaveBeenCalledTimes(1)
@@ -481,6 +565,7 @@ describe('LoadingCover', () => {
       />
     )
 
+    await completeVisiblePlayback(layer)
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
 
     expect(onRevealChange).toHaveBeenLastCalledWith(false)
@@ -581,7 +666,7 @@ describe('LoadingCover', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading page')
     expect(onDialogRevealStart).not.toHaveBeenCalled()
 
-    completeCurrentRevealTarget(pageLayer)
+    await completeEntrance(pageLayer)
 
     await waitFor(() => expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'revealed'))
 
@@ -612,13 +697,16 @@ describe('LoadingCover', () => {
     expect(dialogContent).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status')).toHaveTextContent('Loading workout editor')
-    expect(onDialogRevealStart.mock.calls.map(([revealed]) => revealed)).toEqual([true])
+    await waitFor(() =>
+      expect(onDialogRevealStart.mock.calls.map(([revealed]) => revealed)).toEqual([true])
+    )
     expect(fullscreenLayer).not.toHaveAttribute('data-loading-cover-stack-rank')
     expect(pageLayer).not.toHaveAttribute('data-loading-cover-stack-rank')
 
-    completeCurrentRevealTarget(fullscreenLayer)
+    await completeEntrance(fullscreenLayer)
     view.rerender(renderTree(false, false))
 
+    await completeVisiblePlayback(fullscreenLayer)
     await waitFor(() =>
       expect(dialogRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
@@ -629,6 +717,7 @@ describe('LoadingCover', () => {
 
     completeCurrentRevealTarget(fullscreenLayer)
 
+    await completeVisiblePlayback(pageLayer)
     await waitFor(() => expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
 
     completeCurrentRevealTarget(pageLayer)
@@ -638,45 +727,122 @@ describe('LoadingCover', () => {
     expect(onDialogRevealStart.mock.calls.map(([revealed]) => revealed)).toEqual([true, false])
   })
 
-  it('UC-009 / UC-010 / UC-020 / EX-002 - renders only duplicate-safe loading marks twice and never duplicates application content', async () => {
-    const renderOptions = (loading: boolean) => (
-      <div>
-        <LoadingCover.Root data-testid="default-root" loading={loading}>
-          <button type="button">application action</button>
-        </LoadingCover.Root>
-        <LoadingCover.Root
-          data-testid="replacement-root"
-          loading
-          logo={
-            <span aria-hidden data-custom-loading-logo="initials">
-              PC
-            </span>
-          }
-        />
-        <LoadingCover.Root data-testid="removed-root" loading logo={null} />
-      </div>
+  it.each([
+    ['revealing', false],
+    ['revealing', true],
+    ['unrevealing', false],
+    ['unrevealing', true]
+  ] as const)(
+    'UC-003 / UC-005 / UC-008 / UC-017 / CR-006 - completes one cycle after switching placement while %s from fullscreen=%s',
+    async (phase, initiallyFullscreen) => {
+      const onRevealChange = vi.fn()
+      const onRevealStart = vi.fn()
+      const onRevealComplete = vi.fn()
+      const tree = (loading: boolean, fullscreen: boolean) => (
+        <LoadingCover.Cascade data-testid="cascade">
+          <LoadingCover.Root
+            animationState="idle"
+            aria-label="Chargement de la séance"
+            data-testid="page"
+            fullscreen={fullscreen}
+            loading={loading}
+            revealAnimationProps={{ onRevealChange, onRevealComplete, onRevealStart }}
+          >
+            <button type="button">Consulter la séance</button>
+          </LoadingCover.Root>
+        </LoadingCover.Cascade>
+      )
+      const view = render(tree(true, initiallyFullscreen))
+      const page = getLoadingRoot('page')
+      const cascade = screen.getByTestId('cascade')
+      const content = getDirectLoadingContent(page)
+      await waitFor(() => expect(onRevealStart).toHaveBeenCalledWith(true))
+      expect(content).toHaveAttribute('inert')
+      expect(screen.getByRole('status')).toHaveTextContent('Chargement de la séance')
+      expect(getLayerFromStatusText('Chargement de la séance').parentElement).toBe(
+        initiallyFullscreen ? document.body : page
+      )
+
+      if (phase === 'revealing') {
+        view.rerender(tree(true, !initiallyFullscreen))
+        expect(screen.getByRole('status')).toHaveTextContent('Chargement de la séance')
+        expect(getLayerFromStatusText('Chargement de la séance').parentElement).toBe(
+          initiallyFullscreen ? page : document.body
+        )
+        expect(content).toHaveAttribute('inert')
+      }
+
+      if (page.dataset.loadingCoverState === 'revealing') {
+        await completeEntrance(getLayerFromStatusText('Chargement de la séance'))
+      }
+      await waitFor(() => expect(page).toHaveAttribute('data-loading-cover-state', 'revealed'))
+      view.rerender(tree(false, phase === 'revealing' ? !initiallyFullscreen : initiallyFullscreen))
+      await waitFor(() => expect(onRevealStart).toHaveBeenCalledWith(false))
+      expect(page).toHaveAttribute('data-loading-cover-state', 'unrevealing')
+      expect(cascade).toHaveAttribute('data-loading-cover-cascade-state', 'pending')
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      const action = screen.getByRole('button', { name: 'Consulter la séance' })
+
+      if (phase === 'unrevealing') view.rerender(tree(false, !initiallyFullscreen))
+      if (page.dataset.loadingCoverState === 'unrevealing') {
+        const layer = getRequiredElement(
+          document.querySelector<HTMLElement>('[data-loading-cover-layer]'),
+          'Expected the active exit layer'
+        )
+        expect(layer.parentElement).toBe(initiallyFullscreen ? page : document.body)
+        completeCurrentRevealTarget(layer)
+      }
+      await waitFor(() => expect(page).toHaveAttribute('data-loading-cover-state', 'hidden'))
+      expect(cascade).toHaveAttribute('data-loading-cover-cascade-state', 'resolved')
+      expect(document.querySelector('[data-loading-cover-layer]')).not.toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(content).not.toHaveAttribute('inert')
+      expect(screen.getByRole('button', { name: 'Consulter la séance' })).toBe(action)
+      expect(onRevealChange.mock.calls).toEqual([[true], [false]])
+      expect(onRevealStart.mock.calls).toEqual([[true], [false]])
+      expect(onRevealComplete.mock.calls).toEqual([[true], [false]])
+    }
+  )
+
+  it('UC-009 / UC-010 / UC-020 / EX-002 - duplicates only the decorative animated icon and follows the parent command', async () => {
+    const renderOptions = (
+      loading: boolean,
+      commands?: { animationState: 'idle' | 'running' | 'paused' }
+    ) => (
+      <LoadingCover.Root data-testid="default-root" loading={loading} {...commands}>
+        <button type="button">application action</button>
+      </LoadingCover.Root>
     )
     const view = render(renderOptions(true))
     const defaultRoot = getLoadingRoot('default-root')
     const defaultLayer = getDirectLoadingLayer(defaultRoot)
-    const replacementLayer = getDirectLoadingLayer(getLoadingRoot('replacement-root'))
-    const removedLayer = getDirectLoadingLayer(getLoadingRoot('removed-root'))
+    const marks = defaultLayer.querySelectorAll('[data-loading-cover-logo]')
 
-    expect(defaultLayer.querySelectorAll('[data-loading-cover-logo]')).toHaveLength(2)
+    expect(marks).toHaveLength(2)
+    for (const mark of marks) {
+      expect(mark).toBeInstanceOf(SVGSVGElement)
+      expect(mark).toHaveAttribute('aria-hidden', 'true')
+    }
     expect(defaultLayer.querySelectorAll('[data-reveal-source]')).toHaveLength(1)
     expect(defaultLayer.querySelectorAll('[data-reveal-overlay-surface]')).toHaveLength(1)
-    expect(replacementLayer.querySelectorAll('[data-custom-loading-logo="initials"]')).toHaveLength(
-      2
-    )
-    expect(replacementLayer.querySelectorAll('[data-loading-cover-logo]')).toHaveLength(0)
-    expect(removedLayer).not.toHaveTextContent('PC')
-    expect(removedLayer.querySelectorAll('[data-loading-cover-logo]')).toHaveLength(0)
+    expect(playback(defaultLayer, 'data-reveal-source').variant).toBe('animated')
+    expect(playback(defaultLayer)).toMatchObject({
+      animationState: 'running',
+      loop: true,
+      variant: 'animated'
+    })
     expect(screen.queryByRole('button', { name: 'application action' })).not.toBeInTheDocument()
     expect(getRevealRoot(defaultLayer)).not.toHaveTextContent('application action')
 
-    completeCurrentRevealTarget(defaultLayer)
+    await completeEntrance(defaultLayer)
+    for (const animationState of ['paused', 'running', 'idle', 'running'] as const) {
+      view.rerender(renderOptions(true, { animationState }))
+      expect(playback(defaultLayer).animationState ?? 'idle').toBe(animationState)
+      if (animationState === 'running') expect(playback(defaultLayer).loop).toBe(true)
+    }
     view.rerender(renderOptions(false))
 
+    await completeVisiblePlayback(defaultLayer)
     await waitFor(() =>
       expect(defaultRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
@@ -716,7 +882,7 @@ describe('LoadingCover', () => {
     expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'revealing')
     expect(getLoadingRoot('panel-root')).toBe(panelRoot)
 
-    completeCurrentRevealTarget(pageLayer)
+    await completeEntrance(pageLayer)
 
     await waitFor(() => expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'revealed'))
 
@@ -725,17 +891,20 @@ describe('LoadingCover', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status')).toHaveTextContent('Loading page')
 
-    completeCurrentRevealTarget(panelLayer)
+    await completeEntrance(panelLayer)
     view.rerender(renderTree(false, false))
 
+    await completeVisiblePlayback(panelLayer)
     await waitFor(() =>
       expect(panelRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
 
     expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'revealed')
+    expect(playback(pageLayer).loop).toBe(true)
 
     completeCurrentRevealTarget(panelLayer)
 
+    await completeVisiblePlayback(pageLayer)
     await waitFor(() => expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
   })
 
@@ -763,7 +932,7 @@ describe('LoadingCover', () => {
       expect(initialPanelRoot).toHaveAttribute('data-loading-cover-state', 'revealing')
     )
 
-    completeCurrentRevealTarget(pageLayer)
+    await completeEntrance(pageLayer)
 
     await waitFor(() => expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'revealed'))
 
@@ -783,7 +952,7 @@ describe('LoadingCover', () => {
     expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'revealed')
     expect(onPageRevealChange.mock.calls.map(([revealed]) => revealed)).toEqual([true])
 
-    completeCurrentRevealTarget(panelLayer)
+    await completeEntrance(panelLayer)
 
     await waitFor(() =>
       expect(remountedPanelRoot).toHaveAttribute('data-loading-cover-state', 'revealed')
@@ -791,6 +960,7 @@ describe('LoadingCover', () => {
 
     view.rerender(renderTree(false, false))
 
+    await completeVisiblePlayback(panelLayer)
     await waitFor(() =>
       expect(remountedPanelRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
@@ -803,10 +973,108 @@ describe('LoadingCover', () => {
     await waitFor(() =>
       expect(remountedPanelRoot).toHaveAttribute('data-loading-cover-state', 'hidden')
     )
+    await completeVisiblePlayback(pageLayer)
     await waitFor(() => expect(pageRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
 
     expect(onPageRevealChange.mock.calls.map(([revealed]) => revealed)).toEqual([true, false])
   })
+
+  it.each(['idle', 'paused', 'reduced motion'] as const)(
+    'UC-005 / UC-007 / UC-011 / UC-012 / UC-024 / CR-004 - waits for the remounted nested panel in %s',
+    async (mode) => {
+      const reduced = mode === 'reduced motion'
+      if (reduced) vi.stubGlobal('matchMedia', createMatchMedia(true))
+      const animationState = reduced ? 'running' : mode
+      const onRevealChange = vi.fn()
+      const onRevealComplete = vi.fn()
+      const onRevealStart = vi.fn()
+      const exits: string[] = []
+      const tree = (pageLoading: boolean, panelLoading: boolean) => {
+        const panel = (
+          <LoadingCover.Root
+            animationState={animationState}
+            data-testid="panel"
+            loading={panelLoading}
+            revealAnimationProps={{
+              onRevealComplete: (visible) => {
+                if (!visible) exits.push('panel hidden')
+              }
+            }}
+          >
+            Données du panneau
+          </LoadingCover.Root>
+        )
+        return (
+          <LoadingCover.Cascade data-testid="outer">
+            <LoadingCover.Root
+              animationState={animationState}
+              data-testid="page"
+              loading={pageLoading}
+              revealAnimationProps={{
+                onRevealChange,
+                onRevealComplete,
+                onRevealStart: (visible) => {
+                  onRevealStart(visible)
+                  if (!visible) exits.push('page exiting')
+                }
+              }}
+            >
+              <LoadingCover.Cascade data-testid="inner">
+                {reduced ? <LoadingCover.Cascade>{panel}</LoadingCover.Cascade> : panel}
+              </LoadingCover.Cascade>
+            </LoadingCover.Root>
+          </LoadingCover.Cascade>
+        )
+      }
+      const view = render(tree(true, true))
+      const page = getLoadingRoot('page')
+      const layer = getDirectLoadingLayer(page)
+      const content = getDirectLoadingContent(page)
+      if (!reduced) await completeEntrance(layer)
+      await waitFor(() => expect(page).toHaveAttribute('data-loading-cover-state', 'revealed'))
+      expect(screen.queryByTestId('panel')).not.toBeInTheDocument()
+
+      view.rerender(tree(false, true))
+      const panel = await screen.findByTestId('panel')
+      const panelLayer = getDirectLoadingLayer(panel)
+      if (!reduced) await completeEntrance(panelLayer)
+      await waitFor(() => expect(panel).toHaveAttribute('data-loading-cover-state', 'revealed'))
+      expect(screen.getByTestId('inner')).toHaveAttribute(
+        'data-loading-cover-cascade-state',
+        'pending'
+      )
+      expect(page).toHaveAttribute('data-loading-cover-state', 'revealed')
+      expect(content).toHaveAttribute('inert')
+      expect(content).toHaveAttribute('aria-busy', 'true')
+      expect(onRevealChange.mock.calls).toEqual([[true]])
+      expect(onRevealStart.mock.calls).toEqual([[true]])
+
+      view.rerender(tree(false, false))
+      if (!reduced) {
+        await waitFor(() =>
+          expect(panel).toHaveAttribute('data-loading-cover-state', 'unrevealing')
+        )
+        expect(page).toHaveAttribute('data-loading-cover-state', 'revealed')
+        expect(content).toHaveAttribute('inert')
+        expect(onRevealChange.mock.calls).toEqual([[true]])
+        expect(onRevealStart.mock.calls).toEqual([[true]])
+        completeCurrentRevealTarget(panelLayer)
+        await waitFor(() => expect(page).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
+        completeCurrentRevealTarget(layer)
+      }
+      await waitFor(() => expect(page).toHaveAttribute('data-loading-cover-state', 'hidden'))
+      expect(panel).toHaveAttribute('data-loading-cover-state', 'hidden')
+      expect(exits).toEqual(['panel hidden', 'page exiting'])
+      expect(content).not.toHaveAttribute('inert')
+      expect(screen.getByTestId('outer')).toHaveAttribute(
+        'data-loading-cover-cascade-state',
+        'resolved'
+      )
+      expect(onRevealChange.mock.calls).toEqual([[true], [false]])
+      expect(onRevealStart.mock.calls).toEqual([[true], [false]])
+      expect(onRevealComplete.mock.calls).toEqual([[true], [false]])
+    }
+  )
 
   it('UC-012 / EX-005 - recursively aggregates current Root and Cascade membership and resolves removal or emptiness', async () => {
     const renderTree = (showMember: boolean, loading: boolean) => (
@@ -865,11 +1133,12 @@ describe('LoadingCover', () => {
     const parentRoot = getLoadingRoot('parent-root')
     const parentLayer = getDirectLoadingLayer(parentRoot)
 
-    completeCurrentRevealTarget(parentLayer)
+    await completeEntrance(parentLayer)
     view.rerender(renderTree(false, true))
 
     const childRoot = await screen.findByTestId('child-root')
 
+    await completeVisiblePlayback(parentLayer)
     await waitFor(() =>
       expect(parentRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
@@ -901,11 +1170,12 @@ describe('LoadingCover', () => {
     const parentRoot = getLoadingRoot('parent-root')
     const parentLayer = getDirectLoadingLayer(parentRoot)
 
-    completeCurrentRevealTarget(parentLayer)
+    await completeEntrance(parentLayer)
     view.rerender(renderTree(false, false))
 
     const childRoot = await screen.findByTestId('child-root')
 
+    await completeVisiblePlayback(parentLayer)
     await waitFor(() =>
       expect(parentRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
@@ -916,6 +1186,7 @@ describe('LoadingCover', () => {
 
     const childLayer = getDirectLoadingLayer(childRoot)
 
+    expect(playback(parentLayer)).toMatchObject({ animationState: 'running', loop: true })
     expect(childRoot).toBeInTheDocument()
     expect(childRoot).toHaveAttribute('data-loading-cover-state', 'revealing')
     expect(getDirectLoadingContent(parentRoot)).toHaveAttribute('inert')
@@ -928,8 +1199,9 @@ describe('LoadingCover', () => {
     expect(childRoot).toBeInTheDocument()
     expect(childRoot).toHaveAttribute('data-loading-cover-state', 'revealing')
 
-    completeCurrentRevealTarget(childLayer)
+    await completeEntrance(childLayer)
 
+    await completeVisiblePlayback(childLayer)
     await waitFor(() =>
       expect(childRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
@@ -943,6 +1215,7 @@ describe('LoadingCover', () => {
 
     completeCurrentRevealTarget(parentLayer)
 
+    await completeVisiblePlayback(parentLayer)
     await waitFor(() =>
       expect(parentRoot).toHaveAttribute('data-loading-cover-state', 'unrevealing')
     )
@@ -972,7 +1245,7 @@ describe('LoadingCover', () => {
 
     expect(initiallyMountedButton).toBeInTheDocument()
 
-    completeCurrentRevealTarget(layer)
+    await completeEntrance(layer)
 
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'revealed'))
 
@@ -980,6 +1253,7 @@ describe('LoadingCover', () => {
 
     view.rerender(renderRoot(false))
 
+    await completeVisiblePlayback(layer)
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
 
     const applicationButton = screen.getByRole('button', { name: 'application action' })
@@ -991,6 +1265,7 @@ describe('LoadingCover', () => {
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'revealing'))
 
     expect(applicationButton).toBeInTheDocument()
+    expect(playback(layer)).toMatchObject({ animationState: 'running', loop: true })
     expect(getDirectLoadingContent(root)).toContainElement(applicationButton)
     expect(screen.queryByRole('button', { name: 'application action' })).not.toBeInTheDocument()
     expect(getDirectLoadingContent(root)).toHaveAttribute('inert')
@@ -1003,8 +1278,9 @@ describe('LoadingCover', () => {
     expect(onRevealChange.mock.calls.map(([revealed]) => revealed)).toEqual([true, false, true])
     expect(onRevealStart.mock.calls.map(([revealed]) => revealed)).toEqual([true, false, true])
 
-    completeCurrentRevealTarget(layer)
+    await completeEntrance(layer)
 
+    await completeVisiblePlayback(layer)
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
 
     expect(applicationButton).toBeInTheDocument()
@@ -1166,8 +1442,10 @@ describe('LoadingCover', () => {
 
     expect(applicationContent).toBeInTheDocument()
 
+    await waitFor(() => expect(onRevealStart).toHaveBeenCalledWith(true))
     view.rerender(renderRoot(false, 'top-to-bottom'))
 
+    await completeVisiblePlayback(getDirectLoadingLayer(root))
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
 
     expect(onRevealComplete).not.toHaveBeenCalledWith(true)
@@ -1183,6 +1461,254 @@ describe('LoadingCover', () => {
     await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'hidden'))
 
     expect(onRevealComplete.mock.calls.map(([revealed]) => revealed)).toEqual([false])
+  })
+
+  it('UC-022 / UC-016 / UC-018 / EX-001 - waits for the visible turn and keeps the icon idle throughout unreveal', async () => {
+    const onRevealChange = vi.fn()
+    const onRevealStart = vi.fn()
+    const renderRoot = (loading: boolean, command?: { animationState: 'running' | 'paused' }) => (
+      <LoadingCover.Cascade data-testid="cascade">
+        <LoadingCover.Root
+          data-testid="root"
+          loading={loading}
+          {...command}
+          revealAnimationProps={{ onRevealChange, onRevealStart }}
+          render={(props, state) => <section {...props} data-busy={state.busy} />}
+        >
+          <button type="button">Consulter la séance</button>
+        </LoadingCover.Root>
+      </LoadingCover.Cascade>
+    )
+    const view = render(renderRoot(true))
+    const root = getLoadingRoot('root')
+    const layer = getDirectLoadingLayer(root)
+    const content = getDirectLoadingContent(root)
+
+    await completeEntrance(layer)
+    expect(playback(layer).loop).toBe(true)
+    view.rerender(renderRoot(false))
+    await waitFor(() => expect(playback(layer).loop ?? false).toBe(false))
+    const action = screen.getByText('Consulter la séance')
+    const source = playback(layer, 'data-reveal-source')
+    await act(async () => {
+      source.onPlaybackComplete?.()
+    })
+
+    expect(root).toHaveAttribute('data-loading-cover-state', 'revealed')
+    expect(root).not.toHaveAttribute('data-loading')
+    expect(root).toHaveAttribute('data-busy', 'true')
+    expect(content).toContainElement(action)
+    expect(content).toHaveAttribute('inert')
+    expect(content).toHaveAttribute('aria-busy', 'true')
+    expect(content).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    expect(screen.getByTestId('cascade')).toHaveAttribute(
+      'data-loading-cover-cascade-state',
+      'pending'
+    )
+    expect(onRevealChange).not.toHaveBeenCalledWith(false)
+    expect(onRevealStart).not.toHaveBeenCalledWith(false)
+
+    await completeVisiblePlayback(layer)
+    expect(root).toHaveAttribute('data-loading-cover-state', 'unrevealing')
+    expect(root).toHaveAttribute('data-busy', 'false')
+    expect(screen.getByRole('button', { name: 'Consulter la séance' })).toBe(action)
+    expect(playback(layer).animationState ?? 'idle').toBe('idle')
+    for (const animationState of ['paused', 'running'] as const) {
+      view.rerender(renderRoot(false, { animationState }))
+      expect(playback(layer).animationState ?? 'idle').toBe('idle')
+    }
+    expect(onRevealChange.mock.calls).toEqual([[true], [false]])
+    expect(onRevealStart.mock.calls).toEqual([[true], [false]])
+
+    completeCurrentRevealTarget(layer)
+    await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'hidden'))
+    expect(layer).not.toBeInTheDocument()
+  })
+
+  it.each(['local', 'descendant'] as const)(
+    'UC-023 / EX-002 / EX-004 - cancels a pending end when %s loading resumes',
+    async (request) => {
+      const onRevealChange = vi.fn()
+      const tree = (loading: boolean, childLoading: boolean) => (
+        <LoadingCover.Cascade>
+          <LoadingCover.Root
+            loading={loading}
+            data-testid="parent"
+            revealAnimationProps={{ onRevealChange }}
+          >
+            <LoadingCover.Root loading={childLoading} data-testid="child">
+              Séance
+            </LoadingCover.Root>
+          </LoadingCover.Root>
+        </LoadingCover.Cascade>
+      )
+      const view = render(tree(true, false))
+      const parent = getLoadingRoot('parent')
+      const layer = getDirectLoadingLayer(parent)
+      await completeEntrance(layer)
+      view.rerender(tree(false, false))
+      await waitFor(() => expect(playback(layer).loop ?? false).toBe(false))
+      const staleEnd = playback(layer).onPlaybackComplete
+      assert(typeof staleEnd === 'function', 'Expected a pending playback completion handler')
+      const child = getLoadingRoot('child')
+
+      view.rerender(tree(request === 'local', request === 'descendant'))
+      expect(playback(layer)).toMatchObject({ animationState: 'running', loop: true })
+      await act(async () => {
+        staleEnd()
+      })
+      expect(parent).toHaveAttribute('data-loading-cover-state', 'revealed')
+      expect(getDirectLoadingContent(parent)).toHaveAttribute('inert')
+      expect(onRevealChange.mock.calls).toEqual([[true]])
+
+      if (request === 'descendant') {
+        expect(getLoadingRoot('child')).toBe(child)
+        const childLayer = getDirectLoadingLayer(child)
+        view.rerender(tree(false, false))
+        await completeEntrance(childLayer)
+        await completeVisiblePlayback(childLayer)
+        expect(playback(layer).loop).toBe(true)
+        completeCurrentRevealTarget(childLayer)
+      } else {
+        view.rerender(tree(false, false))
+      }
+      await waitFor(() => expect(playback(layer).loop ?? false).toBe(false))
+      await act(async () => {
+        staleEnd()
+      })
+      expect(parent).toHaveAttribute('data-loading-cover-state', 'revealed')
+      await completeVisiblePlayback(layer)
+      expect(onRevealChange.mock.calls).toEqual([[true], [false]])
+    }
+  )
+
+  it.each(['idle', 'paused'] as const)(
+    'UC-023 / UC-024 / CR-008 - stays covered when a panel restarts as the waiting parent switches to %s',
+    async (command) => {
+      const onRevealChange = vi.fn()
+      const onRevealStart = vi.fn()
+      const onRevealComplete = vi.fn()
+      const tree = (
+        loading: boolean,
+        panelLoading: boolean,
+        animationState: 'running' | 'idle' | 'paused'
+      ) => (
+        <LoadingCover.Cascade>
+          <LoadingCover.Root
+            animationState={animationState}
+            data-testid="page"
+            loading={loading}
+            revealAnimationProps={{ onRevealChange, onRevealComplete, onRevealStart }}
+          >
+            <LoadingCover.Root animationState="idle" data-testid="panel" loading={panelLoading}>
+              Séance
+            </LoadingCover.Root>
+          </LoadingCover.Root>
+        </LoadingCover.Cascade>
+      )
+      const view = render(tree(true, false, 'running'))
+      const page = getLoadingRoot('page')
+      const layer = getDirectLoadingLayer(page)
+      const content = getDirectLoadingContent(page)
+      await completeEntrance(layer)
+      view.rerender(tree(false, false, 'running'))
+      await waitFor(() => expect(playback(layer).loop ?? false).toBe(false))
+      expect(playback(layer).animationState).toBe('running')
+      expect(page).toHaveAttribute('data-loading-cover-state', 'revealed')
+      const panel = getLoadingRoot('panel')
+
+      view.rerender(tree(false, true, command))
+      expect(page).toHaveAttribute('data-loading-cover-state', 'revealed')
+      expect(content).toHaveAttribute('inert')
+      expect(content).toHaveAttribute('aria-busy', 'true')
+      expect(playback(layer).animationState ?? 'idle').toBe(command)
+      expect(onRevealChange.mock.calls).toEqual([[true]])
+      expect(onRevealStart.mock.calls).toEqual([[true]])
+
+      const panelLayer = getDirectLoadingLayer(panel)
+      await completeEntrance(panelLayer)
+      view.rerender(tree(false, false, command))
+      await waitFor(() => expect(panel).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
+      expect(page).toHaveAttribute('data-loading-cover-state', 'revealed')
+      expect(content).toHaveAttribute('inert')
+      expect(onRevealChange.mock.calls).toEqual([[true]])
+      expect(onRevealStart.mock.calls).toEqual([[true]])
+
+      completeCurrentRevealTarget(panelLayer)
+      await waitFor(() => expect(page).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
+      expect(panel).toHaveAttribute('data-loading-cover-state', 'hidden')
+      expect(content).not.toHaveAttribute('inert')
+      completeCurrentRevealTarget(layer)
+      await waitFor(() => expect(page).toHaveAttribute('data-loading-cover-state', 'hidden'))
+      expect(onRevealChange.mock.calls).toEqual([[true], [false]])
+      expect(onRevealStart.mock.calls).toEqual([[true], [false]])
+      expect(onRevealComplete.mock.calls).toEqual([[true], [false]])
+    }
+  )
+
+  it.each(['idle', 'paused'] as const)(
+    'UC-024 / UC-014 / EX-002 - leaves without a turn in %s and restores the parent command on interruption',
+    async (animationState) => {
+      const view = render(<LoadingCover.Root data-testid="root" loading />)
+      const root = getLoadingRoot('root')
+      const layer = getDirectLoadingLayer(root)
+      await completeEntrance(layer)
+      expect(playback(layer).animationState).toBe('running')
+
+      view.rerender(
+        <LoadingCover.Root data-testid="root" loading animationState={animationState} />
+      )
+      view.rerender(
+        <LoadingCover.Root data-testid="root" loading={false} animationState={animationState} />
+      )
+      await waitFor(() => expect(root).toHaveAttribute('data-loading-cover-state', 'unrevealing'))
+      expect(playback(layer).animationState ?? 'idle').toBe('idle')
+      expect(getDirectLoadingContent(root)).not.toHaveAttribute('inert')
+
+      view.rerender(
+        <LoadingCover.Root data-testid="root" loading animationState={animationState} />
+      )
+      expect(root).toHaveAttribute('data-loading-cover-state', 'revealing')
+      expect(playback(layer).animationState ?? 'idle').toBe(animationState)
+    }
+  )
+
+  it('UC-024 / UC-007 / EX-008 - releases a pending final turn immediately when reduced motion is enabled', async () => {
+    const preference = Object.assign(new EventTarget(), {
+      matches: false,
+      media: '(prefers-reduced-motion: reduce)'
+    })
+    vi.stubGlobal('matchMedia', (query: string) =>
+      query === preference.media ? preference : createMatchMedia(false)(query)
+    )
+    const onRevealComplete = vi.fn()
+    const renderRoot = (loading: boolean) => (
+      <LoadingCover.Root
+        data-testid="root"
+        loading={loading}
+        revealAnimationProps={{ onRevealComplete }}
+      >
+        Séance
+      </LoadingCover.Root>
+    )
+    const view = render(renderRoot(true))
+    const root = getLoadingRoot('root')
+    const layer = getDirectLoadingLayer(root)
+    await completeEntrance(layer)
+    view.rerender(renderRoot(false))
+    await waitFor(() => expect(playback(layer).loop ?? false).toBe(false))
+    expect(root).toHaveAttribute('data-loading-cover-state', 'revealed')
+
+    await act(async () => {
+      preference.matches = true
+      preference.dispatchEvent(
+        Object.assign(new Event('change'), { matches: true, media: preference.media })
+      )
+    })
+    expect(root).toHaveAttribute('data-loading-cover-state', 'hidden')
+    expect(getDirectLoadingContent(root)).not.toHaveAttribute('inert')
+    expect(onRevealComplete.mock.calls).toEqual([[true], [false]])
   })
 
   it('UC-008 / UC-015 - keeps overlapping fullscreen peers on one intentionally unordered public tier', async () => {

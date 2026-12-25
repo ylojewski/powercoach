@@ -1,120 +1,79 @@
 ---
-revision: 4
-date: 2026-08-21
+revision: 6
+date: 2026-12-24
 ---
 
 # LoadingCover
 
 ## Overview
 
-LoadingCover presents a branded loading surface over application content and
-coordinates when that surface may leave. It exposes the public
-`LoadingCover.Cascade`, `LoadingCover.Root`, and `LoadingCover.Logo` parts.
+`LoadingCover` recouvre une zone de l’application ou tout l’écran pendant
+un chargement. La couverture entre et se retire avec
+[RevealAnimation](../animations/RevealAnimation.md). Elle montre au centre
+[LogoIcon](LogoIcon.md) en couleur héritée. Lorsque le contenu est prêt, elle
+laisse finir le tour du logo en cours avant de découvrir l’écran.
 
-Root is local by default and can cover the viewport with `fullscreen`. It owns
-the loading lifecycle, keeps application children visible beneath the moving
-cover until complete coverage, conditionally unmounts them only while fully
-covered, and composes the public CSS `RevealAnimation` for entrance and
-continuing exit. LoadingCover introduces no artificial minimum loading
-duration.
-
-Cascade opts nested Roots into recursive completion coordination. A coordinated
-Root waits until its own `loading` value is false, its entrance is complete,
-and every current descendant member is hidden before it begins unreveal. Roots
-outside Cascade remain independent.
-
-LoadingCover uses the CSS animation engine. Direction, clip-path geometry,
-300ms duration, cubic-bezier(0.4, 0, 0.2, 1) easing, interruption geometry,
-callbacks, continue reset, and reduced-motion target completion follow the
-public `RevealAnimation` contract.
+`LoadingCover.Cascade` permet à une couverture de rester en place jusqu’à
+la disparition complète des couvertures qu’elle contient. Sans cette partie,
+chaque couverture suit son propre cycle.
 
 ## Anatomy
 
-Import the compound family and assemble its public parts:
-
 ```tsx
 import { LoadingCover } from '@powercoach/ui'
-;<LoadingCover.Cascade>
-  <LoadingCover.Root loading={pageLoading}>
-    <main>
-      <LoadingCover.Root loading={panelLoading}>
-        <section>training plan</section>
+
+export function Programme({ pageEnCours = true, panneauEnCours = true }) {
+  return (
+    <LoadingCover.Cascade>
+      <LoadingCover.Root loading={pageEnCours} className="min-h-72">
+        <main>
+          <LoadingCover.Root loading={panneauEnCours} className="min-h-40">
+            <section>Programme d’entraînement</section>
+          </LoadingCover.Root>
+        </main>
       </LoadingCover.Root>
-    </main>
-  </LoadingCover.Root>
-</LoadingCover.Cascade>
+    </LoadingCover.Cascade>
+  )
+}
 ```
 
-- `LoadingCover.Cascade`: opts its Root and nested Cascade descendants into
-  nearest-coordinator completion aggregation without adding a visual layer.
-- `LoadingCover.Root`: owns one application-content wrapper, one conditional
-  loading layer, local or fullscreen placement, accessibility blocking, status
-  announcement, RevealAnimation control, and descendant coordination.
-- `LoadingCover.Logo`: composes the legacy `LogoIcon` as the default decorative
-  loading mark.
-
-The default owned structure is:
+- `LoadingCover.Cascade` coordonne les descendants sans ajouter de couche visuelle.
+- `LoadingCover.Root` gère le contenu, le placement de la couche, l’annonce de chargement, le blocage des interactions et la sortie.
+- `LoadingCover.Logo` présente l’icône décorative de la couverture. `Root` l’inclut automatiquement.
 
 ```text
 Cascade
 └── Root
-    ├── application content
-    └── local layer or portaled fullscreen layer
-        ├── live status
+    ├── Contenu de l’application
+    └── Couche locale ou en plein écran
+        ├── Annonce de chargement
         └── RevealAnimation
-            ├── real loading surface
-            └── inverted decorative overlay surface
+            ├── Source transparente, logo masqué
+            └── Surface inversée découpée, logo visible
 ```
-
-The public inspection contract is:
-
-- `data-loading-cover-cascade` identifies Cascade.
-- `data-loading-cover-cascade-state` identifies its aggregate `resolved` or
-  `pending` state.
-- `data-loading-cover-root` identifies Root.
-- `data-loading-cover-state` identifies Root's `hidden`, `revealing`,
-  `revealed`, or `unrevealing` visual state.
-- `data-loading-cover-content` identifies the application-content wrapper.
-- `data-loading-cover-layer` identifies the active local or fullscreen visual
-  layer.
-- `data-loading-cover-status` identifies the active live status node.
-- `data-loading-cover-logo` identifies each default Logo presentation.
-- RevealAnimation retains ownership of `data-motion="reveal"`,
-  `data-content-mode`, `data-unreveal-behavior`,
-  `data-active-unreveal-behavior`, and every `data-reveal-*` attribute.
 
 ## Examples
 
-### EX-001 - Default local loading cycle
+### EX-001 - Charger une zone de la page
 
-Context: A consumer needs a local loading cover whose content becomes available
-as soon as the canonical entrance and exit permit it.
+Context: Une personne lance un chargement local puis le termine, éventuellement pendant l’entrée. La zone garde sa hauteur même en l’absence du contenu.
 
-Expected behavior: The Root has stable local geometry, starts hidden with its
-content mounted, and uses the default Logo and Loading announcement. Starting
-loading immediately blocks the content but keeps it mounted and visible through
-the uncovered region while the Foreground cover completes a left-to-right
-300ms CSS entrance. Stopping loading during that entrance does not reverse it,
-unmount the content, or request a premature false target. After complete
-coverage, loading that remains true may unmount the content; loading that is
-already false preserves it continuously and permits a continuing exit with no
-1000ms delay. Interaction and accessibility are restored when unreveal begins.
-The visible output reports the actual RevealAnimation lifecycle.
+Expected behavior: Le contenu reste visible dans la partie découverte et devient immédiatement inaccessible. La couverture entre de gauche à droite en 300 ms. Une fin anticipée laisse l’entrée se terminer et préserve le contenu. Lorsque la page est prête, le tour en cours se termine. La sortie se poursuit dans le même sens avec le logo complet et fixe. Le contenu redevient interactif au début du retrait. La sortie affiche les phases signalées par RevealAnimation.
 
-Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-010, UC-016, UC-017, UC-018
+Covers: UC-001, UC-002, UC-003, UC-004, UC-005, UC-010, UC-016, UC-017, UC-018, UC-022
 
 ```tsx
 import { Button, LoadingCover } from '@powercoach/ui'
 import * as React from 'react'
 
-export function LocalLoadingCycle() {
+export function ChargementLocal() {
   const [loading, setLoading] = React.useState(false)
   const [phase, setPhase] = React.useState('hidden')
 
   return (
     <div className="grid gap-4">
       <Button type="button" onClick={() => setLoading((value) => !value)}>
-        {loading ? 'finish loading' : 'start loading'}
+        {loading ? 'Terminer' : 'Charger'}
       </Button>
 
       <LoadingCover.Root
@@ -125,61 +84,66 @@ export function LocalLoadingCycle() {
           onRevealComplete: (revealed) => setPhase(revealed ? 'revealed' : 'hidden')
         }}
       >
-        <section className="p-6">athlete training plan</section>
+        <section className="p-6">programme de l’athlète</section>
       </LoadingCover.Root>
 
-      <output aria-live="polite">cover phase: {phase}</output>
+      <output aria-live="polite">Phase de couverture {phase}</output>
     </div>
   )
 }
 ```
 
-### EX-002 - Default, replacement, and removed Logo
+### EX-002 - Commander la lecture et terminer un chargement
 
-Context: A consumer needs the default branded mark, one deterministic custom
-indicator, and one logo-free loading surface.
+Context: La personne peut suspendre le logo, reprendre sa lecture ou le remettre au repos, terminer le chargement, puis le relancer pendant l’attente ou la sortie.
 
-Expected behavior: The first Root automatically uses LoadingCover.Logo and the
-legacy LogoIcon. The second duplicates only its decorative, noninteractive,
-duplicate-safe PC element. The third renders no mark. Each fully revealed
-surface uses Foreground with its default or replacement mark in Background,
-and none of the marks creates accessible content or an interaction target.
+Expected behavior: L’icône de `4rem` de côté suit le thème. La boucle joue par défaut. La pause garde l’image courante, le repos présente le dessin complet. Une fin demandée en pause ou au repos laisse sortir la couverture sans attendre la lecture. Pendant le retrait, le logo reste au repos, même si la commande affichée change. Un nouveau chargement annule l’attente ou interrompt le retrait.
 
-Covers: UC-009, UC-010, UC-020
+Covers: UC-009, UC-010, UC-014, UC-020, UC-022, UC-023, UC-024
 
 ```tsx
-import { LoadingCover } from '@powercoach/ui'
+import { Button, LoadingCover } from '@powercoach/ui'
+import { useState } from 'react'
 
-export function LoadingLogoOptions() {
+export function LectureDuLogo() {
+  const [chargement, charger] = useState(true)
+  const [etat, choisir] = useState<'idle' | 'running' | 'paused'>('running')
+  const [phase, afficher] = useState('hidden')
+
   return (
-    <div className="grid grid-cols-3 gap-4">
-      <LoadingCover.Root loading className="h-40" />
+    <div className="grid gap-4">
+      <div>
+        <Button onClick={() => choisir('idle')}>Repos</Button>
+        <Button onClick={() => choisir('running')}>Lire</Button>
+        <Button onClick={() => choisir('paused')}>Pause</Button>
+        <Button onClick={() => charger((valeur) => !valeur)}>
+          {chargement ? 'Terminer' : 'Relancer'}
+        </Button>
+      </div>
       <LoadingCover.Root
-        loading
-        className="h-40"
-        logo={
-          <span aria-hidden className="font-bold" data-custom-loading-logo="initials">
-            PC
-          </span>
-        }
-      />
-      <LoadingCover.Root loading className="h-40" logo={null} />
+        loading={chargement}
+        animationState={etat}
+        className="min-h-48"
+        revealAnimationProps={{
+          onRevealStart: (visible) => afficher(visible ? 'revealing' : 'unrevealing'),
+          onRevealComplete: (visible) => afficher(visible ? 'revealed' : 'hidden')
+        }}
+      >
+        <button type="button">Consulter la séance</button>
+      </LoadingCover.Root>
+      <output>
+        Commande {etat} · Phase {phase} · {chargement ? 'En cours' : 'Prêt'}
+      </output>
     </div>
   )
 }
 ```
 
-### EX-003 - Configured RevealAnimation
+### EX-003 - Changer la direction de la couverture
 
-Context: A consumer needs a different approved reveal direction and visible
-lifecycle feedback without taking ownership of LoadingCover's target or
-continue behavior.
+Context: Une page demande une entrée de haut en bas et affiche la dernière étape signalée par l’animation.
 
-Expected behavior: The cover uses top-to-bottom as the consumer-selected
-direction while Root continues to own `reveal`, flow content, scale 1, and
-continue unreveal. Alignment, offsets, direction, and all lifecycle callbacks
-pass through. Consumer callbacks run once for the actual RevealAnimation target
-without replacing Root bookkeeping.
+Expected behavior: Les options de direction, d’alignement et de décalage sont transmises. La couverture garde la main sur les cibles, le mode de contenu, l’échelle et la sortie continue. Chaque rappel signale une seule fois son étape réelle. Un changement de direction place immédiatement la couche sur sa cible sans produire de rappel supplémentaire.
 
 Covers: UC-006, UC-021
 
@@ -187,14 +151,14 @@ Covers: UC-006, UC-021
 import { Button, LoadingCover } from '@powercoach/ui'
 import * as React from 'react'
 
-export function ConfiguredLoadingReveal() {
+export function SensDeLecture() {
   const [loading, setLoading] = React.useState(false)
   const [message, setMessage] = React.useState('hidden')
 
   return (
     <div className="grid gap-4">
       <Button type="button" onClick={() => setLoading((value) => !value)}>
-        toggle loading
+        Changer le chargement
       </Button>
       <LoadingCover.Root
         loading={loading}
@@ -203,12 +167,14 @@ export function ConfiguredLoadingReveal() {
           direction: 'top-to-bottom',
           alignX: 'start',
           offsetX: 8,
-          onRevealChange: (revealed) => setMessage(revealed ? 'target revealed' : 'target hidden'),
-          onRevealStart: (revealed) => setMessage(revealed ? 'entry started' : 'exit started'),
-          onRevealComplete: (revealed) => setMessage(revealed ? 'entry complete' : 'exit complete')
+          onRevealChange: (revealed) => setMessage(revealed ? 'cible visible' : 'cible masquée'),
+          onRevealStart: (revealed) =>
+            setMessage(revealed ? 'début de l’entrée' : 'début de la sortie'),
+          onRevealComplete: (revealed) =>
+            setMessage(revealed ? 'entrée terminée' : 'sortie terminée')
         }}
       >
-        <section className="p-6">configured loading content</section>
+        <section className="p-6">contenu à dévoiler</section>
       </LoadingCover.Root>
       <output aria-live="polite">{message}</output>
     </div>
@@ -216,48 +182,38 @@ export function ConfiguredLoadingReveal() {
 }
 ```
 
-### EX-004 - Parent waits for a nested Root
+### EX-004 - Attendre la disparition du panneau
 
-Context: A page cover must remain opaque until a nested panel cover has
-completely left, including when the panel starts loading again during the page
-exit.
+Context: Une page reste couverte tant qu’un panneau imbriqué charge, y compris si ce panneau redémarre pendant la sortie de la page.
 
-Expected behavior: During page entrance, the mounted page and panel remain
-visible through the uncovered region and their memberships stay live. After
-complete coverage, page children either remain continuous when page loading is
-already false or remount behind the opaque cover after a sustained loading
-period. Membership settles before page exit eligibility is evaluated, and the
-page remains revealed until the panel is hidden. If the panel starts loading
-while the page is unrevealing, the page returns toward completely revealed from
-its current geometry, makes its mounted content inert again, waits for the
-panel to hide, then evaluates a new continuing exit.
+Expected behavior: Pendant l’entrée de la page, les descendants montés restent visibles dans la zone découverte et participent à la coordination. La couverture opaque attend que le panneau soit masqué puis termine son propre tour. Si le panneau redémarre pendant la sortie de la page, celle-ci repart de la position atteinte, bloque le contenu sans le démonter et attend à nouveau.
 
-Covers: UC-011, UC-014
+Covers: UC-011, UC-014, UC-023
 
 ```tsx
 import { Button, LoadingCover } from '@powercoach/ui'
 import * as React from 'react'
 
-export function CoordinatedPageAndPanel() {
-  const [pageLoading, setPageLoading] = React.useState(true)
-  const [panelLoading, setPanelLoading] = React.useState(true)
+export function PageEtPanneau() {
+  const [pageEnCours, setPageLoading] = React.useState(true)
+  const [panneauEnCours, setPanelLoading] = React.useState(true)
 
   return (
     <div className="grid gap-4">
       <div className="flex gap-2">
         <Button type="button" onClick={() => setPageLoading((value) => !value)}>
-          toggle page
+          Charger ou terminer la page
         </Button>
         <Button type="button" onClick={() => setPanelLoading((value) => !value)}>
-          toggle panel
+          Charger ou terminer le panneau
         </Button>
       </div>
 
       <LoadingCover.Cascade>
-        <LoadingCover.Root loading={pageLoading} className="min-h-72">
+        <LoadingCover.Root loading={pageEnCours} className="min-h-72">
           <main className="p-6">
-            <LoadingCover.Root loading={panelLoading} className="min-h-40">
-              <section>panel data</section>
+            <LoadingCover.Root loading={panneauEnCours} className="min-h-40">
+              <section>données du panneau</section>
             </LoadingCover.Root>
           </main>
         </LoadingCover.Root>
@@ -267,17 +223,11 @@ export function CoordinatedPageAndPanel() {
 }
 ```
 
-### EX-005 - Recursive and removable Cascades
+### EX-005 - Ajouter et retirer des membres de la cascade
 
-Context: A consumer needs a nested coordination boundary that behaves as one
-aggregate member and can add, remove, or contain no members.
+Context: Un résumé et un panneau facultatif partagent une cascade intérieure. Une zone extérieure charge indépendamment.
 
-Expected behavior: The inner Cascade reports pending while either current
-nested Root is not hidden and reports resolved when it is empty or every member
-is hidden. It registers as one aggregate member with the outer coordinator.
-Removing a member releases it immediately. A Root outside the outer Cascade is
-independent, and activity below a hidden Root does not reactivate higher
-ancestors.
+Expected behavior: La cascade intérieure compte pour un seul membre auprès de la cascade extérieure. Son état est résolu quand elle est vide ou que tous ses membres sont masqués. Le retrait d’un membre le libère immédiatement. Un chargement sous une couverture déjà masquée ne réactive pas ses ancêtres.
 
 Covers: UC-012, UC-013, UC-018
 
@@ -285,8 +235,8 @@ Covers: UC-012, UC-013, UC-018
 import { Button, LoadingCover } from '@powercoach/ui'
 import * as React from 'react'
 
-export function RecursiveLoadingCascades() {
-  const [pageLoading, setPageLoading] = React.useState(true)
+export function CascadesImbriquees() {
+  const [pageEnCours, setPageLoading] = React.useState(true)
   const [summaryLoading, setSummaryLoading] = React.useState(true)
   const [showDetails, setShowDetails] = React.useState(true)
   const [detailsLoading, setDetailsLoading] = React.useState(true)
@@ -295,42 +245,42 @@ export function RecursiveLoadingCascades() {
     <div className="grid gap-4">
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => setPageLoading((value) => !value)}>
-          toggle page
+          Charger ou terminer la page
         </Button>
         <Button type="button" onClick={() => setSummaryLoading((value) => !value)}>
-          toggle summary
+          Charger ou terminer le résumé
         </Button>
         <Button type="button" onClick={() => setShowDetails((value) => !value)}>
-          {showDetails ? 'remove details' : 'add details'}
+          {showDetails ? 'Retirer les détails' : 'Ajouter les détails'}
         </Button>
         <Button type="button" onClick={() => setDetailsLoading((value) => !value)}>
-          toggle details
+          Charger ou terminer les détails
         </Button>
       </div>
 
       <LoadingCover.Cascade
         render={(props, state) => (
           <div {...props}>
-            <output>outer cascade: {state.resolved ? 'resolved' : 'pending'}</output>
+            <output>Cascade extérieure {state.resolved ? 'resolved' : 'pending'}</output>
             {props.children}
           </div>
         )}
       >
-        <LoadingCover.Root loading={pageLoading} className="min-h-72">
+        <LoadingCover.Root loading={pageEnCours} className="min-h-72">
           <LoadingCover.Cascade
             render={(props, state) => (
               <section {...props}>
-                <output>inner cascade: {state.resolved ? 'resolved' : 'pending'}</output>
+                <output>Cascade intérieure {state.resolved ? 'resolved' : 'pending'}</output>
                 {props.children}
               </section>
             )}
           >
             <LoadingCover.Root loading={summaryLoading} className="min-h-32">
-              summary
+              Résumé
             </LoadingCover.Root>
             {showDetails ? (
               <LoadingCover.Root loading={detailsLoading} className="min-h-32">
-                details
+                Détails
               </LoadingCover.Root>
             ) : null}
           </LoadingCover.Cascade>
@@ -338,28 +288,18 @@ export function RecursiveLoadingCascades() {
       </LoadingCover.Cascade>
 
       <LoadingCover.Root loading={detailsLoading} className="min-h-20">
-        independent content
+        contenu indépendant
       </LoadingCover.Root>
     </div>
   )
 }
 ```
 
-### EX-006 - Mixed local and fullscreen placement
+### EX-006 - Combiner une zone locale et le plein écran
 
-Context: A consumer needs a fullscreen descendant inside a coordinated local
-page loading cycle.
+Context: Une séquence automatique commence par la page locale. Une fois son entrée terminée, elle finit le chargement local et lance une seule fois celui de l’éditeur en plein écran.
 
-Expected behavior: The automated probe starts only the local parent, waits for
-its entrance to complete, finishes its local loading, then presents the busy
-fullscreen descendant exactly once above the still-blocking local surface. The
-fullscreen Root intercepts viewport pointer input and blocks only its enclosed
-subtree, which remains visually visible through the transparent uncovered
-portion of the viewport layer. Its status announcement takes precedence over
-the busy local ancestor. Once the fullscreen Root starts unrevealing, a
-still-busy local ancestor may announce again. After the fullscreen Root reaches
-hidden, the waiting local Root performs its coordinated exit. Overlapping
-fullscreen peers would share the same tier without a promised winner.
+Expected behavior: La couverture plein écran passe devant la couverture locale encore bloquante. Elle intercepte le pointeur sur la fenêtre et rend inerte son seul sous-arbre. L’annonce de l’éditeur prend la priorité. Quand le retrait de l’éditeur commence, la page encore occupée peut reprendre l’annonce. Elle attend la disparition de l’éditeur avant de finir son tour et de sortir.
 
 Covers: UC-008, UC-015, UC-017
 
@@ -367,23 +307,23 @@ Covers: UC-008, UC-015, UC-017
 import { Button, LoadingCover } from '@powercoach/ui'
 import * as React from 'react'
 
-export function MixedLoadingPlacement() {
-  const [pageLoading, setPageLoading] = React.useState(false)
+export function ChargementMixte() {
+  const [pageEnCours, setPageLoading] = React.useState(false)
   const [dialogLoading, setDialogLoading] = React.useState(false)
   const [message, setMessage] = React.useState('idle')
 
   function runSequence() {
-    setMessage('local page entering')
+    setMessage('chargement local')
     setPageLoading(true)
 
     window.setTimeout(() => {
-      setMessage('fullscreen descendant entering')
+      setMessage('chargement en plein écran')
       setPageLoading(false)
       setDialogLoading(true)
     }, 400)
 
     window.setTimeout(() => {
-      setMessage('fullscreen descendant leaving')
+      setMessage('fin demandée en plein écran')
       setDialogLoading(false)
     }, 1200)
   }
@@ -391,19 +331,19 @@ export function MixedLoadingPlacement() {
   return (
     <div className="grid gap-4">
       <Button type="button" onClick={runSequence}>
-        run mixed placement
+        Lancer la séquence
       </Button>
       <output aria-live="polite">{message}</output>
 
       <LoadingCover.Cascade>
-        <LoadingCover.Root loading={pageLoading} className="min-h-64">
+        <LoadingCover.Root loading={pageEnCours} className="min-h-64">
           <main>
             <LoadingCover.Root
               loading={dialogLoading}
               fullscreen
-              aria-label="Loading workout editor"
+              aria-label="Chargement de l’éditeur de séance"
             >
-              <section>workout editor</section>
+              <section>éditeur de séance</section>
             </LoadingCover.Root>
           </main>
         </LoadingCover.Root>
@@ -413,16 +353,11 @@ export function MixedLoadingPlacement() {
 }
 ```
 
-### EX-007 - State-aware render composition
+### EX-007 - Composer les éléments à partir de leur état
 
-Context: A consumer needs custom semantic-free outer elements and visible Root
-and Cascade state probes while preserving the owned internal structure.
+Context: Une page utilise ses propres éléments pour la cascade et la racine et affiche leurs états publics.
 
-Expected behavior: Cascade and Root render as the supplied local child-bearing
-elements, forward their refs and native attributes, and pass their public state
-to className, style, and render callbacks. The consumer preserves
-`props.children`, so the application wrapper, local layer, status, and
-RevealAnimation remain owned by LoadingCover.
+Expected behavior: Les éléments fournis conservent leurs attributs natifs, références et enfants. Les fonctions de rendu et de style reçoivent l’état de la partie. Le contenu, la couche locale, l’annonce et l’animation restent sous le contrôle de la couverture.
 
 Covers: UC-001, UC-018, UC-019
 
@@ -430,14 +365,14 @@ Covers: UC-001, UC-018, UC-019
 import { LoadingCover } from '@powercoach/ui'
 import * as React from 'react'
 
-export function ComposedLoadingCover() {
+export function CouvertureComposee() {
   const rootRef = React.useRef<HTMLElement | null>(null)
 
   return (
     <LoadingCover.Cascade
       render={(props, state) => (
         <section {...props} data-visible-cascade-state={state.resolved ? 'resolved' : 'pending'}>
-          <output>cascade: {state.resolved ? 'resolved' : 'pending'}</output>
+          <output>Cascade {state.resolved ? 'resolved' : 'pending'}</output>
           {props.children}
         </section>
       )}
@@ -449,43 +384,37 @@ export function ComposedLoadingCover() {
         render={(props, state) => (
           <article {...props} data-visible-root-state={state.visualState}>
             {props.children}
-            <output>root: {state.visualState}</output>
+            <output>Racine {state.visualState}</output>
           </article>
         )}
       >
-        composed content
+        contenu composé
       </LoadingCover.Root>
     </LoadingCover.Cascade>
   )
 }
 ```
 
-### EX-008 - Reduced-motion ordering
+### EX-008 - Réduire les animations
 
-Context: A consumer needs to inspect the same complete loading cycle with the
-Storybook reduced-motion setting enabled.
+Context: La réduction des animations est active avant ou pendant le chargement.
 
-Expected behavior: Every RevealAnimation target completes immediately without
-a CSS transition, but LoadingCover still reaches revealing then revealed,
-conditionally preserves or unmounts children, ensures the exit subtree and
-memberships are settled, and only then reaches unrevealing and hidden. The
-completion probe reports both targets in order; the cycle is not skipped or
-collapsed.
+Expected behavior: Le logo reste complet. Les deux cibles sont atteintes immédiatement dans l’ordre prévu. La couverture respecte le blocage et le montage du contenu ainsi que la coordination des descendants. Le relevé des cibles confirme chaque fin.
 
-Covers: UC-007
+Covers: UC-007, UC-024
 
 ```tsx
 import { Button, LoadingCover } from '@powercoach/ui'
 import * as React from 'react'
 
-export function ReducedMotionLoadingCover() {
+export function MouvementReduit() {
   const [loading, setLoading] = React.useState(false)
   const [completions, setCompletions] = React.useState<string[]>([])
 
   return (
     <div className="grid gap-4">
       <Button type="button" onClick={() => setLoading((value) => !value)}>
-        toggle loading
+        Changer le chargement
       </Button>
       <LoadingCover.Root
         loading={loading}
@@ -495,9 +424,9 @@ export function ReducedMotionLoadingCover() {
             setCompletions((values) => [...values, revealed ? 'revealed' : 'hidden'])
         }}
       >
-        reduced-motion content
+        contenu avec réduction des animations
       </LoadingCover.Root>
-      <output>completed targets: {completions.join(', ') || 'none'}</output>
+      <output>Cibles atteintes {completions.join(', ') || 'aucune'}</output>
     </div>
   )
 }
@@ -507,10 +436,10 @@ export function ReducedMotionLoadingCover() {
 
 ### Props
 
-`LoadingCoverCascadeProps` preserves Base UI's native `div` and render
-contract, deliberately redeclaring `className`, `style`, and `ref` for the
-approved state-aware and polymorphic LoadingCover API. The public namespace
-aliases are `LoadingCover.Cascade.Props` and `LoadingCover.Cascade.State`.
+`LoadingCoverCascadeProps` conserve les attributs natifs du `div` et la
+composition `useRender` de Base UI avec `className`, `style` et `ref`
+redéclarés. Les alias publics sont `LoadingCover.Cascade.Props` et
+`LoadingCover.Cascade.State`.
 
 ```ts
 type LoadingCoverCascadeState = {
@@ -529,47 +458,34 @@ type LoadingCoverCascadeProps = Omit<
 }
 ```
 
-| Prop               | Type                                                                                                               | Default | Description                                                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`         | `React.ReactNode`                                                                                                  | None    | Root and nested Cascade descendants coordinated through the nearest-member tree.                                                             |
-| `className`        | `string \| ((state: LoadingCoverCascadeState) => string \| undefined)`                                             | None    | Class applied to the final Cascade element or returned from aggregate state.                                                                 |
-| `style`            | `React.CSSProperties \| ((state: LoadingCoverCascadeState) => React.CSSProperties \| undefined)`                   | None    | Style applied to the final Cascade element or returned from aggregate state.                                                                 |
-| `ref`              | `React.Ref<HTMLElement>`                                                                                           | None    | Ref attached to the final default or consumer-rendered HTMLElement.                                                                          |
-| `render`           | `ReactElement \| ((props: HTMLProps, state: LoadingCoverCascadeState) => ReactElement)`                            | None    | Replaces the default `div` through Base UI render semantics. The replacement must preserve received props, children, and ref.                |
-| native `div` props | `Omit<useRender.ComponentProps<"div", LoadingCoverCascadeState>, "className" \| "style" \| "ref">` inherited props | None    | Every other native attribute, event, ARIA attribute, consumer data attribute, children, and Base UI render prop passes to the final element. |
-
-Cascade renders a `div` with `display: contents` by default. Its `resolved`
-state is true when it has no current members or every current member is
-resolved. It is false while any current member is unresolved.
+Le `div` par défaut utilise `display: contents`. `children` contient les
+membres coordonnés. `resolved` vaut `true` si la cascade est vide ou si
+tous ses membres sont résolus. Les propriétés de rendu, de style et de
+référence suivent les [règles communes](#composition-du-rendu).
 
 ### Events
 
-Cascade defines no custom events or React state-change callbacks. Native events
-on the final Cascade element pass through.
+Les événements natifs sont transmis à l’élément final. La cascade ne définit
+aucun événement propre ni rappel de changement d’état.
 
 ### Data Attributes
 
-| Attribute                                     | Description                                                            |
-| --------------------------------------------- | ---------------------------------------------------------------------- |
-| `data-loading-cover-cascade`                  | Identifies the Cascade element.                                        |
-| `data-loading-cover-cascade-state="resolved"` | Indicates that the Cascade is empty or every current member is hidden. |
-| `data-loading-cover-cascade-state="pending"`  | Indicates that at least one current member is not hidden.              |
+| Attribut                                      | Signification                                         |
+| --------------------------------------------- | ----------------------------------------------------- |
+| `data-loading-cover-cascade`                  | Identifie la cascade.                                 |
+| `data-loading-cover-cascade-state="resolved"` | Tous les membres sont résolus ou la cascade est vide. |
+| `data-loading-cover-cascade-state="pending"`  | Au moins un membre reste à résoudre.                  |
 
-Cascade does not expose member IDs, member counts, depth, registration order,
-placement summaries, or announcement ownership.
-
-### CSS Variables
-
-Cascade defines no public CSS variables.
+La cascade n’expose ni identifiants, ni nombre ou ordre des membres, ni
+profondeur, ni répartition des placements ou des annonces.
 
 ## Root
 
 ### Props
 
-`LoadingCoverRootProps` preserves Base UI's native `div` and render contract,
-deliberately redeclaring `className`, `style`, and `ref` before adding the
-Powercoach props below. The public namespace aliases are
-`LoadingCover.Root.Props` and `LoadingCover.Root.State`.
+`LoadingCoverRootProps` conserve les attributs natifs du `div` et la
+composition `useRender` de Base UI. Les alias publics sont
+`LoadingCover.Root.Props` et `LoadingCover.Root.State`.
 
 ```ts
 type LoadingCoverVisualState = 'hidden' | 'revealing' | 'revealed' | 'unrevealing'
@@ -593,7 +509,7 @@ type LoadingCoverRootProps = Omit<
   loading: boolean
   fullscreen?: boolean
   revealAnimationProps?: LoadingCoverRevealAnimationProps
-  logo?: React.ReactElement | null
+  animationState?: 'idle' | 'running' | 'paused'
   'aria-label'?: string
   className?: string | ((state: LoadingCoverRootState) => string | undefined)
   style?: React.CSSProperties | ((state: LoadingCoverRootState) => React.CSSProperties | undefined)
@@ -601,585 +517,464 @@ type LoadingCoverRootProps = Omit<
 }
 ```
 
-`busy` is true while `visualState` is `revealing` or `revealed`. It is false
-while `visualState` is `unrevealing` or `hidden`.
+| Prop                   | Défaut      | Effet                                                                                                                                 |
+| ---------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `loading`              | Obligatoire | Demande la couverture locale de ce contenu. Une valeur `false` permet la sortie quand les conditions sont réunies.                    |
+| `fullscreen`           | `false`     | Place uniquement la couche visuelle dans `document.body` pour couvrir la fenêtre.                                                     |
+| `animationState`       | `"running"` | Commande la boucle du logo pendant le chargement. `paused` fige l’image, `idle` affiche le dessin complet et remet la lecture à zéro. |
+| `revealAnimationProps` | Aucun       | Objet de configuration du sens, de l’alignement, des décalages et des rappels de RevealAnimation.                                     |
+| `aria-label`           | `"Loading"` | Texte de l’annonce de chargement, consommé par le statut.                                                                             |
+| `children`             | Aucun       | Contenu de l’application, placé dans son enveloppe stable et distinct des surfaces de l’animation.                                    |
 
-| Prop                   | Type                                                                                                            | Default                 | Description                                                                                                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loading`              | `boolean`                                                                                                       | Required                | Controls Root's local loading request. A true value starts or preserves a covered cycle; false permits exit only after entrance and coordinated descendants complete.                                      |
-| `fullscreen`           | `boolean`                                                                                                       | `false`                 | Ports only the active visual layer to `document.body` and covers the viewport. Root and application content remain at the composition site.                                                                |
-| `revealAnimationProps` | `LoadingCoverRevealAnimationProps`                                                                              | None                    | Passes the allowed direction, alignment, offsets, and RevealAnimation lifecycle callbacks. This prop accepts an object only.                                                                               |
-| `logo`                 | `React.ReactElement \| null`                                                                                    | `<LoadingCover.Logo />` | Omission or `undefined` uses the default Logo, a React element replaces it, and `null` removes it. The resolved element is duplicated by RevealAnimation and must meet the documented safety requirements. |
-| `aria-label`           | `string`                                                                                                        | `"Loading"`             | Supplies the text of the owned loading status. It is consumed by the status node and is not forwarded as Root's accessible name.                                                                           |
-| `children`             | `React.ReactNode`                                                                                               | None                    | Application content owned only by the stable content wrapper. Children are never passed to or duplicated by RevealAnimation.                                                                               |
-| `className`            | `string \| ((state: LoadingCoverRootState) => string \| undefined)`                                             | None                    | Class applied to Root or returned from its public state. Consumer overrides that break required geometry or stacking leave the corresponding guarantee consumer-owned.                                     |
-| `style`                | `React.CSSProperties \| ((state: LoadingCoverRootState) => React.CSSProperties \| undefined)`                   | None                    | Style applied to Root or returned from its public state. Consumer overrides that break required geometry or stacking leave the corresponding guarantee consumer-owned.                                     |
-| `ref`                  | `React.Ref<HTMLElement>`                                                                                        | None                    | Ref attached to the final default or consumer-rendered HTMLElement.                                                                                                                                        |
-| `render`               | `ReactElement \| ((props: HTMLProps, state: LoadingCoverRootState) => ReactElement)`                            | None                    | Replaces the default `div` through Base UI render semantics. The replacement must remain a local child-bearing element and preserve received props, children, and ref.                                     |
-| native `div` props     | `Omit<useRender.ComponentProps<"div", LoadingCoverRootState>, "className" \| "style" \| "ref">` inherited props | None                    | Every other native attribute, event, ARIA attribute other than the consumed `aria-label`, consumer data attribute, children, and Base UI render prop passes to Root.                                       |
+La prop `logo` a disparu. La marque fait partie de la couverture et ne peut
+être ni retirée ni remplacée. Les propriétés natives, de rendu, de style et
+de référence suivent les [règles communes](#composition-du-rendu).
 
-Root fixes `render`, `children`, `contentMode="flow"`, `reveal`, `scale={1}`,
-and `unrevealBehavior="continue"` on its internal RevealAnimation. Those owned
-values win even when untyped JavaScript input supplies conflicting keys.
-
-Root supplies `direction="left-to-right"` only when
-`revealAnimationProps.direction` is absent. A consumer direction overrides that
-fallback. `alignX`, `alignY`, `offsetX`, `offsetY`, `direction`,
-`onRevealChange`, `onRevealStart`, and `onRevealComplete` retain their public
-RevealAnimation types and meanings.
+`Root` impose `render`, `children`, `contentMode="flow"`, `reveal`,
+`scale={1}` et `unrevealBehavior="continue"` à l’animation, même si du
+JavaScript non typé fournit des options contradictoires. Le sens par défaut
+est `left-to-right`. Les propriétés `direction`, `alignX`, `alignY`,
+`offsetX`, `offsetY`, `onRevealChange`, `onRevealStart` et `onRevealComplete`
+conservent leurs types et sens publics.
 
 ### Events
 
-LoadingCover defines no DOM custom events and no Root-specific lifecycle
-callbacks. Native Root events pass through.
+Les événements natifs sont transmis. Les trois rappels de `revealAnimationProps`
+accompagnent le cycle de la couverture. Ils signalent chacun une seule fois
+leur étape pour la cible effective. Une cible interrompue n’émet pas de fin
+et la remise à zéro après la sortie continue reste silencieuse.
 
-The three callbacks supplied through `revealAnimationProps` are composed with
-Root bookkeeping. Consumer callbacks run once with the actual effective
-RevealAnimation target and do not replace LoadingCover's lifecycle ownership.
-An interrupted target does not emit completion. The silent reset after a
-completed continue unreveal does not emit a second completion.
-
-Once Root commits a true target for initial reveal or unreveal recovery, a
-later `loading={false}` records readiness without requesting a false target.
-It therefore emits no false `onRevealChange` or `onRevealStart` until Root has
-completely revealed and later becomes exit-eligible.
-
-Changing direction follows RevealAnimation: it cancels active motion and
-places the current target immediately without a RevealAnimation lifecycle
-callback. Root treats that placement as immediate internal attainment so its
-loading cycle cannot become stranded, applies the same latest-loading child
-mount decision as normal true completion, but it does not synthesize a
-consumer `onRevealComplete` call.
+La fin du chargement et l’attente du tour du logo ne déclenchent aucun rappel
+de sortie avant la demande réelle de retrait. Le changement de direction
+atteint immédiatement la cible sans rappel synthétique. La couverture poursuit
+alors son cycle. `Root` n’ajoute aucun événement ou rappel de cycle propre.
 
 ### Data Attributes
 
-| Attribute                                | Element                     | Description                                                                                                                                                                      |
-| ---------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-loading-cover-root`                | Root                        | Identifies Root.                                                                                                                                                                 |
-| `data-loading`                           | Root                        | Present while the local `loading` prop is true.                                                                                                                                  |
-| `data-fullscreen`                        | Root                        | Present while `fullscreen` is true, including when the visual layer is absent.                                                                                                   |
-| `data-loading-cover-state="hidden"`      | Root                        | The visual layer is absent, application children are mounted and interactive, and Root is resolved.                                                                              |
-| `data-loading-cover-state="revealing"`   | Root                        | The visual layer is entering or returning toward completely revealed; children remain mounted, visible through the transparent uncovered region, and blocked while Root is busy. |
-| `data-loading-cover-state="revealed"`    | Root                        | The visual layer is completely opaque; blocked children may be mounted for readiness or coordination, or unmounted while local loading remains true.                             |
-| `data-loading-cover-state="unrevealing"` | Root                        | The cover is continuing away, application content is interactive, and Root remains unresolved until hidden.                                                                      |
-| `data-loading-cover-content`             | Application-content wrapper | Identifies the stable wrapper that exclusively owns application children.                                                                                                        |
-| `data-loading-cover-layer`               | Active visual layer         | Identifies the local absolute layer or portaled fixed fullscreen layer. Absent while Root is hidden.                                                                             |
-| `data-loading-cover-status`              | Active status node          | Identifies the owned live-status element when this Root owns its branch announcement.                                                                                            |
+| Attribut                     | Élément et signification                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `data-loading-cover-root`    | Racine.                                                                                          |
+| `data-loading`               | Sur la racine quand `loading` vaut `true`.                                                       |
+| `data-fullscreen`            | Sur la racine quand `fullscreen` vaut `true`, même sans couche.                                  |
+| `data-loading-cover-state`   | Sur la racine, valeur de `visualState` parmi `hidden`, `revealing`, `revealed` et `unrevealing`. |
+| `data-loading-cover-content` | Enveloppe stable du contenu de l’application.                                                    |
+| `data-loading-cover-layer`   | Couche locale ou plein écran active, absente en `hidden`.                                        |
+| `data-loading-cover-status`  | Annonce active de cette racine dans sa branche.                                                  |
 
-RevealAnimation alone owns the attributes on its internal animation tree.
-LoadingCover does not redefine or mirror `data-motion`, `data-content-mode`,
-`data-unreveal-behavior`, `data-active-unreveal-behavior`, or any
-`data-reveal-*` marker.
+`busy` vaut `true` en `revealing` et `revealed`, y compris pendant la fin
+du tour du logo. Il vaut `false` en `unrevealing` et `hidden`. Aucun autre
+attribut n’expose l’occupation, les étapes de sortie, les membres, les
+inscriptions, les niveaux d’empilement ou la répartition des annonces.
 
-Root exposes no public busy, entered, exiting, member, registration, stack,
-depth, or status-owner attribute beyond the attributes listed above.
-
-### CSS Variables
-
-Root defines no LoadingCover-specific public CSS variables. RevealAnimation's
-documented CSS variables remain available on its own marked elements.
-
-The fullscreen stacking level is fixed behavior, not a customizable variable.
+`RevealAnimation` conserve la propriété de `data-motion="reveal"`,
+`data-content-mode`, `data-unreveal-behavior`, `data-active-unreveal-behavior`
+et de tous les attributs `data-reveal-*` sur ses éléments.
 
 ## Logo
 
 ### Props
 
-`LoadingCoverLogoProps` preserves the public legacy `LogoIcon` props, its
-variant, SVG native attributes, and SVG ref. `LoadingCoverLogoState` is the
-empty public state object. The namespace aliases are `LoadingCover.Logo.Props`
-and `LoadingCover.Logo.State`.
+`LoadingCover.Logo` compose toujours `LogoIcon` avec `variant="animated"`.
+Il présente les trois barres et le P en `currentColor`, sans contour, reflets
+ou fond propre. L’icône centrée mesure par défaut `4rem` de côté, soit 64 × 64 px
+avec une police racine de 16 px. La couverture inversée lui donne la couleur
+Background sur le fond Foreground du thème de l’écran.
 
-| Prop             | Type                        | Default        | Description                                                                                                     |
-| ---------------- | --------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `variant`        | Legacy `LogoIcon` variant   | `"foreground"` | Selects the legacy mark treatment. The default becomes Background-colored on the inverted fully revealed cover. |
-| `className`      | `string`                    | None           | Class applied to the composed LogoIcon SVG.                                                                     |
-| `style`          | `React.CSSProperties`       | None           | Style applied to the composed LogoIcon SVG.                                                                     |
-| native SVG props | Legacy `LogoIcon` SVG props | None           | Native SVG attributes, events, consumer data attributes, and an `SVGSVGElement` ref pass to LogoIcon.           |
-
-Logo is centered within both duplicated loading surfaces. It is decorative by
-contract and must not become an interaction target or accessible image.
+`LoadingCoverLogoProps` conserve les attributs SVG natifs, dont `className`,
+`style`, les attributs de données, les événements natifs et la référence
+`React.Ref<SVGSVGElement>`. La prop `variant` disparaît. La commande de
+lecture de la couverture se règle sur `Root`. `LoadingCoverLogoState` est
+un objet vide. Les alias publics restent `LoadingCover.Logo.Props` et
+`LoadingCover.Logo.State`.
 
 ### Events
 
-Logo defines no custom events. Native SVG events pass through, but consumers
-must not use the loading mark as an interactive control.
+Les événements SVG natifs restent transmis. La marque est décorative et ne
+sert jamais de commande. `Logo` ne définit aucun événement propre.
 
 ### Data Attributes
 
-| Attribute                 | Description                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| `data-loading-cover-logo` | Identifies each default LoadingCover.Logo presentation duplicated by RevealAnimation. |
-
-### CSS Variables
-
-Logo defines no public CSS variables.
+`data-loading-cover-logo` identifie chaque présentation de la marque dupliquée
+par `RevealAnimation`.
 
 ## Accessibility
 
-Root itself is a semantic-free `div` by default. It does not receive status,
-dialog, progress, or modal semantics. Consumer ARIA attributes other than the
-consumed `aria-label` apply to the final Root element.
+La racine est par défaut un `div` sans rôle de statut, de dialogue ou de
+progression et sans sémantique modale. Elle reçoit les attributs ARIA du
+consommateur, sauf `aria-label` réservé au statut.
 
-The application-content wrapper is separate from the visual layer. While Root
-is `revealing` or `revealed`, the wrapper is inert, hidden from the
-accessibility tree, and has `aria-busy="true"`. Pointer interaction is also
-blocked. During `revealing`, its children remain mounted and visually visible
-through the transparent uncovered region even though they are inaccessible and
-noninteractive. At the actual start of `unrevealing`, Root removes inert,
-accessibility hiding, and `aria-busy` in the same lifecycle step that releases
-pointer interaction. The content remains accessible and interactive through
-`hidden`.
+L’enveloppe du contenu est inerte, absente de l’arbre d’accessibilité,
+bloquée au pointeur et porte `aria-busy="true"` pendant `revealing` et
+`revealed`. Les enfants montés restent visibles dans la zone découverte.
+Le blocage, le masquage accessible et `aria-busy` disparaissent au début
+effectif de `unrevealing`. Le contenu reste interactif jusque dans `hidden`.
 
-The active loading announcement is a separate node outside RevealAnimation and
-outside the busy content subtree. It has `role="status"`,
-`aria-live="polite"`, and `aria-atomic="true"`. Its visually hidden text is
-`Loading` by default or the exact Root `aria-label` value. Root does not apply
-the status role to application content.
+L’annonce est un nœud distinct de l’animation et du contenu bloqué, masqué
+visuellement, avec `role="status"`, `aria-live="polite"` et `aria-atomic="true"`.
+Son texte est `Loading` ou la valeur exacte de `aria-label`.
 
-Only busy Roots, whose visual state is `revealing` or `revealed`, are eligible
-to announce. Announcement ownership is resolved independently in each
-ancestor-descendant branch:
+Seules les racines occupées peuvent annoncer le chargement. Dans chaque
+branche, le plein écran a priorité sur les ancêtres ou descendants locaux.
+À placement égal, la racine occupée la plus extérieure porte l’annonce.
+Dès le retrait d’un descendant plein écran, un ancêtre local encore occupé
+peut reprendre l’annonce. Des branches sœurs peuvent annoncer indépendamment,
+sans classement visuel implicite entre couvertures de même niveau.
 
-- if one or more busy fullscreen Roots are present, fullscreen suppresses busy
-  local ancestor and descendant statuses;
-- among busy Roots in the same placement tier, the outer blocking Root owns the
-  status and suppresses nested statuses;
-- when a fullscreen descendant begins `unrevealing`, it stops being a status
-  candidate and a still-busy local ancestor may announce again;
-- sibling Roots represent independent status regions and may announce
-  independently;
-- no topmost fullscreen sibling is inferred because fullscreen peers have no
-  promised paint order.
-
-Both RevealAnimation loading surfaces and every default or replacement logo
-presentation are decorative, `aria-hidden`, inert, nonfocusable, and
-noninteractive. RevealAnimation's overlay remains pointer-inert. A replacement
-logo must be deterministic and safe to render twice; document-unique IDs,
-portals, functional controls, single-owner refs, non-reentrant effects, and
-nondeterministic output are unsupported.
-
-A fullscreen Root must enclose the application subtree it claims to block. Its
-fixed visual layer intercepts pointer input across the viewport, while inert on
-the enclosed subtree blocks keyboard and assistive interaction. During
-`revealing`, the mounted subtree remains visually visible through the
-transparent uncovered portion of the viewport layer. LoadingCover does not make
-unrelated document subtrees inert.
+Les deux surfaces et leurs marques sont décoratives, `aria-hidden`, inertes,
+non focalisables et sans interaction. La couche découpée ignore le pointeur.
+En plein écran, la couche de chargement bloque les interactions au pointeur
+sur la fenêtre. La racine doit entourer le contenu à bloquer pour le clavier
+et l’assistance technique. Les sous-arbres étrangers ne deviennent pas inertes.
 
 ## Behavior
 
-LoadingCover exports the `LoadingCover` namespace and the direct runtime
-components `LoadingCoverCascade`, `LoadingCoverRoot`, and `LoadingCoverLogo`.
-It also exports `LoadingCoverNamespace`, `LoadingCoverCascadeProps`,
-`LoadingCoverCascadeState`, `LoadingCoverRootProps`, `LoadingCoverRootState`,
-`LoadingCoverLogoProps`, `LoadingCoverLogoState`, `LoadingCoverVisualState`, and
-`LoadingCoverRevealAnimationProps` through the family and package entry points.
-Coordinator, registration, member-ID, aggregate-registry, stack-rank, and
-status-owner types are private.
+La famille est disponible sous `LoadingCover` et par les exports directs
+`LoadingCoverCascade`, `LoadingCoverRoot` et `LoadingCoverLogo`. Les types des
+trois parties, `LoadingCoverVisualState` et `LoadingCoverRevealAnimationProps`
+restent disponibles depuis la famille et le point d’entrée du paquet. Aucune
+partie ne définit de variable CSS publique propre. Les variables publiques
+de `RevealAnimation` restent disponibles sur ses éléments.
 
-### Root visual lifecycle
+### Entrée et disponibilité du contenu
 
-`hidden` is the resting state. The visual layer is absent, application children
-are mounted and interactive, Root reports resolved to its parent coordinator,
-and Root is not eligible to announce loading.
+En `hidden`, le contenu est monté et interactif, la couche absente et la racine
+résolue. Dès que la racine observe `loading={true}`, y compris au montage,
+elle devient occupée et non résolue, bloque ses enfants sans les démonter et
+passe à `revealing`. Une valeur annulée avant que la racine l’observe ne
+produit aucun cycle.
 
-When a committed `loading={true}` is observed from `hidden`, Root immediately
-reports unresolved, blocks the content wrapper, keeps its application children
-mounted, and enters `revealing`. It mounts RevealAnimation at its starting
-hidden clip path, then requests `reveal={true}` so entrance is observable rather
-than mounting already revealed. The real source remains transparent, so the
-blocked application children stay visually visible through the uncovered area
-while the inverted Foreground overlay and Background-colored Logo enter along
-the selected direction. A true value batched away before Root commits and
-observes it creates no loading cycle.
+La couverture part de la géométrie masquée de `RevealAnimation` et demande
+ensuite `reveal={true}`. L’entrée est visible. Pendant ce trajet, `loading`
+peut repasser à `false`. La couverture retient cette information et termine
+son entrée, sans inversion du trajet, demande de sortie ni démontage.
+Les descendants montés continuent à participer à la coordination.
 
-Once the true target is committed, Root holds it until RevealAnimation is
-completely revealed. A false `loading` value received during initial entrance
-records local readiness but does not request a false target, reverse the
-entrance, resume a continue endpoint, or unmount the application subtree.
-Existing descendant Root and Cascade memberships remain live and may change
-normally, but they cannot make Root exit-eligible before true completion.
+En `revealed`, la couverture est opaque. Si le chargement reste actif ou
+redémarre à ce stade, la racine peut démonter les enfants sans devenir
+résolue, même un instant. Si `loading` vaut déjà `false` à la fin de l’entrée,
+elle conserve le sous-arbre et les membres sans interruption. Si les enfants
+étaient démontés, elle les remonte derrière la couverture opaque quand
+`loading` repasse à `false`. Dans les deux cas, elle attend que les membres
+soient établis pour cette présentation. Une liste provisoirement vide
+pendant le remontage ne suffit pas à autoriser la sortie.
 
-When the true target completes, Root enters `revealed` and uses the latest
-committed `loading` value. If loading remains true, Root may unmount application
-children in the resulting update because the Foreground overlay is already
-fully opaque. The Root itself remains unresolved and revealed, so removing its
-descendant memberships cannot transiently resolve it toward its parent.
+### Fin du tour et retrait
 
-If loading is false at true completion, Root preserves the existing application
-subtree and memberships without an unmount-remount cycle. It then passes a
-post-completion membership-settlement boundary before evaluating exit
-eligibility. If children were previously unmounted during a sustained revealed
-loading period, a later false value remounts them behind the opaque surface and
-waits for their committed memberships to settle. A transient empty registry
-during that remount must not permit an early exit.
+Quand l’entrée est terminée, que `loading` vaut `false`, que le contenu est
+prêt et que les descendants coordonnés sont résolus, la couverture termine
+le tour du logo en cours. Elle reste en `revealed`, opaque, occupée et non
+résolue. Le contenu reste monté et bloqué. Les règles d’annonce restent
+actives. La cible de `RevealAnimation` reste `true`.
 
-If Root is already completely `revealed` with mounted children and loading
-becomes true, it may unmount them immediately because complete coverage was
-attained before that request.
+En `running`, la couverture désactive `loop` sur l’icône et attend la fin
+effective du tour déjà engagé, signalée par `onPlaybackComplete` de
+[LogoIcon](LogoIcon.md#events). Seule la fin de la présentation visible pour
+la demande encore active permet la sortie. La copie masquée ne déclenche
+ni ne retarde le retrait. Aucune durée fixe ne s’ajoute à l’attente.
+En `idle`, en `paused` ou avec réduction des animations, le dessin complet
+s’affiche et la couverture peut sortir sans attendre le logo.
 
-Outside Cascade, the settled Root is immediately eligible to exit. Inside
-Cascade, it is eligible only when its nearest descendant coordinator is
-resolved. When eligible, Root requests `reveal={false}`, enters `unrevealing`,
-removes application-content blocking and status eligibility, and lets the
-continuing overlay progressively expose the mounted application children
-through the already transparent real source. Root becomes `hidden`, removes the
-visual layer, and reports resolved only after RevealAnimation completes the
-hidden target and performs its silent continue reset.
+Une reprise du chargement local ou l’activité d’un descendant coordonné
+annule l’attente. La commande du parent reprend effet, la couverture reste
+en `revealed` et une fin devenue obsolète ne peut pas provoquer de retrait.
+Si seul un descendant retient la couverture, son sous-arbre reste monté.
 
-There is no minimum time between loading entrance and exit. The only waiting
-conditions are entrance completion, local `loading`, descendant mounting and
-membership settlement, and coordinated descendant resolution.
+Lorsque toutes les conditions sont réunies, la couverture place l’icône en
+`idle` et demande `reveal={false}`. Au début de `unrevealing`, elle libère
+les interactions et cesse d’annoncer le chargement. Elle conserve l’icône
+complète et fixe pendant toute la sortie, quelle que soit la commande du
+parent. Le découpage progressif de la couverture masque le dessin. La
+couverture retire la couche et se déclare résolue seulement en `hidden`,
+après la fin du trajet et la remise à zéro silencieuse de `RevealAnimation`.
 
-If local `loading` becomes true during `unrevealing`, Root immediately becomes
-busy and unresolved, blocks its still-mounted application children, enters
-`revealing`, and asks RevealAnimation to return toward revealed from its current
-geometry. The subtree remains visually visible through the uncovered area. If
-loading becomes false again before that recovery completes, Root records
-readiness, holds the true target through completely revealed, preserves the
-continuous subtree, and only then reconsiders exit. If loading remains true at
-completion, Root may unmount the now fully covered subtree.
+### Reprise pendant le retrait
 
-If only a coordinated descendant becomes unresolved during ancestor
-`unrevealing`, the ancestor keeps the mounted descendant tree, makes its content
-inert and accessibility-hidden again, and holds a true target toward revealed.
-Keeping the tree mounted preserves the blocker and leaves it visually visible
-through the uncovered region. If the descendant becomes hidden before ancestor
-recovery completes, the ancestor still reaches completely revealed before
-evaluating a new continue exit.
+Si `loading` repasse à `true` ou qu’un descendant coordonné redevient actif
+pendant `unrevealing`, la racine repasse à `revealing` et reprend la commande
+de lecture du parent. Elle bloque immédiatement le contenu encore monté et
+demande une entrée depuis la géométrie atteinte. Elle reste non résolue.
 
-A descendant that becomes unresolved after an ancestor is already `hidden`
-does not reactivate that ancestor. The hidden Root remains resolved toward its
-parent and acts as a propagation boundary until its own `loading` becomes true.
+Même si le chargement se termine à nouveau avant la fin de cette reprise,
+la couverture atteint l’opacité complète avant de réévaluer les conditions
+de retrait. Le sous-arbre reste continu pendant la reprise. Si seul un
+descendant reste actif, la racine le garde monté. Si la demande locale est
+encore active à l’arrivée, elle peut alors démonter les enfants.
 
-### Cascade coordination
+### Coordination
 
-Cascade provides the opt-in coordination scope. A Root or nested Cascade
-registers exactly once with its nearest coordinator. A coordinated Root also
-provides the nearest coordinator for its own descendants. A nested Cascade
-registers one aggregate member with its parent and provides a fresh coordinator
-to its members.
+Une racine ou cascade imbriquée rejoint une seule fois le coordinateur le plus
+proche. Dans une cascade, chaque racine coordonne également ses descendants.
+Une cascade imbriquée forme un seul membre pour son parent et ouvre son
+propre groupe. Un membre non résolu met son groupe en attente. Un démontage
+retire le membre immédiatement et peut résoudre son groupe. Chaque racine
+attend sa propre fin de tour après la résolution de ses descendants.
 
-A Root member is resolved only in `hidden`. A Cascade member is resolved when
-it has no current members or every current member is resolved. Adding an
-unresolved member makes the aggregate pending. Unmounting a member removes it
-and may resolve the aggregate. This nearest-member model makes completion
-recursive without exposing registration details.
+Une racine masquée reste résolue face à un nouveau chargement plus profond
+et arrête sa propagation vers les ancêtres jusqu’à sa propre réactivation.
+Hors cascade, les racines restent indépendantes. Le placement en plein écran
+ne change pas les relations de l’arbre React.
 
-While a coordinated Root is `revealing`, its mounted descendant memberships
-remain live and continue to aggregate normally. They cannot make the Root exit
-before its true target completes. If true completion finds local loading true,
-the fully covered Root may unmount that subtree and remove its memberships while
-remaining unresolved itself. If true completion finds loading false, Root
-preserves the existing memberships through the post-completion settlement
-boundary without clearing or recreating them.
+### Surfaces de chargement
 
-When Roots are nested outside Cascade, none registers or waits for descendants.
-Their local loading and visual lifecycles remain independent.
+`data-loading-cover-content` est le seul emplacement des enfants applicatifs.
+La couverture fournit à `RevealAnimation` sa surface de chargement par `render`
+et la marque par `children`. L’animation duplique uniquement ces éléments
+décoratifs. Les commandes, identifiants uniques, effets et références de
+l’application restent dans le sous-arbre unique.
 
-Coordination follows the React tree. Portaling a fullscreen visual layer does
-not change its membership, nearest coordinator, descendant relationship, or
-hidden propagation boundary.
+La surface `data-reveal-source` reste transparente avec son logo masqué
+pendant toute la présence de la couche. Seule la surface inversée
+`data-reveal-overlay-surface` apporte la couleur et la marque visibles.
+La zone découverte expose donc les enfants montés pendant l’entrée, les
+reprises et le retrait. Ces deux attributs publics portent la distinction
+entre les surfaces.
 
-### Loading surface and duplication
+### Placement et empilement
 
-Application children exist only in `data-loading-cover-content`. LoadingCover
-never passes them to RevealAnimation and never creates an application-content
-copy.
+Par défaut, `Root` est en position relative avec `isolation: isolate`.
+L’enveloppe du contenu reste dans le flux normal et la couche locale en
+position absolue couvre la racine avec `inset: 0`. La racine doit garder
+des dimensions non nulles indépendamment de ses enfants, par exemple grâce
+à une hauteur explicite ou à un étirement par la grille. Elle n’impose aucune
+dimension minimale. L’ordre entre couvertures locales qui se chevauchent
+n’est pas garanti.
 
-RevealAnimation receives the LoadingCover loading surface through `render` and
-the resolved logo element through `children`. Both the real and overlay loading
-surfaces are decorative and inert. The default Logo and any replacement are
-therefore rendered twice. The real-source Logo is visually hidden so the mark
-appears only as the clipped inverted overlay enters.
+En plein écran, seule `data-loading-cover-layer` est portée dans
+`document.body`, en position fixe, `inset: 0` et `z-index: 2147483647`.
+La racine, ses références, ses attributs, l’enveloppe et le contenu restent
+sur place. La couche surplombe les couches ordinaires de la page, sous les
+éléments de la couche supérieure du navigateur. Dans une même cascade,
+toute couverture plein écran passe devant les couvertures locales, quels
+que soient la profondeur, l’ordre de montage et l’ordre de chargement.
+Deux couvertures plein écran partagent le même niveau sans ordre garanti.
 
-The real Reveal source remains transparent throughout `revealing`, `revealed`,
-and `unrevealing`, and its duplicated Logo remains visually hidden. The
-uncovered portion therefore exposes real application children whenever they are
-mounted. RevealAnimation's opposite-theme overlay alone supplies the clipped
-Foreground cover and Background-colored mark throughout entrance, recovery,
-and continuing exit.
+La famille ne propose ni réglage du niveau ou de la profondeur, ni cible de
+portail personnalisée, ni partie `Portal`, ni option `keepMounted`.
 
-LoadingCover expresses that distinction only through RevealAnimation's
-documented `data-reveal-source` and `data-reveal-overlay-surface` attributes on
-the consumer-supplied loading surface. It does not depend on undocumented
-RevealAnimation class names, DOM shape, CSS variables, or private state.
+### Composition du rendu
 
-### Placement and stacking
+`Cascade` et `Root` suivent `useRender` de Base UI. Le consommateur peut passer
+un élément ou une fonction à `render`. Il conserve les propriétés reçues,
+les enfants et la référence `HTMLElement` sur l’élément final. La fonction
+reçoit l’état public en deuxième argument. `className` et `style` acceptent
+une valeur ou une fonction de cet état.
 
-Local placement is the default. Root establishes `position: relative` and
-`isolation: isolate`. Its content wrapper occupies normal flow, and the active
-visual layer is absolute with zero inset above that content. Local stacking
-guarantees only that a Root's layer covers its own enclosed application
-content. No relative order is promised between overlapping local Roots.
+`Cascade` conserve ses enfants pour maintenir la coordination. `Root` produit
+un élément DOM local qui accepte ses enfants et conserve le contenu et la
+couche locale sur place. Les fragments, éléments vides, portails ou rendus
+déplaçant ces enfants ne sont pas pris en charge.
 
-Because a locally loading Root intentionally unmounts application children,
-the Root must retain nonzero geometry from an explicit size, flex or grid
-stretching, or another stable layout constraint independent of those children.
-LoadingCover does not invent a minimum width or height.
-
-With `fullscreen`, only `data-loading-cover-layer` is portaled to
-`document.body`. The Root element, content wrapper, application children,
-public state attributes, native props, and ref remain at the composition site.
-The active fullscreen layer uses fixed positioning with zero inset and
-`z-index: 2147483647`. It is above ordinary author stacking layers but cannot
-outrank browser top-layer elements.
-
-Every fullscreen layer paints in the fullscreen tier above every local layer
-in the same active Cascade, regardless of React ancestry, Cascade depth, mount
-order, or which Root began loading first. All fullscreen Roots use the same
-tier. No relative paint order is promised between overlapping fullscreen
-peers, and consumers and tests must not depend on a winner. Cascade controls
-completion dependencies, not peer paint order.
-
-The stacking guarantee applies to LoadingCover's default geometry. Consumer
-styles that create a higher external stacking context or override required
-positioning leave the result consumer-owned. LoadingCover exposes no z-index
-prop or variable, placement-depth attribute, custom portal target, Portal part,
-or `keepMounted` control.
-
-### Render and style composition
-
-Cascade and Root preserve Base UI `useRender` semantics and every native `div`
-prop except the three deliberate public overrides. The element and function
-render forms receive the owned props, children, and `HTMLElement` ref. Function
-render receives the public part state as its second argument. `className` and
-`style` may be values or state callbacks.
-
-Cascade render must preserve its received children so descendant context and
-membership remain present. Root render must produce one local child-bearing
-DOM element, preserve the received children and ref, and keep the application
-content and any local visual layer at the composition site. Fragments, void
-elements, portals, and output that relocates Root children are unsupported.
-
-Consumer `className` and `style` merge after Powercoach defaults. A conflicting
-consumer value may replace a default, but geometry, stacking, clipping,
-interaction, or visibility results broken by that override become
-consumer-owned. Native and consumer event handlers compose through Base UI
-merge semantics.
+Les classes et styles du consommateur s’appliquent après les valeurs par
+défaut. Les événements suivent la composition Base UI. Une surcharge qui
+modifie la géométrie, l’empilement, le découpage, les interactions ou la
+visibilité place le résultat correspondant sous la responsabilité du
+consommateur.
 
 ## Motion
 
-LoadingCover uses CSS transitions through its composed RevealAnimation. It does
-not define a second clip-path transition or loading keyframe.
+`LoadingCover` utilise le moteur CSS de `RevealAnimation` pour les deux
+trajets et celui de `LogoIcon` pour sa boucle de 1 s dès l’entrée.
+La marque et la couverture ont des durées distinctes.
 
-The default entrance travels left to right from
-`inset(0 100% 0 0)` to `inset(0 0 0 0)`. The default continue exit travels in
-the same direction to `inset(0 0 0 100%)`, then RevealAnimation resets silently
-to its starting hidden geometry. A consumer-selected direction uses the public
-RevealAnimation mapping for both entrance and continuing exit.
+Par défaut, l’entrée va de gauche à droite de `inset(0 100% 0 0)` à
+`inset(0 0 0 0)`. La sortie continue dans le même sens jusqu’à
+`inset(0 0 0 100%)` avant la remise à zéro silencieuse. Chaque transition
+utilise une durée de 300 ms et `cubic-bezier(0.4, 0, 0.2, 1)`. Une autre
+direction suit les géométries publiques de `RevealAnimation`.
 
-Each normal target transition uses RevealAnimation's 300ms duration and
-`cubic-bezier(0.4, 0, 0.2, 1)` easing. LoadingCover adds no 1000ms delay. The
-four LoadingCover visual states map to motion as follows:
+Une nouvelle entrée interrompant le retrait repart de la géométrie courante.
+À couverture complète, le trajet de sortie interrompu est abandonné. La
+prochaine sortie recommence depuis la couverture complète. Un changement
+de direction annule le trajet et place immédiatement la couche sur la cible.
+La racine en tient compte pour poursuivre son cycle et appliquer la décision
+de montage correspondant à la dernière demande locale.
 
-| State         | Reveal target and visual result                                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hidden`      | Hidden target complete; the LoadingCover visual layer is absent.                                                                                   |
-| `revealing`   | RevealAnimation is moving or recovering toward completely revealed while blocked children remain mounted and visible through the uncovered region. |
-| `revealed`    | Reveal target complete; the opaque Foreground cover is stable and children may be mounted or unmounted according to latest loading and settlement. |
-| `unrevealing` | Continue hidden target is active and the overlay progressively exposes application content.                                                        |
-
-An unreveal target is never requested before the initial or recovery true target
-completes. A true target that interrupts an active continue unreveal returns
-from the current clip geometry toward revealed. LoadingCover holds that target
-even if local or descendant readiness returns early. Completely revealed clears
-RevealAnimation's preserved unreveal latch; a later eligible false request
-starts a new continue unreveal from complete coverage rather than resuming from
-partial recovery geometry.
-
-When `direction` changes, RevealAnimation immediately places the overlay at the
-current target, cancels the active transition and latch, and emits no lifecycle
-callback. Root recognizes the target internally without synthesizing a
-consumer completion callback, then continues the LoadingCover state machine.
-
-Under reduced motion, RevealAnimation reaches every requested target
-immediately and reports its documented change, start, and completion lifecycle.
-LoadingCover still preserves the logical sequence of activation and blocking,
-true-target completion, conditional child unmount or preservation, membership
-settlement, exit start and interaction release, and hidden completion. Reduced
-motion does not skip or collapse the loading cycle.
+En réduction des animations, même si elle est activée pendant l’attente,
+la marque reste complète et les cibles de l’animation sont atteintes
+immédiatement avec les rappels prévus. La couverture respecte l’ordre du
+blocage, de la fin d’entrée, de la préparation du contenu et des descendants,
+de la libération des interactions et de la disparition.
 
 ## Use Cases
 
-### UC-001 - Render the public family
+### UC-001 - Utiliser la famille publique
 
-Given a consumer imports LoadingCover or its direct Cascade, Root, and Logo
-exports
-When the public parts render
-Then each part exposes its documented props, state aliases, native props, refs,
-render semantics, and package exports without exposing coordination internals
+Given un consommateur de la famille ou des trois exports directs
+When il utilise les parties, types et alias publics
+Then les propriétés, états, attributs natifs, références et rendus documentés
+restent disponibles sans exposer la coordination interne.
 
-### UC-002 - Use local placement by default
+### UC-002 - Recouvrir une zone locale
 
-Given Root omits fullscreen and has geometry independent of loading children
-When its visual layer is active
-Then Root establishes relative isolated local geometry and places an absolute
-zero-inset layer above only its own normal-flow content
+Given une racine dont les dimensions sont indépendantes des enfants
+When la couche locale est active
+Then la racine isolée en position relative place la couche absolue au-dessus
+de son propre contenu sur toute sa surface.
 
-### UC-003 - Enter loading from hidden
+### UC-003 - Entrer depuis la position masquée
 
-Given Root is hidden with mounted application children
-When loading becomes true
-Then Root reports unresolved, blocks but preserves application children,
-mounts RevealAnimation at starting hidden, enters revealing, and keeps the
-children visible through the transparent uncovered area while requesting the
-Foreground cover and Logo
+Given une racine masquée ou montée avec un chargement en cours
+When la racine observe la demande de chargement
+Then elle devient non résolue, bloque ses enfants sans les démonter et révèle
+progressivement la couverture depuis la position masquée. Les enfants restent
+visibles dans la région découverte.
 
-### UC-004 - Complete entrance before exit
+### UC-004 - Terminer l’entrée avant de sortir
 
-Given Root is revealing and loading becomes false
-When the initial reveal is incomplete
-Then Root remembers readiness, preserves the continuous child subtree, holds the
-true target through complete entrance without false-target callbacks, and only
-then evaluates membership settlement and exit
+Given une entrée en cours
+When `loading` repasse à `false`
+Then la racine conserve ses enfants, termine l’entrée sans rappel de sortie
+anticipé et attend la stabilisation des membres avant d’évaluer la fin du tour.
 
-### UC-005 - Mount content before continuing exit
+### UC-005 - Préparer le contenu et le retrait
 
-Given Root is revealed, local loading is false, and its coordinator is resolved
-When the application subtree and memberships have settled behind the opaque
-cover
-Then Root starts continue unreveal without an artificial minimum delay,
-releases application interaction and accessibility, reaches hidden, removes
-the visual layer, and reports resolved
+Given une couverture opaque qui a pu démonter le contenu pendant le chargement
+When le chargement finit et les descendants sont résolus
+Then le contenu et les membres sont en place derrière la couverture avant
+la fin du tour. La sortie continue libère les interactions dès son début,
+puis la couche disparaît et la racine se déclare résolue en `hidden`.
 
-### UC-006 - Configure the composed RevealAnimation
+### UC-006 - Configurer le Reveal
 
-Given Root receives allowed direction, alignment, offset, or lifecycle values
-through revealAnimationProps
-When the effective target changes
-Then consumer configuration overrides only the allowed fallback values,
-LoadingCover-owned RevealAnimation props still win, and composed callbacks
-report the actual RevealAnimation lifecycle once
+Given une configuration de direction, alignement, décalages et rappels
+When la couverture atteint les différentes étapes de son trajet
+Then les options permises remplacent les valeurs par défaut, les propriétés
+réservées restent imposées et chaque rappel signale une seule fois son étape.
 
-### UC-007 - Preserve ordering under reduced motion
+### UC-007 - Réduire les animations
 
-Given reduced motion is active and Root receives a complete loading cycle
-When RevealAnimation reaches each target immediately
-Then LoadingCover still activates blocking, completes the true target,
-conditionally preserves or unmounts children, ensures exit memberships are
-settled, begins exit, releases interaction, and completes hidden in that order
+Given la réduction des animations active
+When un cycle de chargement complet a lieu
+Then l’icône est complète et les cibles sont atteintes immédiatement dans
+l’ordre, avec blocage, fin d’entrée, montage ou maintien du contenu, résolution
+des membres, début de sortie, libération des interactions et fin du retrait.
 
-### UC-008 - Cover the viewport
+### UC-008 - Recouvrir la fenêtre
 
-Given Root has fullscreen true and encloses the application subtree it blocks
-When the visual layer is active
-Then only that layer is portaled to document.body at fixed zero inset and the
-fullscreen tier, it intercepts viewport pointer input, and inert blocks keyboard
-and assistive interaction only in the enclosed subtree
+Given `fullscreen` actif sur une racine qui entoure son contenu
+When sa couche est présente
+Then seule la couche rejoint `document.body` en position fixe sur toute la
+fenêtre. Elle bloque le pointeur sur la fenêtre et seule la branche concernée
+devient inerte pendant l’occupation.
 
-### UC-009 - Select the loading mark
+### UC-009 - Commander la marque obligatoire
 
-Given Root omits logo, receives a duplicate-safe React element, or receives
-null
-When its loading surface renders
-Then Root respectively duplicates the default decorative Logo, duplicates the
-replacement, or renders no mark without changing the loading lifecycle
+Given une couverture avec `animationState` omis, `running`, `paused` ou `idle`
+When le chargement est en cours
+Then le logo centré de `4rem` de côté joue en boucle par défaut ou en `running`,
+reste suspendu en `paused` ou présente le dessin complet en `idle`.
+La commande porte sur la lecture de la même icône décorative.
 
-### UC-010 - Present the approved loading colors
+### UC-010 - Présenter les couleurs du thème
 
-Given a default LoadingCover begins and completes entrance in light or dark mode
-When the Reveal source and inverted overlay are inspected
-Then the source remains transparent and exposes mounted application children,
-the clipped overlay alone supplies the Foreground cover, and the default legacy
-LogoIcon resolves to Background on that cover
+Given une couverture en thème clair ou sombre
+When elle entre puis atteint la couverture complète
+Then la source reste transparente et seule la surface inversée présente
+le fond Foreground et `LogoIcon` en variante `animated` de couleur Background.
 
-### UC-011 - Wait for a nested Root
+### UC-011 - Attendre une racine imbriquée
 
-Given a Root participates in Cascade and has a mounted nested unresolved Root
-during its reveal
-When the parent completes its true target with local loading false
-Then the nested membership remains continuous through the post-completion
-settlement boundary and the parent remains revealed until the nested Root
-reaches hidden
+Given une racine coordonnée qui a fini son chargement pendant l’entrée
+When elle atteint la couverture complète avec un descendant non résolu
+Then le descendant reste monté et la racine attend `hidden` chez ce descendant
+avant de terminer son propre tour.
 
-### UC-012 - Aggregate recursive Cascades
+### UC-012 - Agréger les cascades récursives
 
-Given a Cascade contains Root members or a nested Cascade member
-When members become hidden, are added, or are removed
-Then each Root reports only to its nearest coordinator, each nested Cascade
-reports one aggregate result, an empty Cascade is resolved, and the recursive
-aggregate is resolved only when every current member is resolved
+Given des racines et cascades imbriquées
+When des membres sont ajoutés, retirés ou masqués
+Then chacun rejoint le coordinateur le plus proche, une cascade imbriquée
+compte pour un membre et tout groupe vide ou entièrement résolu est résolu.
 
-### UC-013 - Keep independent and hidden boundaries
+### UC-013 - Respecter les limites de coordination
 
-Given nested Roots are outside Cascade or an ancestor coordinated Root is
-already hidden
-When a descendant becomes unresolved
-Then uncoordinated Roots remain independent and a hidden Root does not reactivate
-or propagate descendant activity until its own loading becomes true
+Given des racines indépendantes ou une racine coordonnée déjà masquée
+When un descendant charge
+Then les racines hors cascade restent indépendantes et la racine déjà masquée
+reste résolue sans propager cette demande à ses ancêtres.
 
-### UC-014 - Interrupt ancestor exit
+### UC-014 - Interrompre le retrait
 
-Given a coordinated ancestor is unrevealing with its descendants mounted
-When local loading restarts or a descendant becomes unresolved
-Then both cases keep the tree mounted and visible through the uncovered region,
-block interaction immediately, hold a true target from current geometry through
-completely revealed, and only then conditionally unmount or evaluate a new exit
+Given une couverture en cours de retrait
+When le chargement local reprend ou un descendant coordonné redevient actif
+Then la racine bloque à nouveau le contenu monté, reprend la commande de
+lecture du parent et revient de sa position courante à l’opacité complète
+avant toute nouvelle sortie. Le trajet interrompu ne signale pas de fin.
 
-### UC-015 - Apply placement tiers
+### UC-015 - Respecter les niveaux d’empilement
 
-Given coordinated local and fullscreen Roots or overlapping same-tier Roots are
-active
-When their layers paint
-Then every fullscreen layer is above every local layer, local peers have no
-relative guarantee, fullscreen peers have no relative guarantee, and Cascade
-ordering does not imply peer paint ordering
+Given des couvertures locales et plein écran dans la même cascade
+When leurs surfaces se chevauchent
+Then le plein écran passe devant les couches locales quel que soit l’ordre
+de chargement, sans garantie d’ordre entre pairs de même niveau.
 
-### UC-016 - Block and release application content
+### UC-016 - Bloquer puis libérer le contenu
 
-Given Root is revealing, revealed, unrevealing, or hidden
-When its visual state changes
-Then application content is inert, accessibility-hidden, aria-busy, and
-pointer-blocked only while revealing or revealed, remains visually visible
-through the uncovered region while revealing, and is released at the start of
-unrevealing
+Given une racine qui change de phase
+When la couverture entre, reste opaque puis se retire
+Then le contenu est inerte, masqué pour l’assistance technique, marqué occupé
+et bloqué au pointeur uniquement en `revealing` et `revealed`. Il redevient
+accessible et interactif au début effectif de `unrevealing`.
 
-### UC-017 - Announce loading without nested duplication
+### UC-017 - Annoncer le chargement par branche
 
-Given busy Roots have default or custom aria-label values in ancestor,
-descendant, sibling, local, or fullscreen relationships
-When status ownership is evaluated
-Then eligible status nodes announce politely and atomically, fullscreen wins
-over local within a branch, the outer busy Root wins within one tier, siblings
-may announce independently, and unrevealing or hidden Roots do not announce
+Given des couvertures occupées imbriquées ou sœurs
+When leurs phases ou placements changent
+Then le statut annonce poliment le texte par défaut ou fourni, avec priorité
+au plein écran puis à l’ancêtre de même niveau. Une racine qui sort ne porte
+plus l’annonce et les branches sœurs peuvent annoncer indépendamment.
 
-### UC-018 - Expose public state and attributes
+### UC-018 - Observer les attributs publics
 
-Given Cascade and Root move through aggregate, loading, placement, and visual
-states
-When consumers inspect render state or documented data attributes
-Then they observe resolved or pending Cascade state, Root busy, fullscreen,
-loading, and visual state, and the documented content, layer, status, and Logo
-markers without registration or stacking internals, including an absent
-data-loading attribute while a committed revealing cycle finishes its held true
-target
+Given une cascade et ses racines
+When leurs états changent
+Then les attributs décrivent la résolution de la cascade et les phases, le
+placement, le contenu, la couche, le statut et les logos. `data-loading`
+disparaît dès que `loading` vaut `false`, même si la racine reste occupée.
 
-### UC-019 - Preserve supported render and style composition
+### UC-019 - Composer le rendu et les styles
 
-Given Cascade or Root receives render, className, style, native props, events,
-or refs
-When the override preserves the documented local child-bearing structure and
-required geometry
-Then Base UI composition merges the consumer surface with public state while
-the deliberate className, style, and HTMLElement ref overrides remain
-available and LoadingCover retains its owned content, visual layer, lifecycle,
-and coordination
+Given des éléments ou fonctions de rendu qui conservent les enfants et références
+When le consommateur utilise `render`, `className`, `style` et les attributs natifs
+Then la composition Base UI transmet les propriétés et l’état public aux
+éléments finaux tout en conservant la couche, le contenu et la coordination.
 
-### UC-020 - Keep duplicated loading content safe
+### UC-020 - Isoler les deux présentations du logo
 
-Given Root uses the default Logo, a replacement logo, and application children
-When RevealAnimation renders its real and overlay loading surfaces
-Then only decorative duplicate-safe loading content is rendered twice and the
-application subtree, unique IDs, functional controls, effects, and single-owner
-refs are not duplicated
+Given une couverture qui affiche l’icône et possède un contenu applicatif
+When `RevealAnimation` présente ses deux surfaces
+Then seules les présentations décoratives de chargement sont dupliquées.
+Le contenu applicatif reste unique et la marque de la source reste masquée.
 
-### UC-021 - Continue after a direction change
+### UC-021 - Changer de direction
 
-Given Root changes an allowed RevealAnimation direction during an active target
-When RevealAnimation immediately places the current target without a lifecycle
-callback
-Then Root recognizes internal attainment, applies the latest-loading conditional
-child unmount or preservation decision, emits no synthetic consumer completion,
-and continues its entrance, waiting, or exit lifecycle without becoming
-stranded
+Given une cible en cours de transition
+When la direction change
+Then la couverture reconnaît immédiatement la cible atteinte, tient compte
+du dernier chargement pour le montage et poursuit le cycle sans rappel de fin
+synthétique.
+
+### UC-022 - Laisser finir le tour visible puis retirer la couverture
+
+Given un logo en lecture et les autres conditions de sortie satisfaites
+When la couverture demande la fin du tour
+Then elle reste opaque et bloquante jusqu’à la fin effective du tour visible,
+sans délai fixe ajouté ni retrait déclenché par la copie masquée. Une seule
+sortie commence alors, avec le logo complet en `idle` pendant tout le retrait,
+même si le parent change sa commande.
+
+### UC-023 - Annuler l’attente du logo
+
+Given une couverture opaque qui termine le tour en cours
+When le chargement reprend ou un descendant coordonné redevient actif
+Then la couverture reste opaque, reprend la commande du parent et ignore
+toute fin devenue obsolète. La prochaine sortie dépend à nouveau de toutes
+les conditions de retrait.
+
+### UC-024 - Sortir sans attendre un logo immobile
+
+Given les conditions de retrait réunies en `idle`, en `paused` ou avec
+réduction des animations
+When la couverture peut sortir ou que la réduction est activée pendant l’attente
+Then elle présente l’icône complète et quitte la phase bloquante sans attendre
+la fin d’un tour. En mouvement réduit, elle atteint immédiatement `hidden`.

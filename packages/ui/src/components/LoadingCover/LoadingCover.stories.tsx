@@ -9,6 +9,10 @@ const meta = {
     loading: false
   },
   argTypes: {
+    animationState: {
+      control: 'inline-radio',
+      options: ['idle', 'running', 'paused']
+    },
     'aria-label': {
       control: 'text'
     },
@@ -24,9 +28,6 @@ const meta = {
     loading: {
       control: 'boolean'
     },
-    logo: {
-      control: false
-    },
     ref: {
       control: false
     },
@@ -41,6 +42,7 @@ const meta = {
     }
   },
   component: LoadingCover.Root,
+  parameters: { controls: { include: [] } },
   title: 'Components/LoadingCover'
 } satisfies Meta<typeof LoadingCover.Root>
 
@@ -52,93 +54,134 @@ export const Ex001DefaultLocalLoadingCycle = {
   args: {
     className: 'min-h-64 border border-foreground'
   },
-  name: 'EX-001 - Default Local Loading Cycle',
-  render: ({ className, fullscreen }) => {
+  name: 'EX-001 - Charger une zone de la page',
+  parameters: { controls: { include: ['animationState', 'className', 'aria-label'] } },
+  render: ({ animationState, className, 'aria-label': label }) => {
     const [loading, setLoading] = useState(false)
     const [phase, setPhase] = useState('hidden')
 
     return (
       <div className="grid w-96 gap-4">
         <Button type="button" onClick={() => setLoading((value) => !value)}>
-          {loading ? 'finish loading' : 'start loading'}
+          {loading ? 'Terminer' : 'Charger'}
         </Button>
 
         <LoadingCover.Root
           className={className}
-          fullscreen={fullscreen}
+          aria-label={label}
+          animationState={animationState}
           loading={loading}
           revealAnimationProps={{
             onRevealComplete: (revealed) => setPhase(revealed ? 'revealed' : 'hidden'),
             onRevealStart: (revealed) => setPhase(revealed ? 'revealing' : 'unrevealing')
           }}
         >
-          <section className="p-6">athlete training plan</section>
+          <section className="p-6">programme de l’athlète</section>
         </LoadingCover.Root>
 
-        <output aria-live="polite">cover phase: {phase}</output>
+        <output aria-live="polite">Phase de couverture {phase}</output>
       </div>
     )
   }
 } satisfies Story
 
-export const Ex002DefaultReplacementAndRemovedLogo = {
-  args: {
-    loading: true
-  },
-  name: 'EX-002 - Default, Replacement, and Removed Logo',
-  render: ({ loading }) => (
-    <div className="grid w-[48rem] grid-cols-3 gap-4">
-      <LoadingCover.Root loading={loading} className="h-40 border border-foreground" />
-      <LoadingCover.Root
-        loading={loading}
-        className="h-40 border border-foreground"
-        logo={
-          <span aria-hidden className="font-bold" data-custom-loading-logo="initials">
-            PC
-          </span>
-        }
-      />
-      <LoadingCover.Root loading={loading} className="h-40 border border-foreground" logo={null} />
-    </div>
-  )
+export const Ex002Playback = {
+  args: { className: 'min-h-48' },
+  name: 'EX-002 - Commander la lecture et terminer un chargement',
+  parameters: { controls: { include: ['className', 'aria-label'] } },
+  render: ({ className, 'aria-label': label }) => {
+    const [loading, setLoading] = useState(true)
+    const [command, setCommand] = useState<'idle' | 'running' | 'paused'>('running')
+    const [phase, setPhase] = useState('hidden')
+    const [clicks, setClicks] = useState(0)
+
+    return (
+      <div className="grid w-[30rem] max-w-full gap-4">
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => setCommand('idle')}>
+            Repos
+          </Button>
+          <Button type="button" onClick={() => setCommand('running')}>
+            Lire
+          </Button>
+          <Button type="button" onClick={() => setCommand('paused')}>
+            Pause
+          </Button>
+          <Button type="button" onClick={() => setLoading((value) => !value)}>
+            {loading ? 'Terminer' : 'Relancer'}
+          </Button>
+        </div>
+        <LoadingCover.Root
+          loading={loading}
+          animationState={command}
+          className={className}
+          aria-label={label}
+          revealAnimationProps={{
+            onRevealComplete: (revealed) => setPhase(revealed ? 'revealed' : 'hidden'),
+            onRevealStart: (revealed) => setPhase(revealed ? 'revealing' : 'unrevealing')
+          }}
+        >
+          <button
+            type="button"
+            className="border p-3"
+            onClick={() => setClicks((value) => value + 1)}
+          >
+            Consulter la séance
+          </button>
+        </LoadingCover.Root>
+        <output>
+          Commande {command} · Phase {phase} · {loading ? 'En cours' : 'Prêt'}
+        </output>
+        <output>Consultations {clicks}</output>
+      </div>
+    )
+  }
 } satisfies Story
 
 export const Ex003ConfiguredRevealAnimation = {
-  name: 'EX-003 - Configured RevealAnimation',
-  render: () => {
+  args: { revealAnimationProps: { alignX: 'start', direction: 'top-to-bottom', offsetX: 8 } },
+  argTypes: { revealAnimationProps: { control: 'object' } },
+  name: 'EX-003 - Changer la direction de la couverture',
+  parameters: { controls: { include: ['revealAnimationProps'] } },
+  render: ({ revealAnimationProps }) => {
     const [loading, setLoading] = useState(false)
-    const [message, setMessage] = useState('hidden')
+    const [events, setEvents] = useState<string[]>([])
 
     return (
       <div className="grid w-96 gap-4">
         <Button type="button" onClick={() => setLoading((value) => !value)}>
-          toggle loading
+          Changer le chargement
         </Button>
         <LoadingCover.Root
           loading={loading}
           className="min-h-48 border border-foreground"
           revealAnimationProps={{
-            alignX: 'start',
-            direction: 'top-to-bottom',
-            offsetX: 8,
+            ...revealAnimationProps,
             onRevealChange: (revealed) =>
-              setMessage(revealed ? 'target revealed' : 'target hidden'),
+              setEvents((values) => [...values, revealed ? 'cible visible' : 'cible masquée']),
             onRevealComplete: (revealed) =>
-              setMessage(revealed ? 'entry complete' : 'exit complete'),
-            onRevealStart: (revealed) => setMessage(revealed ? 'entry started' : 'exit started')
+              setEvents((values) => [...values, revealed ? 'entrée terminée' : 'sortie terminée']),
+            onRevealStart: (revealed) =>
+              setEvents((values) => [
+                ...values,
+                revealed ? 'début de l’entrée' : 'début de la sortie'
+              ])
           }}
         >
-          <section className="p-6">configured loading content</section>
+          <section className="p-6">contenu à dévoiler</section>
         </LoadingCover.Root>
-        <output aria-live="polite">lifecycle: {message}</output>
+        <output aria-live="polite">Étapes {events.join(' · ') || 'hidden'}</output>
       </div>
     )
   }
 } satisfies Story
 
 export const Ex004ParentWaitsForNestedRoot = {
-  name: 'EX-004 - Parent Waits for a Nested Root',
-  render: () => {
+  name: 'EX-004 - Attendre la disparition du panneau',
+  parameters: { controls: { include: ['animationState'] } },
+  render: ({ animationState }) => {
+    const [pagePhase, setPagePhase] = useState('hidden')
+    const [panelPhase, setPanelPhase] = useState('hidden')
     const [pageLoading, setPageLoading] = useState(true)
     const [panelLoading, setPanelLoading] = useState(true)
 
@@ -146,26 +189,38 @@ export const Ex004ParentWaitsForNestedRoot = {
       <div className="grid w-[36rem] gap-4">
         <div className="flex gap-2">
           <Button type="button" onClick={() => setPageLoading((value) => !value)}>
-            toggle page
+            {pageLoading ? 'Terminer la page' : 'Charger la page'}
           </Button>
           <Button type="button" onClick={() => setPanelLoading((value) => !value)}>
-            toggle panel
+            {panelLoading ? 'Terminer le panneau' : 'Charger le panneau'}
           </Button>
         </div>
 
+        <output>
+          Page {pagePhase} · Panneau {panelPhase}
+        </output>
         <LoadingCover.Cascade>
           <LoadingCover.Root
-            aria-label="Loading page"
+            aria-label="Chargement de la page"
             loading={pageLoading}
+            animationState={animationState}
+            revealAnimationProps={{
+              onRevealComplete: (shown) => setPagePhase(shown ? 'revealed' : 'hidden'),
+              onRevealStart: (shown) => setPagePhase(shown ? 'revealing' : 'unrevealing')
+            }}
             className="min-h-72 border border-foreground"
           >
             <main className="p-6">
               <LoadingCover.Root
-                aria-label="Loading panel"
+                aria-label="Chargement du panneau"
                 loading={panelLoading}
+                revealAnimationProps={{
+                  onRevealComplete: (shown) => setPanelPhase(shown ? 'revealed' : 'hidden'),
+                  onRevealStart: (shown) => setPanelPhase(shown ? 'revealing' : 'unrevealing')
+                }}
                 className="min-h-40 border border-foreground"
               >
-                <section className="p-4">panel data</section>
+                <section className="p-4">données du panneau</section>
               </LoadingCover.Root>
             </main>
           </LoadingCover.Root>
@@ -176,7 +231,7 @@ export const Ex004ParentWaitsForNestedRoot = {
 } satisfies Story
 
 export const Ex005RecursiveAndRemovableCascades = {
-  name: 'EX-005 - Recursive and Removable Cascades',
+  name: 'EX-005 - Ajouter et retirer des membres de la cascade',
   render: () => {
     const [detailsLoading, setDetailsLoading] = useState(true)
     const [pageLoading, setPageLoading] = useState(true)
@@ -187,23 +242,23 @@ export const Ex005RecursiveAndRemovableCascades = {
       <div className="grid w-[42rem] gap-4">
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={() => setPageLoading((value) => !value)}>
-            toggle page
+            {pageLoading ? 'Terminer la page' : 'Charger la page'}
           </Button>
           <Button type="button" onClick={() => setSummaryLoading((value) => !value)}>
-            toggle summary
+            {summaryLoading ? 'Terminer le résumé' : 'Charger le résumé'}
           </Button>
           <Button type="button" onClick={() => setShowDetails((value) => !value)}>
-            {showDetails ? 'remove details' : 'add details'}
+            {showDetails ? 'Retirer les détails' : 'Ajouter les détails'}
           </Button>
           <Button type="button" onClick={() => setDetailsLoading((value) => !value)}>
-            toggle details
+            {detailsLoading ? 'Terminer les détails' : 'Charger les détails'}
           </Button>
         </div>
 
         <LoadingCover.Cascade
           render={(props, state) => (
             <div {...props}>
-              <output>outer cascade: {state.resolved ? 'resolved' : 'pending'}</output>
+              <output>Cascade extérieure {state.resolved ? 'resolved' : 'pending'}</output>
               {props.children}
             </div>
           )}
@@ -212,7 +267,7 @@ export const Ex005RecursiveAndRemovableCascades = {
             <LoadingCover.Cascade
               render={(props, state) => (
                 <section {...props}>
-                  <output>inner cascade: {state.resolved ? 'resolved' : 'pending'}</output>
+                  <output>Cascade intérieure {state.resolved ? 'resolved' : 'pending'}</output>
                   {props.children}
                 </section>
               )}
@@ -221,14 +276,14 @@ export const Ex005RecursiveAndRemovableCascades = {
                 loading={summaryLoading}
                 className="min-h-32 border border-foreground"
               >
-                <div className="p-4">summary</div>
+                <div className="p-4">Résumé</div>
               </LoadingCover.Root>
               {showDetails ? (
                 <LoadingCover.Root
                   loading={detailsLoading}
                   className="min-h-32 border border-foreground"
                 >
-                  <div className="p-4">details</div>
+                  <div className="p-4">Détails</div>
                 </LoadingCover.Root>
               ) : null}
             </LoadingCover.Cascade>
@@ -236,7 +291,7 @@ export const Ex005RecursiveAndRemovableCascades = {
         </LoadingCover.Cascade>
 
         <LoadingCover.Root loading={detailsLoading} className="min-h-20 border border-foreground">
-          <div className="p-4">independent content</div>
+          <div className="p-4">contenu indépendant</div>
         </LoadingCover.Root>
       </div>
     )
@@ -244,7 +299,7 @@ export const Ex005RecursiveAndRemovableCascades = {
 } satisfies Story
 
 export const Ex006MixedLocalAndFullscreenPlacement = {
-  name: 'EX-006 - Mixed Local and Fullscreen Placement',
+  name: 'EX-006 - Combiner une zone locale et le plein écran',
   render: () => {
     const [dialogLoading, setDialogLoading] = useState(false)
     const [message, setMessage] = useState('idle')
@@ -255,38 +310,38 @@ export const Ex006MixedLocalAndFullscreenPlacement = {
         <Button
           type="button"
           onClick={() => {
-            setMessage('local page entering')
+            setMessage('chargement local')
             setPageLoading(true)
 
             window.setTimeout(() => {
-              setMessage('fullscreen descendant entering')
+              setMessage('chargement en plein écran')
               setPageLoading(false)
               setDialogLoading(true)
             }, 400)
 
             window.setTimeout(() => {
-              setMessage('fullscreen descendant leaving')
+              setMessage('fin demandée en plein écran')
               setDialogLoading(false)
             }, 1200)
           }}
         >
-          run mixed placement
+          Lancer la séquence
         </Button>
-        <output aria-live="polite">sequence: {message}</output>
+        <output aria-live="polite">Séquence {message}</output>
 
         <LoadingCover.Cascade>
           <LoadingCover.Root
-            aria-label="Loading page"
+            aria-label="Chargement de la page"
             loading={pageLoading}
             className="min-h-64 border border-foreground"
           >
             <main className="p-6">
               <LoadingCover.Root
-                aria-label="Loading workout editor"
+                aria-label="Chargement de l’éditeur de séance"
                 fullscreen
                 loading={dialogLoading}
               >
-                <section>workout editor</section>
+                <section>éditeur de séance</section>
               </LoadingCover.Root>
             </main>
           </LoadingCover.Root>
@@ -297,8 +352,9 @@ export const Ex006MixedLocalAndFullscreenPlacement = {
 } satisfies Story
 
 export const Ex007StateAwareRenderComposition = {
-  name: 'EX-007 - State-Aware Render Composition',
-  render: () => {
+  name: 'EX-007 - Composer les éléments à partir de leur état',
+  parameters: { controls: { include: ['loading', 'fullscreen'] } },
+  render: ({ loading, fullscreen }) => {
     const [rootElement, setRootElement] = useState<HTMLElement | null>(null)
 
     return (
@@ -309,34 +365,35 @@ export const Ex007StateAwareRenderComposition = {
               {...props}
               data-visible-cascade-state={state.resolved ? 'resolved' : 'pending'}
             >
-              <output>cascade: {state.resolved ? 'resolved' : 'pending'}</output>
+              <output>Cascade {state.resolved ? 'resolved' : 'pending'}</output>
               {props.children}
             </section>
           )}
         >
           <LoadingCover.Root
             ref={setRootElement}
-            loading={false}
+            loading={loading}
+            fullscreen={fullscreen}
             className={(state) => (state.busy ? 'outline-2 outline-foreground' : 'outline-0')}
             render={(props, state) => (
               <article {...props} data-visible-root-state={state.visualState}>
                 {props.children}
-                <output>root: {state.visualState}</output>
+                <output>Racine {state.visualState}</output>
               </article>
             )}
-            style={(state) => ({ borderWidth: state.busy ? 2 : 1 })}
+            style={(state) => ({ borderWidth: state.busy ? 2 : 1, minHeight: 180 })}
           >
-            <div className="min-h-40 p-6">composed content</div>
+            <div className="min-h-40 p-6">contenu composé</div>
           </LoadingCover.Root>
         </LoadingCover.Cascade>
-        <output>ref element: {rootElement?.tagName ?? 'unmounted'}</output>
+        <output>Élément référencé {rootElement?.tagName ?? 'démonté'}</output>
       </div>
     )
   }
 } satisfies Story
 
 export const Ex008ReducedMotionOrdering = {
-  name: 'EX-008 - Reduced-Motion Ordering',
+  name: 'EX-008 - Réduire les animations',
   render: () => {
     const [completions, setCompletions] = useState<string[]>([])
     const [loading, setLoading] = useState(false)
@@ -355,7 +412,7 @@ export const Ex008ReducedMotionOrdering = {
     return (
       <div className="grid w-96 gap-4">
         <Button type="button" onClick={() => setLoading((value) => !value)}>
-          toggle loading
+          Changer le chargement
         </Button>
         <LoadingCover.Root
           loading={loading}
@@ -365,10 +422,10 @@ export const Ex008ReducedMotionOrdering = {
               setCompletions((values) => [...values, revealed ? 'revealed' : 'hidden'])
           }}
         >
-          <div className="p-6">reduced-motion content</div>
+          <div className="p-6">contenu avec réduction des animations</div>
         </LoadingCover.Root>
-        <output>reduced-motion media: {reducedMotion ? 'reduce' : 'no preference'}</output>
-        <output>completed targets: {completions.join(', ') || 'none'}</output>
+        <output>Réduction des animations {reducedMotion ? 'active' : 'inactive'}</output>
+        <output>Cibles atteintes {completions.join(', ') || 'aucune'}</output>
       </div>
     )
   }

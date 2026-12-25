@@ -1,96 +1,59 @@
 ---
-revision: 1
-date: 2026-12-22
+revision: 2
+date: 2026-12-24
 ---
 
 # Logo
 
 ## Overview
 
-`Logo` affiche le logo complet de Powercoach. Sans `variant`, le composant
-conserve le dessin historique en 285 × 27. Choisissez explicitement l’une des
-douze variantes de la collection pour afficher son SVG au format 2172 × 724.
+`Logo` affiche la signature complète de Powercoach sur fond transparent.
+Choisissez le contour noir ou blanc pour le dessin en couleur, `current-color`
+pour suivre la couleur du texte ou `animated` pour jouer l’introduction de trois secondes.
 
 ## Anatomy
 
-`Logo` est un composant unique. Sa racine est le SVG auquel s’appliquent
-les attributs natifs et la référence du consommateur.
+`Logo` est un composant unique. Sa racine SVG reçoit les attributs natifs
+et la référence du consommateur.
 
 ```tsx
 import { Logo } from '@powercoach/ui'
 
 export function Marque() {
-  return <Logo variant="glossy" width={300} height={100} role="img" aria-label="Powercoach" />
+  return <Logo width={300} height={100} role="img" aria-label="Powercoach" />
 }
 ```
 
 ## Examples
 
-### EX-001 - Comparer les douze variantes
+### EX-001 - Choisir le dessin sur un support coloré
 
-Context: Une personne choisit un rendu pour un support de couleur. Elle peut changer la couleur du texte et le fond de la galerie, puis comparer les deux thèmes.
+Context: Une personne compare les quatre variantes, le rendu par défaut et les classes obtenues. Elle peut modifier la couleur et le fond du support.
 
-Expected behavior: Chaque légende désigne le SVG de référence du tableau. Le fond de la galerie reste visible derrière 01 et 08 à 12. Seule la silhouette
-de 12 prend la couleur du texte. Les autres dessins gardent leurs couleurs, y compris les reflets de 01 à 03 et les aplats de 11.
+Expected behavior: Le support apparaît derrière chaque dessin. Le premier rendu est identique à `black-outline`. Seul le dessin `current-color` suit la couleur du texte. La variante animée au repos présente le nom complet avec ses reflets.
 
-Covers: UC-001, UC-002, UC-003
+Covers: UC-001, UC-002, UC-003, UC-008
 
 ```tsx
-import { Logo } from '@powercoach/ui'
+import { Logo, logoVariants } from '@powercoach/ui'
 
 const variantes = [
-  'glossy',
-  'glossy-on-white',
-  'glossy-on-black',
-  'black-on-white',
-  'white-on-black',
-  'black-on-amber',
-  'amber-on-black',
-  'mono-black',
-  'mono-white',
-  'mono-amber',
-  'flat-outlined',
-  'current-color'
+  undefined,
+  'black-outline',
+  'white-outline',
+  'current-color',
+  'animated'
 ] as const
 
 export function Galerie({ fond = '#999999', couleur = '#15398a' }) {
   return (
     <div>
       {variantes.map((variant) => (
-        <figure key={variant}>
-          <figcaption>{variant}</figcaption>
+        <figure key={variant ?? 'défaut'}>
+          <figcaption>{variant ?? 'Par défaut'}</figcaption>
           <div style={{ backgroundColor: fond, color: couleur }}>
             <Logo variant={variant} width={300} height={100} aria-hidden="true" />
           </div>
-        </figure>
-      ))}
-    </div>
-  )
-}
-```
-
-### EX-002 - Retrouver les rendus historiques
-
-Context: Un écran existant utilise encore les deux variantes historiques. Le fond gris permet de les comparer en thème clair et en thème sombre.
-
-Expected behavior: L’omission, `undefined` et `black` donnent le même dessin. `white` conserve son traitement inverse. Avec `null`, COACH et les disques
-de droite héritent du `fill` violet de l’exemple. Chaque sortie montre la chaîne de classes associée, entre guillemets.
-
-Covers: UC-004, UC-005, UC-008
-
-```tsx
-import { Logo, logoVariants } from '@powercoach/ui'
-
-export function Historique() {
-  return (
-    <div style={{ backgroundColor: '#999999', fill: 'purple' }}>
-      <p>Sans variante</p>
-      <Logo aria-hidden="true" />
-      <output>{JSON.stringify(logoVariants())}</output>
-      {([undefined, 'black', 'white', null] as const).map((variant) => (
-        <figure key={String(variant)}>
-          <figcaption>{String(variant)}</figcaption>
-          <Logo variant={variant} aria-hidden="true" />
           <output>{JSON.stringify(logoVariants({ variant }))}</output>
         </figure>
       ))}
@@ -99,13 +62,57 @@ export function Historique() {
 }
 ```
 
+### EX-002 - Piloter la lecture
+
+Context: La personne peut lire la séquence une fois ou en boucle, la suspendre, la reprendre et revenir au repos. Elle peut aussi activer la réduction des animations de son environnement.
+
+Expected behavior: La lecture dure 3 s par tour. La pause garde l’image courante et la reprise continue au même instant. Au repos, à la fin de la lecture unique et en mouvement réduit, le dessin est complet. La boucle recommence après le reflet et le maintien du nom complet.
+
+Covers: UC-004, UC-005
+
+```tsx
+import { Logo } from '@powercoach/ui'
+import { useState } from 'react'
+
+export function Lecture() {
+  const [etat, choisir] = useState<'idle' | 'running' | 'paused'>('idle')
+  const [boucle, repeter] = useState(false)
+
+  return (
+    <div>
+      <Logo
+        variant="animated"
+        width={320}
+        height={180}
+        animationState={etat}
+        loop={boucle}
+        role="img"
+        aria-label="Powercoach"
+      />
+      <button type="button" onClick={() => choisir('running')}>
+        Lire ou reprendre
+      </button>
+      <button type="button" onClick={() => choisir('paused')}>
+        Pause
+      </button>
+      <button type="button" onClick={() => choisir('idle')}>
+        Remettre au repos
+      </button>
+      <label>
+        <input type="checkbox" checked={boucle} onChange={(e) => repeter(e.target.checked)} />
+        En boucle
+      </label>
+      <output>Commande demandée {etat}</output>
+    </div>
+  )
+}
+```
+
 ### EX-003 - Afficher deux exemplaires indépendants
 
-Context: Deux emplacements présentent le même dessin. Le premier peut être masqué, remplacé ou retiré. Le second permet de lire la référence SVG et les
-classes calculées pour la variante choisie.
+Context: Deux emplacements présentent le même dessin. Le premier peut être masqué, remplacé ou retiré. Le second permet de lire la référence SVG et les classes obtenues.
 
-Expected behavior: Le second dessin reste intact à chaque changement du premier, y compris les reflets. Le bouton affiche le nom accessible lu sur le SVG.
-Le survol affiche le repère du second exemplaire. La sortie des classes contient la classe fournie par le consommateur.
+Expected behavior: La lecture et le dessin du second restent intacts à chaque changement du premier. Le bouton affiche le nom accessible lu sur le SVG. Le survol affiche son repère. La chaîne de classes contient la classe fournie.
 
 Covers: UC-006, UC-007, UC-008
 
@@ -113,13 +120,15 @@ Covers: UC-006, UC-007, UC-008
 import { Logo, logoVariants } from '@powercoach/ui'
 import { useRef, useState, type ComponentProps } from 'react'
 
-export function Exemplaires({ variant = 'glossy' }: Pick<ComponentProps<typeof Logo>, 'variant'>) {
+export function Exemplaires({
+  variant = 'animated'
+}: Pick<ComponentProps<typeof Logo>, 'variant'>) {
   const [etat, choisir] = useState('visible')
   const [nom, afficher] = useState('')
   const [repere, signaler] = useState('')
   const ref = useRef<SVGSVGElement>(null)
-  const dimensions = { width: 300, height: 100 }
-  const remplacement = variant === 'mono-black' ? 'mono-white' : 'mono-black'
+  const remplacement = variant === 'white-outline' ? 'black-outline' : 'white-outline'
+  const lecture = variant === 'animated' ? { animationState: 'running' as const, loop: true } : {}
 
   return (
     <div>
@@ -131,14 +140,18 @@ export function Exemplaires({ variant = 'glossy' }: Pick<ComponentProps<typeof L
       <div style={{ backgroundColor: '#999999' }}>
         {etat !== 'retiré' && (
           <Logo
-            {...dimensions}
+            width={300}
+            height={100}
             aria-hidden="true"
             style={{ display: etat === 'masqué' ? 'none' : 'block' }}
             variant={etat === 'remplacé' ? remplacement : variant}
+            {...(etat === 'remplacé' ? {} : lecture)}
           />
         )}
         <Logo
-          {...dimensions}
+          width={300}
+          height={100}
+          {...lecture}
           ref={ref}
           variant={variant}
           className="marque"
@@ -163,40 +176,22 @@ export function Exemplaires({ variant = 'glossy' }: Pick<ComponentProps<typeof L
 
 ### Props
 
-| Prop                 | Type                                                                          | Défaut           | Effet                                                                                                                        |
-| -------------------- | ----------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `variant`            | `"black"`, `"white"`, une des douze valeurs ci-dessous, `null` ou `undefined` | `"black"`        | Sélectionne le dessin et son traitement.                                                                                     |
-| `ref`                | `React.Ref<SVGSVGElement>`                                                    | Aucune           | Désigne le SVG de cet exemplaire.                                                                                            |
-| Attributs SVG natifs | Props SVG React                                                               | Selon l’attribut | Conservent notamment les dimensions fournies, `className`, `style`, les attributs ARIA et `data-*` et les événements natifs. |
-
-#### Collection
-
-Le numéro correspond à la ligne des planches de comparaison. Le fichier SVG
-indiqué dans chaque ligne est la référence visuelle.
-
-| Nº  | `variant`         | Dessin                         | Fond        | SVG original                                 |
-| --- | ----------------- | ------------------------------ | ----------- | -------------------------------------------- |
-| 01  | `glossy`          | Reflets et contour             | Transparent | `powercoach-logo-01-reflets-transparent.svg` |
-| 02  | `glossy-on-white` | Reflets et contour             | Blanc       | `powercoach-logo-02-reflets-sur-blanc.svg`   |
-| 03  | `glossy-on-black` | Reflets et contour             | Noir        | `powercoach-logo-03-reflets-sur-noir.svg`    |
-| 04  | `black-on-white`  | Noir                           | Blanc       | `powercoach-logo-04-noir-sur-blanc.svg`      |
-| 05  | `white-on-black`  | Blanc                          | Noir        | `powercoach-logo-05-blanc-sur-noir.svg`      |
-| 06  | `black-on-amber`  | Noir                           | Ambre       | `powercoach-logo-06-noir-sur-ambre.svg`      |
-| 07  | `amber-on-black`  | Ambre                          | Noir        | `powercoach-logo-07-ambre-sur-noir.svg`      |
-| 08  | `mono-black`      | Noir                           | Transparent | `powercoach-logo-08-noir-transparent.svg`    |
-| 09  | `mono-white`      | Blanc                          | Transparent | `powercoach-logo-09-blanc-transparent.svg`   |
-| 10  | `mono-amber`      | Ambre                          | Transparent | `powercoach-logo-10-ambre-transparent.svg`   |
-| 11  | `flat-outlined`   | Aplats et contour sans reflets | Transparent | `powercoach-logo-11-aplats-transparent.svg`  |
-| 12  | `current-color`   | Couleur CSS courante           | Transparent | `powercoach-logo-12-currentColor.svg`        |
+| Prop                 | Type                                                                    | Défaut            | Effet                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `variant`            | `"black-outline"`, `"white-outline"`, `"current-color"` ou `"animated"` | `"black-outline"` | Sélectionne le dessin.                                                                                                       |
+| `animationState`     | `"idle"`, `"running"` ou `"paused"`                                     | `"idle"`          | Commande la lecture de `animated`.                                                                                           |
+| `loop`               | `boolean`                                                               | `false`           | Répète la séquence de `animated`.                                                                                            |
+| `ref`                | `React.Ref<SVGSVGElement>`                                              | Aucune            | Désigne le SVG de cet exemplaire.                                                                                            |
+| Attributs SVG natifs | Props SVG React                                                         | Selon l’attribut  | Conservent notamment les dimensions fournies, `className`, `style`, les attributs ARIA et `data-*` et les événements natifs. |
 
 #### Fonction de classes
 
-Les types publics existants restent disponibles. `logoVariants` renvoie une
-chaîne de classes. Son argument facultatif accepte `variant` avec les mêmes
-valeurs que le composant, ainsi que `class` ou `className` de type `ClassValue`.
-Sans argument, avec `variant` omis ou avec `undefined`, la fonction applique
-`black`. Avec `null`, elle renvoie seulement les classes de base
-avant l’ajout des classes du consommateur. Le composant produit le dessin SVG.
+`logoVariants` renvoie une chaîne de classes. Son argument facultatif accepte
+`variant` avec les mêmes quatre valeurs que le composant, ainsi que `class` ou
+`className` de type `ClassValue`. Sans argument, avec `variant` omis ou avec
+`undefined`, la fonction et le composant sélectionnent `black-outline`.
+Les types publics conservent leurs noms. Les anciennes variantes et `null`
+ne font plus partie des choix du composant ni de la fonction.
 
 ## Accessibility
 
@@ -206,85 +201,89 @@ Le consommateur peut fournir un nom accessible avec `role="img"` et
 
 ## Behavior
 
-### Fidélité des douze variantes
+Les trois variantes statiques utilisent le canevas de 2172 × 724 et le
+`viewBox` `0 0 2172 724`. La variante animée conserve le cadrage 16:9
+de `powercoach-intro.svg`, y compris au repos.
+Le support du parent apparaît dans toutes les zones transparentes, dans les deux thèmes.
 
-Le canevas source mesure 2172 × 724 et conserve le `viewBox` `0 0 2172 724`.
-À taille, fond, couleur CSS, navigateur, zoom et densité de pixels identiques,
-le résultat doit être identique pixel par pixel au SVG correspondant, y compris
-les marges, le cadrage, les proportions, les ouvertures et les contours.
-Chaque exemplaire garde son rendu propre, même lorsque son voisin utilise
-le même dessin puis disparaît ou change de variante.
+| `variant`       | Rendu                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| `black-outline` | Barres de gauche et POWER moutarde `#FFB400`, COACH et barres de droite blancs `#FFFFFF`, contour `#010103`. |
+| `white-outline` | Même dessin avec COACH et les barres de droite en noir `#000000`, contour blanc `#FFFFFF`.                   |
+| `current-color` | Silhouette entière en `currentColor`, sans contour.                                                          |
+| `animated`      | Introduction en couleur avec contour noir et reflets du SVG de référence, sans le fond blanc.                |
 
-Les fonds de 02 à 07 sont opaques sur tout le canevas. Les autres variantes
-laissent apparaître le support à travers les zones transparentes. Les damiers
-des planches illustrent cette transparence.
+Les variantes en aplats sont sans reflets. Les contours et les
+couleurs fixes restent identiques lorsque le thème change. `currentColor`
+suit la propriété CSS `color`, y compris par héritage.
 
-Le thème ne recolore aucune des variantes 01 à 11. Les reflets et dégradés
-de 01 à 03 suivent leur original. Les aplats utilisent le noir `#000000`,
-le blanc `#FFFFFF` et l’ambre `#FFB400` selon le tableau. La variante 11
-associe l’ambre de POWER et le blanc de COACH au contour `#010103`. La variante 12 utilise
-`currentColor` et suit donc la propriété CSS `color`, y compris par héritage.
-Le bleu de la planche est un exemple de couleur.
+À conditions de rendu identiques, `black-outline` et `current-color` conservent
+la fidélité pixel par pixel à `powercoach-logo-11-aplats-transparent.svg` et
+`powercoach-logo-12-currentColor.svg` respectivement. `white-outline` conserve
+les marges, proportions, ouvertures et contours du premier dessin avec les
+couleurs du tableau. Chaque exemplaire garde son dessin et sa lecture propres
+lorsqu’un voisin change ou disparaît.
 
-### Dessin historique
+## Motion
 
-Le logo historique mesure 285 × 27, sans fond ni reflets. POWER et les
-disques de gauche conservent l’ambre `amber-500`. Les extrusions restent
-noires. La variante définit le remplissage de COACH et des disques de droite.
+Seule la variante `animated` joue la séquence CSS. En 3 s, les trois barres
+et le P apparaissent, le cadrage s’élargit pour dévoiler le nom, puis les
+barres de droite se placent. Un reflet balaie la marque et le dessin se
+stabilise comme dans `powercoach-intro.svg`.
 
-| `variant`                    | Thème clair   | Thème sombre  |
-| ---------------------------- | ------------- | ------------- |
-| Omis, `undefined` ou `black` | Noir          | Blanc         |
-| `white`                      | Blanc         | Noir          |
-| `null`                       | `fill` hérité | `fill` hérité |
+Le parent contrôle `animationState`. `idle` présente le dessin complet et remet
+la lecture à zéro. `running` lance la séquence ou reprend au même instant une
+lecture suspendue. `paused` fige l’image courante. Avant toute lecture, une
+pause présente le dessin complet. Avec réduction des animations, le dessin
+complet reste fixe.
 
-Avec `null`, le remplissage hérité vaut initialement noir et ne s’inverse
-pas automatiquement au changement de thème. Pour obtenir un dessin entièrement
-noir ou blanc sur fond transparent, choisissez `mono-black` ou `mono-white`.
+Sans répétition, le dessin complet reste affiché après 3 s. Pour rejouer,
+revenez à `idle` puis demandez `running`. Avec `loop` activé, la séquence
+recommence à chaque échéance.
 
 ## Use Cases
 
-### UC-001 - Reproduire chaque SVG de la collection
+### UC-001 - Choisir l’une des quatre variantes
 
-Given les douze SVG de référence et les douze valeurs de `variant` du tableau
-When chaque variante est rendue dans les mêmes conditions que son original
-Then le résultat est identique pixel par pixel, avec le canevas 2172 × 724,
-le cadrage, les marges, les ouvertures et les proportions de la source.
+Given `Logo` sans variante, avec `undefined` ou une des quatre variantes
+When le consommateur affiche la galerie
+Then l’omission et `undefined` donnent `black-outline` et chaque choix
+présente le dessin et le cadrage définis dans le tableau et les références.
 
-### UC-002 - Préserver les fonds et les traitements fixes
+### UC-002 - Préserver les couleurs et la transparence
 
-Given les douze variantes sur un support coloré
-When le fond du support et le thème changent
-Then 02 à 07 gardent leur fond opaque intégral, les autres laissent voir le
-support dans les zones transparentes et 01 à 11 conservent leurs couleurs,
-avec les reflets de 01 à 03 et le contour sans reflets de 11.
+Given les quatre dessins sur un support coloré
+When le fond et le thème changent
+Then le support reste visible autour des dessins, les couleurs des variantes
+à contour restent fixes et seule l’introduction animée présente des reflets.
 
 ### UC-003 - Suivre la couleur courante
 
-Given `current-color` à côté d’une variante monochrome fixe
+Given `current-color` à côté des variantes en couleur
 When la propriété CSS `color` héritée change
-Then seule la silhouette de `current-color` prend la nouvelle couleur et
-les zones transparentes le restent.
+Then seule la silhouette sans contour prend la nouvelle couleur.
 
-### UC-004 - Afficher les variantes historiques
+### UC-004 - Lire et répéter la séquence
 
-Given `Logo` sans `variant`, avec `undefined`, `black` ou `white`
-When le thème passe de clair à sombre puis revient en clair
-Then les trois premiers affichent le rendu `black` et le dernier le rendu
-`white`, chacun avec les couleurs historiques du thème et le format 285 × 27.
+Given `animated` au repos avec son dessin complet
+When le parent demande `running` sans répétition puis essaie une lecture en boucle
+Then la séquence CSS de 3 s reproduit les étapes du SVG,
+garde le dessin complet à la fin de la lecture unique et recommence à chaque
+échéance en boucle.
 
-### UC-005 - Préserver le remplissage hérité
+### UC-005 - Suspendre, reprendre et réinitialiser
 
-Given `variant={null}` avec des valeurs CSS `fill` et `color` distinctes
-When le thème change
-Then COACH et les disques de droite suivent `fill` sans inversion automatique
-et le dessin reste celui de la version historique.
+Given une lecture commandée par le parent
+When il demande `paused`, `running` puis `idle`
+Then l’image se fige, reprend au même instant puis revient au dessin complet
+avec lecture réinitialisée. Une pause initiale ou la réduction des animations
+présente directement le dessin complet.
 
 ### UC-006 - Isoler les exemplaires
 
-Given deux exemplaires de la même variante de la collection
+Given deux exemplaires de la même variante
 When le premier est masqué, change de variante ou est retiré
-Then le second conserve exactement son dessin, y compris ses éventuels reflets.
+Then le second conserve exactement son dessin et sa progression éventuelle.
 
 ### UC-007 - Utiliser le SVG natif
 
@@ -298,7 +297,7 @@ selon les attributs transmis.
 ### UC-008 - Obtenir les classes de la variante
 
 Given un appel à `logoVariants` avec ou sans classes supplémentaires
-When le consommateur choisit une des douze variantes, une valeur historique,
-`null`, `undefined` ou omet la variante ou l’argument
-Then la fonction accepte le choix, applique les règles de défaut et de `null`
-décrites plus haut et conserve les classes fournies dans la chaîne renvoyée.
+When le consommateur choisit une des quatre variantes, passe `undefined`
+ou omet la variante ou l’argument
+Then la fonction accepte les quatre choix, applique le même défaut que le
+composant et conserve les classes fournies dans la chaîne renvoyée.
