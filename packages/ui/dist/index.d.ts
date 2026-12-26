@@ -1085,6 +1085,7 @@ export declare interface ComponentsNamespace {
     PopupSurface: typeof PopupSurface;
     Rails: typeof Rails;
     ScrollArea: typeof ScrollArea;
+    Stack: typeof Stack;
     Stripes: typeof Stripes;
     Tabs: typeof Tabs;
     Text: typeof Text_2;
@@ -2371,6 +2372,13 @@ export declare function SliderValue({ className, ...props }: SliderPrimitive.Val
 
 export declare function Spinner({ className, ...props }: default_2.ComponentProps<typeof Loader2Icon>): default_2.ReactElement;
 
+export declare function Stack({ children, orientation, profile: _profile, spacing, ...props }: StackProps): ReactElement;
+
+declare const stackBoxVariants: (props?: ({
+    orientation?: "horizontal" | "vertical" | null | undefined;
+    profile?: "section" | "heading" | "description" | "actions" | "field" | "neutral" | "paragraph" | null | undefined;
+} & ClassProp) | undefined) => string;
+
 export declare function StackedPanel<Value = unknown>({ children, className, collapsible, defaultValue, empty, listClassName, onValueChange, style, trackClassName, value: valueProp, viewportClassName, ...props }: StackedPanelProps<Value>): default_2.ReactElement;
 
 export declare function StackedPanelContent(_props: StackedPanelContentProps): default_2.ReactElement | null;
@@ -2401,6 +2409,14 @@ export declare function StackedPanelTrigger(_props: StackedPanelTriggerProps): d
 
 export declare interface StackedPanelTriggerProps extends Omit<TabsPrimitive.Tab.Props, 'children' | 'disabled' | 'value'> {
     children: default_2.ReactNode;
+}
+
+export declare type StackProfile = NonNullable<VariantProps<typeof stackBoxVariants>['profile']>;
+
+export declare interface StackProps extends ComponentPropsWithRef<'div'> {
+    orientation?: 'vertical' | 'horizontal';
+    profile?: StackProfile;
+    spacing?: 'auto' | number;
 }
 
 export declare function Stripes({ angle, color, gap, render, style, width, ...props }: StripesProps): ReactElement | null;
