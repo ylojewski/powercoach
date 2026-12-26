@@ -16,6 +16,7 @@ import { LogoIcon } from './LogoIcon'
 import { PopupSurface } from './PopupSurface'
 import { Rails } from './Rails'
 import { ScrollArea } from './ScrollArea'
+import { Stack } from './Stack'
 import { Stripes } from './Stripes'
 import { Tabs } from './Tabs'
 import { Text } from './Text'
@@ -39,6 +40,7 @@ export * from './LogoIcon'
 export * from './PopupSurface'
 export * from './Rails'
 export * from './ScrollArea'
+export * from './Stack'
 export * from './Stripes'
 export * from './Tabs'
 export * from './Text'
@@ -63,6 +65,7 @@ export interface ComponentsNamespace {
   PopupSurface: typeof PopupSurface
   Rails: typeof Rails
   ScrollArea: typeof ScrollArea
+  Stack: typeof Stack
   Stripes: typeof Stripes
   Tabs: typeof Tabs
   Text: typeof Text
@@ -88,6 +91,7 @@ export const Components: ComponentsNamespace = {
   PopupSurface,
   Rails,
   ScrollArea,
+  Stack,
   Stripes,
   Tabs,
   Text,
