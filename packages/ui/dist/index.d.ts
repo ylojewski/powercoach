@@ -513,7 +513,7 @@ export declare type AvatarMenuPositionerProps = Omit<NavigationMenu.Positioner.P
 
 export declare type AvatarMenuPositionerState = NavigationMenu.Positioner.State;
 
-export declare function AvatarMenuRoot({ children, defaultValue, disableTranslation, onOpenChangeComplete, onValueChange, orientation, ref, value, ...props }: AvatarMenuRootProps): ReactElement;
+export declare function AvatarMenuRoot({ children, defaultValue, disableTranslation, onOpenChangeComplete, onValueChange, orientation, ref, size, value, ...props }: AvatarMenuRootProps): ReactElement;
 
 export declare type AvatarMenuRootActions = NavigationMenu.Root.Actions;
 
@@ -523,11 +523,17 @@ export declare type AvatarMenuRootChangeEventReason = NavigationMenu.Root.Change
 
 export declare interface AvatarMenuRootProps extends Omit<NavigationMenu.Root.Props, 'delay'> {
     disableTranslation?: boolean;
+    size?: AvatarMenuSize;
 }
 
 export declare type AvatarMenuRootState = NavigationMenu.Root.State;
 
 export declare type AvatarMenuRootValue = NavigationMenu.Root.Value;
+
+export declare type AvatarMenuSize = PopupSurfaceSize | {
+    avatar?: AvatarSize;
+    popup?: PopupSurfaceSize;
+};
 
 export declare function AvatarMenuTrigger({ active, children, className, style, ...props }: AvatarMenuTriggerProps): ReactElement;
 

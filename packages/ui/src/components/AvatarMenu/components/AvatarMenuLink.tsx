@@ -1,8 +1,10 @@
 import { NavigationMenu as BaseUiNavigationMenu } from '@base-ui/react/navigation-menu'
-import { type ComponentPropsWithRef, type ReactElement } from 'react'
+import { useContext, type ComponentPropsWithRef, type ReactElement } from 'react'
 import { twMerge } from 'tailwind-merge'
 
 import { PopupSurfaceItem, type PopupSurfaceItemIcon } from '../../PopupSurface'
+import { avatarMenuContext, type AvatarMenuContextValue } from '../constants/avatarMenuContext'
+import { avatarMenuRowVariants } from '../constants/avatarMenuRowVariants'
 
 export type AvatarMenuLinkState = BaseUiNavigationMenu.Link.State
 export type AvatarMenuLinkProps = BaseUiNavigationMenu.Link.Props & {
@@ -18,12 +20,15 @@ export function AvatarMenuLink({
   style,
   ...props
 }: AvatarMenuLinkProps): ReactElement {
+  const { popupSize } = useContext(avatarMenuContext) as AvatarMenuContextValue
+
   return (
     <BaseUiNavigationMenu.Link
       {...props}
       className={(state) =>
         twMerge(
-          `min-h-[calc(2.25rem-2px)] w-max min-w-full py-1.5 ps-8 pe-2.5 outline-none data-[popup-surface-item]:min-h-0 data-[popup-surface-item]:p-0`,
+          `w-max min-w-full outline-none data-[popup-surface-item]:min-h-0 data-[popup-surface-item]:p-0`,
+          avatarMenuRowVariants({ size: popupSize }),
           typeof className === 'function' ? className(state) : className
         )
       }
@@ -40,7 +45,7 @@ export function AvatarMenuLink({
               : (render ?? <a />)
           }
           reveal={state.active ? true : undefined}
-          size="md"
+          size={popupSize}
         >
           {children}
         </PopupSurfaceItem>

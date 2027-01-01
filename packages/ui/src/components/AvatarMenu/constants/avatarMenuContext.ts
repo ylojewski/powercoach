@@ -1,5 +1,8 @@
 import { createContext } from 'react'
 
+import { type AvatarSize } from '../../Avatar'
+import { type PopupSurfaceSize } from '../../PopupSurface'
+
 export type AvatarMenuActivationDirection = 'down' | 'left' | 'right' | 'up' | null
 
 export interface AvatarMenuPositioningAnchor {
@@ -9,9 +12,11 @@ export interface AvatarMenuPositioningAnchor {
 
 export interface AvatarMenuContextValue {
   activationDirection: AvatarMenuActivationDirection
+  avatarSize: AvatarSize
   controlled: boolean
   disableTranslation: boolean
   orientation: 'horizontal' | 'vertical'
+  popupSize: PopupSurfaceSize
   positioningAnchor: AvatarMenuPositioningAnchor | null
   positioningTriggerActive: boolean
   registerTrigger: (value: unknown, element: HTMLButtonElement | null) => void

@@ -9,7 +9,9 @@ import { twMerge } from 'tailwind-merge'
 
 import { Heading } from '../../Heading'
 import { PopupSurfaceGroupLabel, type PopupSurfaceGroupLabelProps } from '../../PopupSurface'
+import { avatarMenuContext, type AvatarMenuContextValue } from '../constants/avatarMenuContext'
 import { avatarMenuGroupContext } from '../constants/avatarMenuGroupContext'
+import { avatarMenuRowVariants } from '../constants/avatarMenuRowVariants'
 
 export type AvatarMenuGroupLabelState = Record<string, never>
 
@@ -33,6 +35,7 @@ export function AvatarMenuGroupLabel({
   style,
   ...props
 }: AvatarMenuGroupLabelProps): ReactElement {
+  const { popupSize } = useContext(avatarMenuContext) as AvatarMenuContextValue
   const groupContext = useContext(avatarMenuGroupContext)
   const groupLabelId = id ?? groupContext?.groupLabelId
   const consumerClassName = typeof className === 'function' ? className({}) : className
@@ -42,7 +45,8 @@ export function AvatarMenuGroupLabel({
     <Heading
       {...(props as ComponentPropsWithRef<'span'>)}
       className={twMerge(
-        'flex min-h-[calc(2.25rem-2px)] items-center py-0 ps-8 pe-2.5',
+        'flex items-center py-0',
+        avatarMenuRowVariants({ size: popupSize }),
         consumerClassName
       )}
       id={groupLabelId}
@@ -56,7 +60,7 @@ export function AvatarMenuGroupLabel({
           }
         />
       )}
-      size="md"
+      size={popupSize}
       style={consumerStyle}
       tone="muted"
     >

@@ -1,6 +1,6 @@
 ---
-revision: 7
-date: 2026-12-25
+revision: 8
+date: 2026-12-31
 ---
 
 # Home
@@ -57,10 +57,13 @@ athlètes défile dans l’axe de la barre. Les cases gardent leur taille.
 ## Menus des avatars
 
 [AvatarMenu](../../../../packages/ui/docs/design-system/components/AvatarMenu.md)
-suit l’orientation de la barre. Chaque bouton de taille `md` reste centré
-sur les deux axes de sa case, même quand son menu est ouvert ou sa rubrique
-active (`disableTranslation`). Son nom accessible suit le modèle
-« Navigation de Prénom Nom ».
+suit l’orientation de la barre. Sur chaque accueil et dans chaque rubrique,
+les avatars du coach et des athlètes sont en taille `xl`. Chaque bouton mesure
+`3rem` de côté, soit `48px` avec une taille de police racine de `16px`.
+Il reste centré sur les deux axes de sa case, même quand son menu est ouvert
+ou sa rubrique active (`disableTranslation`). Son nom accessible suit le modèle
+« Navigation de Prénom Nom ». Le menu ouvert conserve la taille `md`, y
+compris pour le nom complet et les six liens.
 
 Le survol de toute la case inactive, marges comprises, lui donne le fond
 `bg-muted` de la variante `ghost` de
@@ -196,6 +199,13 @@ L’API renvoie désormais « Léa Martin » avec le même slug `lea-le-gall-42`
 À l’ouverture de `/lea-le-gall-42/notes?annee=2026#bilan`, la case `LM`
 est active et le rail `notes` ouvert. Le menu présente « Léa Martin ».
 Changer de rail vers `stats` utilise toujours le segment `lea-le-gall-42`.
+
+### EX-007 - Ouvrir le menu d’un avatar agrandi
+
+Sur `/`, avec une police racine de `16px`, le P, l’avatar du coach et celui
+de Léa Martin mesurent chacun `48px` de côté. Ouvrir le menu du bouton
+`LM` affiche « Léa Martin » et ses six liens en taille `md`. Choisir
+`notes` mène à `/lea-le-gall-42/notes` si son slug est `lea-le-gall-42`.
 
 ## Cas d’utilisation
 
@@ -349,8 +359,17 @@ les anciens favoris utilisables avec le nom et les initiales à jour.
 Un segment absent de la réponse reçue, même s’il partage la fin d’un slug
 connu, ou un sous-chemin inconnu mène à la 404 habituelle.
 
+### UC-018 - Garder la taille du menu avec les avatars agrandis
+
+Dans la barre horizontale comme dans la barre verticale, chaque avatar
+à initiales mesure `3rem` de côté et reste centré dans sa case de
+`72 × 72px`. Ouvrir le menu du coach ou d’un athlète affiche le menu
+en taille `md`. Suivre un lien ferme le menu et conserve la taille et le
+centrage de tous les avatars sur la page de destination.
+
 ## Hors périmètre
 
+- Ajouter des photos aux avatars.
 - Ajouter du contenu aux panneaux ou une sélection d’organisation.
 - Calculer ou modifier les slugs dans le Manager.
 - Ajouter des écrans d’erreur, une relance ou des données de secours.
