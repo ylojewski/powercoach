@@ -24,7 +24,7 @@ export function AvatarMenuPopup({
   style,
   ...props
 }: AvatarMenuPopupProps): ReactElement {
-  const { disableTranslation, orientation, positioningTriggerActive } = useContext(
+  const { disableTranslation, orientation, popupSize, positioningTriggerActive } = useContext(
     avatarMenuContext
   ) as AvatarMenuContextValue
   const pendingChildren = Children.toArray(children).filter(
@@ -88,7 +88,7 @@ export function AvatarMenuPopup({
           render={
             typeof render === 'function' ? (surfaceProps) => render(surfaceProps, state) : render
           }
-          size="md"
+          size={popupSize}
         />
       )}
       style={(state) =>

@@ -27,9 +27,8 @@ export function AvatarMenuTriggerSurface({
   elementProps,
   state
 }: AvatarMenuTriggerSurfaceProps): ReactElement {
-  const { disableTranslation, orientation, registerTrigger, setPositioningTrigger } = useContext(
-    avatarMenuContext
-  ) as AvatarMenuContextValue
+  const { avatarSize, disableTranslation, orientation, registerTrigger, setPositioningTrigger } =
+    useContext(avatarMenuContext) as AvatarMenuContextValue
   const itemValue = useContext(avatarMenuItemValueContext)
   const avatarRef = useRef<HTMLSpanElement>(null)
 
@@ -86,7 +85,7 @@ export function AvatarMenuTriggerSurface({
       render={<button />}
       ref={avatarRef}
       revealAnimationProps={active || state.open ? { reveal: true } : true}
-      size="md"
+      size={avatarSize}
     >
       {children}
     </Avatar.Root>

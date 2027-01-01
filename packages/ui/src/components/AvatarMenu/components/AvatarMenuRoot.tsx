@@ -17,6 +17,8 @@ import {
   type Ref
 } from 'react'
 
+import { type AvatarSize } from '../../Avatar'
+import { type PopupSurfaceSize } from '../../PopupSurface'
 import {
   avatarMenuContext,
   type AvatarMenuActivationDirection,
@@ -39,9 +41,11 @@ export type AvatarMenuRootActions = BaseUiNavigationMenu.Root.Actions
 export type AvatarMenuRootChangeEventReason = BaseUiNavigationMenu.Root.ChangeEventReason
 export type AvatarMenuRootChangeEventDetails = BaseUiNavigationMenu.Root.ChangeEventDetails
 export type AvatarMenuRootState = BaseUiNavigationMenu.Root.State
+export type AvatarMenuSize = PopupSurfaceSize | { avatar?: AvatarSize; popup?: PopupSurfaceSize }
 
 export interface AvatarMenuRootProps extends Omit<BaseUiNavigationMenu.Root.Props, 'delay'> {
   disableTranslation?: boolean
+  size?: AvatarMenuSize
 }
 
 export function AvatarMenuRoot({
@@ -52,6 +56,7 @@ export function AvatarMenuRoot({
   onValueChange,
   orientation = 'vertical',
   ref,
+  size = {},
   value,
   ...props
 }: AvatarMenuRootProps): ReactElement {
@@ -100,6 +105,8 @@ export function AvatarMenuRoot({
     return [null, resolveInitialTriggerActive(children) ?? false]
   })
   const controlled = value !== undefined
+  const { avatar: avatarSize = 'md', popup: popupSize = 'md' } =
+    typeof size === 'string' ? { avatar: size, popup: size } : size
 
   if (controlled && !Object.is(previousValueRef.current, value)) {
     const previousValue = lastNonNullValueRef.current
@@ -200,18 +207,22 @@ export function AvatarMenuRoot({
   const context = useMemo(
     () => ({
       activationDirection: activationDirectionRef.current,
+      avatarSize,
       controlled,
       disableTranslation,
       orientation,
+      popupSize,
       positioningAnchor,
       positioningTriggerActive: resolvedPositioningTriggerActive,
       registerTrigger,
       setPositioningTrigger
     }),
     [
+      avatarSize,
       controlled,
       disableTranslation,
       orientation,
+      popupSize,
       positioningAnchor,
       resolvedPositioningTriggerActive,
       registerTrigger,

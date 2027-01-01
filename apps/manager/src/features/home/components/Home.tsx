@@ -95,6 +95,7 @@ function HomeSidebar({
           }
           disableTranslation
           orientation={orientation}
+          size={{ avatar: 'xl', popup: 'md' }}
         >
           <AvatarMenu.List className="size-full">
             <HomeMenuItem

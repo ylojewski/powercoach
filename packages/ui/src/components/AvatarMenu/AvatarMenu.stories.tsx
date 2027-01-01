@@ -16,13 +16,15 @@ import {
   type ComponentPropsWithoutRef,
   type ReactElement
 } from 'react'
+import { useArgs } from 'storybook/preview-api'
 
 import {
   Avatar,
   AvatarMenu,
   Button,
   type AvatarMenuPositionerProps,
-  type AvatarMenuRootProps
+  type AvatarMenuRootProps,
+  type AvatarMenuSize
 } from '../..'
 
 const meta = {
@@ -30,6 +32,7 @@ const meta = {
     children: { control: false },
     defaultValue: { control: false },
     onValueChange: { control: false },
+    size: { control: false },
     value: { control: false }
   },
   component: AvatarMenu.Root,
@@ -633,3 +636,67 @@ export const Ex010DisableTranslation = {
   name: 'EX-010 - Ouvrir le menu sans déplacer les avatars',
   render: (args) => <AvatarMenuTranslation {...args} />
 } satisfies StoryObj<AvatarMenuTranslationStoryArgs>
+
+const SIZE_OPTIONS = new Map<string, AvatarMenuSize | undefined>([
+  ['Par défaut', undefined],
+  ['Tout en xs', 'xs'],
+  ['Tout en md', 'md'],
+  ['Tout en xl', 'xl'],
+  ['Avatars xl', { avatar: 'xl' }],
+  ['Menu xl', { popup: 'xl' }],
+  ['Avatars 2xl et menu xs', { avatar: '2xl', popup: 'xs' }],
+  ['Objet vide', {}],
+  ['Avatars sm', { avatar: 'sm' }],
+  ['Avatars lg', { avatar: 'lg' }],
+  ['Avatars 3xl', { avatar: '3xl' }]
+])
+
+export const Ex011AvatarAndPopupSizes = {
+  args: { preset: 'Par défaut' },
+  argTypes: {
+    preset: { control: 'select', name: 'Tailles', options: [...SIZE_OPTIONS.keys()] }
+  },
+  name: 'EX-011 - Régler les tailles des avatars et du menu',
+  render: function Render({ preset }) {
+    const [, updateArgs] = useArgs()
+    const size = SIZE_OPTIONS.get(preset)
+
+    return (
+      <div className="grid justify-items-start gap-4">
+        <label className="flex items-center gap-2">
+          Tailles
+          <select
+            className="border border-foreground bg-background px-2 py-1"
+            onChange={(event) => updateArgs({ preset: event.target.value })}
+            value={preset}
+          >
+            {[...SIZE_OPTIONS.keys()].map((label) => (
+              <option key={label}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <AvatarMenu.Root {...(size === undefined ? {} : { size })}>
+          <AvatarMenuShell>
+            <AvatarMenu.List className="grid gap-3">
+              {['Amina Diallo', 'Léo Martin'].map((name) => (
+                <AvatarMenu.Item key={name} value={name}>
+                  <AvatarMenu.Trigger aria-label={`Ouvrir le menu de ${name}`}>
+                    <Avatar.Fallback>{name === 'Amina Diallo' ? 'AD' : 'LM'}</Avatar.Fallback>
+                  </AvatarMenu.Trigger>
+                  <AvatarMenu.Content>
+                    <AvatarMenu.Group>
+                      <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                      <AvatarMenu.Link href="accueil" icon={<Home />}>
+                        Accueil
+                      </AvatarMenu.Link>
+                    </AvatarMenu.Group>
+                  </AvatarMenu.Content>
+                </AvatarMenu.Item>
+              ))}
+            </AvatarMenu.List>
+          </AvatarMenuShell>
+        </AvatarMenu.Root>
+      </div>
+    )
+  }
+} satisfies StoryObj<{ preset: string }>

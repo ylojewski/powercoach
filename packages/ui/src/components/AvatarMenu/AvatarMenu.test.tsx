@@ -37,6 +37,7 @@ import {
   type AvatarMenuRootProps,
   type AvatarMenuRootState,
   type AvatarMenuRootValue,
+  type AvatarMenuSize,
   type AvatarMenuTriggerProps,
   type AvatarMenuTriggerState,
   type AvatarMenuViewportProps,
@@ -363,6 +364,86 @@ describe('AvatarMenu', () => {
       expect(screen.getAllByTestId(`${athlete.id}-home-icon`)).toHaveLength(2)
     }
   })
+
+  it('UC-001 / UC-027 / UC-028 - exposes only shared sizes as shortcuts and independent optional sizes', () => {
+    expectTypeOf<AvatarMenuSize>().toEqualTypeOf<
+      | 'xs'
+      | 'md'
+      | 'xl'
+      | { avatar?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl'; popup?: 'xs' | 'md' | 'xl' }
+    >()
+    expectTypeOf<AvatarMenuRootProps['size']>().toEqualTypeOf<AvatarMenuSize | undefined>()
+  })
+
+  it.each([
+    ['default', undefined, '3px', 'md'],
+    ['xs', 'xs', '2px', 'xs'],
+    ['md', 'md', '3px', 'md'],
+    ['xl', 'xl', '4px', 'xl'],
+    ['avatar only', { avatar: 'xl' }, '4px', 'md'],
+    ['popup only', { popup: 'xl' }, '3px', 'xl'],
+    ['large portraits and compact menu', { avatar: '2xl', popup: 'xs' }, '6.6667px', 'xs'],
+    ['empty object', {}, '3px', 'md']
+  ] as const)(
+    'UC-004 / UC-027 / UC-028 / UC-029 / EX-011 - sizes both triggers and the shared menu for %s',
+    async (_, size, avatarOffset, popupSize) => {
+      const names = ['Amina Diallo', 'Léo Martin']
+      const menu = (
+        <>
+          <AvatarMenu.List>
+            {names.map((name) => (
+              <AvatarMenu.Item key={name} value={name}>
+                <AvatarMenu.Trigger aria-label={`Ouvrir le menu de ${name}`}>
+                  <PackageExports.Avatar.Fallback>
+                    {name === 'Amina Diallo' ? 'AD' : 'LM'}
+                  </PackageExports.Avatar.Fallback>
+                </AvatarMenu.Trigger>
+                <AvatarMenu.Content>
+                  <AvatarMenu.Group>
+                    <AvatarMenu.GroupLabel>{name}</AvatarMenu.GroupLabel>
+                    <AvatarMenu.Link href="accueil" icon={<svg />}>
+                      Accueil
+                    </AvatarMenu.Link>
+                    <AvatarMenu.Link href="profil" icon={<svg />}>
+                      Profil
+                    </AvatarMenu.Link>
+                  </AvatarMenu.Group>
+                </AvatarMenu.Content>
+              </AvatarMenu.Item>
+            ))}
+          </AvatarMenu.List>
+          <AvatarMenu.Portal>
+            <AvatarMenu.Positioner>
+              <AvatarMenu.Popup aria-label="Rubriques">
+                <AvatarMenu.Viewport />
+              </AvatarMenu.Popup>
+            </AvatarMenu.Positioner>
+          </AvatarMenu.Portal>
+        </>
+      )
+
+      const { rerender } = render(<AvatarMenu.Root size="xl">{menu}</AvatarMenu.Root>)
+      rerender(<AvatarMenu.Root {...(size === undefined ? {} : { size })}>{menu}</AvatarMenu.Root>)
+
+      for (const name of names) {
+        const trigger = screen.getByRole('button', { name: `Ouvrir le menu de ${name}` })
+        fireEvent.click(trigger)
+        const popup = await screen.findByLabelText('Rubriques')
+        const group = await within(popup).findByRole('group', { name })
+
+        expect.soft(trigger).toHaveStyle({
+          '--hard-shadow': `${avatarOffset} ${avatarOffset} 0 0 var(--color-foreground)`
+        })
+        expect.soft(popup).toHaveAttribute('data-size', popupSize)
+        expect(within(group).getByText(name)).toHaveAttribute('data-popup-surface-group-label')
+        for (const label of ['Accueil', 'Profil']) {
+          const link = within(group).getByRole('link', { name: label })
+          expect.soft(link).toHaveAttribute('data-size', popupSize)
+          expect(link).toHaveAttribute('data-content-inset', 'start')
+        }
+      }
+    }
+  )
 
   describe('when an avatar opens its menu on hover', () => {
     let onTriggerClick: Mock<(id: string) => void>

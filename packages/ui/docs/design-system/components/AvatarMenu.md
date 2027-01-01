@@ -1,16 +1,17 @@
 ---
-revision: 12
-date: 2026-12-21
+revision: 13
+date: 2026-12-31
 ---
 
 # AvatarMenu
 
 ## Overview
 
-AvatarMenu renders a Powercoach navigation rail whose triggers are md Avatars
-and whose shared popup contains a leading full-name group label followed by Icon
-plus Text links for the currently open avatar. The rail is vertical by default
-and also supports horizontal orientation.
+AvatarMenu présente une barre d’avatars verticale par défaut ou horizontale.
+Le menu partagé affiche le nom complet de la personne choisie, puis ses liens
+avec icône et texte. La prop `size` de Root permet de régler ensemble ou
+séparément la taille des avatars et celle du menu. Par défaut, les deux
+valent `md`.
 
 AvatarMenu wraps Base UI Navigation Menu. Base UI owns navigation-menu
 semantics, controlled and uncontrolled value, trigger and link interaction,
@@ -18,11 +19,11 @@ focus movement, event reasons and cancellation, portal lifecycle, active
 content movement into Viewport, positioning, collision handling, and transition
 completion.
 
-Powercoach defaults orientation to vertical, supports horizontal orientation,
-fixes immediate opening, composes Avatar.Root directly onto each native Trigger
-button, consumes PopupSurface at md size, changes Link closeOnClick to true by
-default, and adapts the first Base UI Navigation Menu example's shared-popup
-placement, translation, and movement to the active orientation axis.
+Chaque bouton natif Trigger compose Avatar.Root et ouvre immédiatement le
+menu qui utilise PopupSurface. Link ferme le menu par défaut
+(`closeOnClick` à `true`). Powercoach adapte le placement, la translation
+et le déplacement du menu partagé du premier exemple de Base UI Navigation
+Menu à l’orientation de la barre.
 
 AvatarMenu uses one Portal, Positioner, Popup, and Viewport for the whole rail.
 Changing the open Avatar retargets that shared popup and swaps the active
@@ -46,29 +47,27 @@ AvatarMenu-specific reveal override.
 
 AvatarMenu is a non-callable namespace with twelve public parts.
 
-- AvatarMenu.Root: owns the open Item value, defaults Navigation Menu to
-  vertical orientation, supports horizontal orientation, and fixes zero opening
-  delay.
+- AvatarMenu.Root gère la valeur ouverte, la taille des avatars et du menu,
+  et l’orientation verticale par défaut ou horizontale. L’ouverture est immédiate.
 - AvatarMenu.List: groups the orientation-aware Item rail and owns composite
   focus navigation.
 - AvatarMenu.Item: associates one Trigger and Content under a unique value.
-- AvatarMenu.Trigger: renders one native button whose public content is composed
-  through Avatar.Root at md size.
+- AvatarMenu.Trigger compose Avatar.Root sur un seul bouton natif à la taille
+  d’avatar choisie sur Root.
 - AvatarMenu.Portal: portals the one shared popup layer.
 - AvatarMenu.Positioner: follows the open Trigger at zero-gap inline-end
   placement vertically or bottom placement horizontally, always with start
   alignment.
-- AvatarMenu.Popup: renders the shared PopupSurface Root at md size.
+- AvatarMenu.Popup compose PopupSurface.Root à la taille du menu partagé.
 - AvatarMenu.Viewport: clips the active and outgoing Content.
 - AvatarMenu.Content: contains one Group associated with one Avatar.
 - AvatarMenu.Group: associates one leading full-name GroupLabel with the
   following Links, consumes PopupSurface Group presentation, and renders those
   children inside configurable Stripes by default.
-- AvatarMenu.GroupLabel: renders the current Avatar's noninteractive full name
-  with AvatarMenu Heading and row presentation through PopupSurface GroupLabel
-  composition.
-- AvatarMenu.Link: renders one Base UI navigation link through the shared
-  PopupSurface md Icon plus Text row.
+- AvatarMenu.GroupLabel présente le nom complet dans un Heading non interactif
+  à la taille du menu via PopupSurface.GroupLabel.
+- AvatarMenu.Link compose un lien de navigation Base UI avec une icône et du
+  texte via PopupSurface.Item à la taille du menu.
 
 AvatarMenu does not expose Arrow, Icon, or Backdrop. Viewport is the required
 child of Popup. Content remains inside its Item and is moved into the shared
@@ -109,6 +108,7 @@ Viewport by Base UI while active.
 | -------------------------------- | ---------------------------------------------------- |
 | AvatarMenu                       | Non-callable namespace containing every public part. |
 | AvatarMenuNamespace              | Type of the namespace object.                        |
+| AvatarMenuSize                   | Type de la prop size de Root.                        |
 | AvatarMenuRoot                   | Direct Root component export.                        |
 | AvatarMenuList                   | Direct List component export.                        |
 | AvatarMenuItem                   | Direct Item component export.                        |
@@ -933,12 +933,89 @@ export function AvatarMenuExample({
 }
 ```
 
+### EX-011 - Régler les tailles des avatars et du menu
+
+Context: Une barre de navigation peut afficher de grands portraits tout en
+gardant un menu compact.
+
+Expected behavior: Choisir une taille commune redimensionne les deux avatars
+et le menu. Avec des avatars en `2xl` et un menu en `xs`, les initiales restent
+grandes et le menu reste compact. Ouvrir chaque avatar permet de comparer
+le nom et les liens. Toute taille omise revient à `md`.
+
+Covers: UC-027, UC-028, UC-029
+
+```tsx
+'use client'
+
+import { Avatar, AvatarMenu, type AvatarMenuSize } from '@powercoach/ui'
+import { Home } from 'lucide-react'
+import * as React from 'react'
+
+const tailles: { libelle: string; size?: AvatarMenuSize }[] = [
+  { libelle: 'Par défaut' },
+  { libelle: 'Tout en xs', size: 'xs' },
+  { libelle: 'Tout en md', size: 'md' },
+  { libelle: 'Tout en xl', size: 'xl' },
+  { libelle: 'Avatars xl', size: { avatar: 'xl' } },
+  { libelle: 'Menu xl', size: { popup: 'xl' } },
+  { libelle: 'Avatars 2xl et menu xs', size: { avatar: '2xl', popup: 'xs' } },
+  { libelle: 'Objet vide', size: {} }
+]
+
+export function TaillesAvatarMenu() {
+  const [choix, setChoix] = React.useState(0)
+  const size = tailles[choix]?.size
+
+  return (
+    <div className="grid justify-items-start gap-4">
+      <label>
+        Tailles
+        <select value={choix} onChange={(event) => setChoix(Number(event.target.value))}>
+          {tailles.map(({ libelle }, index) => (
+            <option key={libelle} value={index}>
+              {libelle}
+            </option>
+          ))}
+        </select>
+      </label>
+      <AvatarMenu.Root {...(size === undefined ? {} : { size })}>
+        <AvatarMenu.List className="grid gap-3">
+          {['Amina Diallo', 'Léo Martin'].map((nom) => (
+            <AvatarMenu.Item key={nom} value={nom}>
+              <AvatarMenu.Trigger aria-label={`Ouvrir le menu de ${nom}`}>
+                <Avatar.Fallback>{nom === 'Amina Diallo' ? 'AD' : 'LM'}</Avatar.Fallback>
+              </AvatarMenu.Trigger>
+              <AvatarMenu.Content>
+                <AvatarMenu.Group>
+                  <AvatarMenu.GroupLabel>{nom}</AvatarMenu.GroupLabel>
+                  <AvatarMenu.Link href="accueil" icon={<Home />}>
+                    Accueil
+                  </AvatarMenu.Link>
+                </AvatarMenu.Group>
+              </AvatarMenu.Content>
+            </AvatarMenu.Item>
+          ))}
+        </AvatarMenu.List>
+        <AvatarMenu.Portal>
+          <AvatarMenu.Positioner>
+            <AvatarMenu.Popup>
+              <AvatarMenu.Viewport />
+            </AvatarMenu.Popup>
+          </AvatarMenu.Positioner>
+        </AvatarMenu.Portal>
+      </AvatarMenu.Root>
+    </div>
+  )
+}
+```
+
 ## Root
 
 ### Props
 
 AvatarMenuRootProps reprend NavigationMenu.Root.Props à l’exception de delay
-et ajoute `disableTranslation`. Root transmet à Base UI une orientation
+et ajoute `size` et `disableTranslation`. Root transmet à Base UI une orientation
 verticale par défaut et un délai d’ouverture fixe de 0 ms.
 
 | Prop                 | Type                                                             | Default  | Description                                                                                      |
@@ -949,12 +1026,26 @@ verticale par défaut et un délai d’ouverture fixe de 0 ms.
 | actionsRef           | React.RefObject of AvatarMenuRootActions                         | None     | Exposes Base UI imperative unmount behavior.                                                     |
 | onOpenChangeComplete | Function receiving final open boolean                            | None     | Runs after Base UI detects the active Popup transition.                                          |
 | orientation          | "horizontal" \| "vertical"                                       | vertical | Définit la disposition, le clavier, le placement, l’axe du décalage et le mouvement de Content.  |
+| size                 | AvatarMenuSize                                                   | md       | Règle la taille des avatars et celle du menu, ensemble ou séparément.                            |
 | disableTranslation   | boolean                                                          | false    | Supprime le décalage de 10 px de tous les avatars et du menu, même pour un avatar actif.         |
 | closeDelay           | number                                                           | 50       | Wait before closing after pointer leaves according to Base UI.                                   |
 | className            | String or function receiving AvatarMenuRootState                 | None     | Composes consumer classes on the Root nav.                                                       |
 | style                | Object or function receiving AvatarMenuRootState                 | None     | Applies consumer style on the Root nav.                                                          |
 | render               | ReactElement or callback receiving props and AvatarMenuRootState | nav      | Preserves Base UI Root element replacement and ref composition.                                  |
 | native nav props     | Base UI ref-capable nav props                                    | None     | Native attributes, events, ARIA, consumer data attributes, children, and ref pass through.       |
+
+`size` est facultative. Le paquet `@powercoach/ui` exporte le type suivant.
+
+```typescript
+type AvatarMenuSize = PopupSurfaceSize | { avatar?: AvatarSize; popup?: PopupSurfaceSize }
+```
+
+- Une chaîne `xs`, `md` ou `xl` applique exactement cette taille aux avatars
+  et au menu. Aucune autre taille ne sert de raccourci.
+- Dans un objet, `avatar` accepte les sept tailles d’Avatar (`xs`, `sm`, `md`,
+  `lg`, `xl`, `2xl`, `3xl`). `popup` accepte celles de PopupSurface (`xs`, `md`, `xl`).
+  Chaque champ absent vaut `md`, indépendamment de l’autre. Sans `size` ou avec
+  `size={{}}`, les deux tailles valent `md`.
 
 delay is omitted from the public props. orientation preserves the Base UI
 horizontal or vertical union but replaces Base UI's horizontal default with
@@ -1057,11 +1148,12 @@ Trigger, omits render and nativeButton, requires aria-label, and adds active.
 Trigger always renders one native button. A consumer cannot replace it or set
 nativeButton false.
 
-The same final button composes Navigation Menu Trigger and Avatar.Root through
-Avatar.Root render. AvatarMenu fixes Avatar size md and preserves Avatar's
-default Button-chrome border and permanent 3px hard shadow. Avatar Image,
-Fallback, loading lifecycle, Heading composition, RevealAnimation, and
-accessibility remain owned by Avatar.
+Le bouton final combine Navigation Menu Trigger et Avatar.Root via la prop
+`render` d’Avatar.Root. Chaque Trigger transmet la taille d’avatar choisie
+sur Root à Avatar.Root. Avatar conserve sa bordure par défaut et adapte ses
+dimensions, ses marges intérieures, le Heading des initiales et son ombre
+permanente à cette taille. Avatar gère Image, Fallback, le chargement,
+RevealAnimation et l’accessibilité.
 
 AvatarMenu supplies Avatar controlled reveal true while active or
 data-popup-open is present. Otherwise Avatar reveal remains interaction-derived
@@ -1193,27 +1285,25 @@ Popup props and state: className, style, render, native nav props, events, ARIA,
 children, ref, open state, transition status, side, align, and anchor-hidden
 state.
 
-Popup delegates its final element to PopupSurface.Root with fixed size md. It
-uses Base UI --popup-width and --popup-height as its current dimensions and
-caps them with --available-width and --available-height. PopupSurface layout
-duration is set to 300ms. Viewport clips transitioning Content.
+Popup délègue son élément final à PopupSurface.Root avec la taille du menu.
+Ses dimensions suivent `--popup-width` et `--popup-height` de Base UI dans les
+limites de `--available-width` et `--available-height`. La transition de mise en
+page de PopupSurface dure 300 ms. Viewport délimite Content pendant la transition.
 
 Content uses intrinsic max-content inline sizing. The longest GroupLabel or Link
 in the active Content determines popup width until --available-width is reached.
 Overlong text wraps within that cap. Popup height follows active Content within
 --available-height.
 
-Popup requires exactly one Viewport in its semantic subtree. Passive layout
-wrappers are allowed. Popup owns its PopupSurface md border and hard shadow,
-while each Trigger Avatar independently preserves its own default border and
-permanent hard shadow.
+Popup contient un seul Viewport et accepte des conteneurs de mise en page
+passifs. PopupSurface fournit la bordure et l’ombre du menu indépendamment
+de celles de chaque avatar.
 
-With the default one-pixel Popup border and one ordinary Link as the only
-Content row, the 34px Link minimum plus the top and bottom borders produces the
-same 36px border-box height as the md Avatar. Hard shadows remain outside both
-border boxes. Wrapping, complex content, additional rows, or consumer border,
-typography, padding, or minimum-height overrides may grow or replace that
-alignment and become consumer-owned.
+À tailles égales, la hauteur d’une ligne simple avec les deux bordures de
+1 px du menu correspond à celle de l’avatar. Les ombres restent extérieures.
+Le retour à la ligne, le contenu complexe, les lignes supplémentaires ou la
+personnalisation des bordures, de la police, des marges intérieures ou de
+la hauteur minimale peuvent modifier cet alignement.
 
 Par défaut, Popup ouvert suit le décalage de 10 px de son avatar, y compris
 après un changement de côté. Si l’avatar est actif, Popup conserve ce décalage
@@ -1227,9 +1317,9 @@ l’échelle et de l’opacité de PopupSurface et des coordonnées de Positione
 
 ### Data Attributes
 
-Popup preserves data-open, data-closed, data-anchor-hidden, data-align,
-data-side, data-starting-style, and data-ending-style. Through PopupSurface it
-also exposes data-popup-surface-root and data-size md.
+Popup conserve les attributs Base UI data-open, data-closed, data-anchor-hidden,
+data-align, data-side, data-starting-style et data-ending-style. PopupSurface
+expose data-popup-surface-root et `data-size` à la taille du menu.
 
 ### CSS Variables
 
@@ -1403,11 +1493,13 @@ component-props contract for a div with AvatarMenuGroupLabelState.
 | render           | ReactElement or callback receiving props and AvatarMenuGroupLabelState | div       | Replaces the default div and receives the complete final props, children, state, id, and ref. |
 | native div props | Ref-capable native div props                                           | None      | Native attributes, events, ARIA, data attributes, children, and ref pass through.             |
 
-GroupLabel composes the presentation-agnostic PopupSurface.GroupLabel and owns
-muted Heading md, centered block alignment, zero block padding, ps-8, pe-2.5,
-and a minimum height of calc(2.25rem - 2px), or 34px at the default root font
-size. Heading md matches Avatar.Fallback's fixed md Heading contract, so their
-line boxes share the same baseline when Popup and Avatar top edges align.
+GroupLabel compose PopupSurface.GroupLabel et affiche le nom dans un Heading
+de ton `muted` à la taille du menu. AvatarMenu centre le nom verticalement,
+sans marge intérieure sur l’axe de bloc, et lui applique les dimensions de
+ligne décrites dans Behavior. Quand les tailles et les bords supérieurs
+coïncident, le nom et les initiales d’Avatar.Fallback partagent la même
+ligne de base.
+
 GroupLabel exposes no href, active, closeOnClick, icon, size, contentInset,
 reveal, or revealAnimationProps. Its children must supply the full name
 explicitly because AvatarMenu cannot derive it reliably from Image, Fallback
@@ -1438,7 +1530,7 @@ closeOnClick default.
 
 | Prop                | Type                                               | Default  | Description                                                                       |
 | ------------------- | -------------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
-| icon                | PopupSurfaceItemIcon                               | Required | One decorative logical-start md row Icon.                                         |
+| icon                | PopupSurfaceItemIcon                               | Required | Icône décorative en début de ligne, à la taille du menu.                          |
 | active              | boolean                                            | false    | Marks the current page and keeps the shared row revealed.                         |
 | closeOnClick        | boolean                                            | true     | Closes AvatarMenu after link activation; false preserves the open value.          |
 | href                | Native anchor href                                 | None     | Supplies the destination; AvatarMenu does not construct routes from Item value.   |
@@ -1448,13 +1540,13 @@ closeOnClick default.
 | render              | ReactElement or callback receiving props and state | a        | Replaces the anchor for a ref-forwarding, prop-spreading router Link.             |
 | native anchor props | Base UI ref-capable anchor props                   | None     | Native attributes, events, ARIA, data attributes, children, and ref pass through. |
 
-Link composes PopupSurface.Item with size md, required Icon, iconPosition start,
-and inferred start contentInset. AvatarMenu overrides the generic Item geometry
-with ps-8, pe-2.5, and a minimum height of calc(2.25rem - 2px), or 34px at the
-default root font size. It retains Text sm, py-1.5, gap-2.5, the spacing-8
-logical-start Icon column, and spacing-3.5 SVG size. The Link text begins after
-the 32px Icon column without PopupSurface's additional 10px base start inset.
-Complex content may grow from the minimum.
+Link compose PopupSurface.Item à la taille du menu avec l’icône obligatoire,
+`iconPosition` à `start` et `contentInset` déduit à `start`. PopupSurface.Item
+règle la taille de Text et du SVG, les marges intérieures verticales,
+l’espacement et la largeur de la colonne d’icône. AvatarMenu applique
+les dimensions de ligne décrites dans Behavior. Le texte commence juste
+après la colonne d’icône, sans retrait supplémentaire. Le contenu complexe
+peut augmenter la hauteur de la ligne.
 
 Link passes reveal true while active and leaves reveal uncontrolled otherwise.
 Inactive links therefore use PopupSurface hover and keyboard focus-visible
@@ -1480,9 +1572,9 @@ cancellation remain Base UI-owned.
 
 ### Data Attributes
 
-Link preserves Base UI data-active. Through PopupSurface.Item it also exposes
-data-popup-surface-item, data-size md, data-icon-position start,
-data-content-inset start, and data-revealed when effective reveal is true.
+Link conserve data-active de Base UI. PopupSurface.Item expose également
+data-popup-surface-item, `data-size` à la taille du menu, data-icon-position
+et data-content-inset à `start`, et data-revealed quand la révélation est active.
 Its descendant RevealAnimation preserves the complete current RevealAnimation
 data-attribute contract without mirroring those attributes onto the Link.
 
@@ -1575,11 +1667,10 @@ focus order and disabled-item handling without looping. Item values must be
 unique for stable controlled state. One Portal, Positioner, Popup, and Viewport
 serve every Item.
 
-Trigger uses Avatar.Root only through Avatar's public API. AvatarMenu fixes md,
-uses Avatar render composition to land on the Navigation Menu native button,
-and preserves Avatar's default border and permanent 3px hard shadow. Avatar
-Image, Fallback, loading, Heading, RevealAnimation, theme inversion, and
-reduced-motion behavior remain unchanged.
+Tous les Trigger d’une même barre composent Avatar.Root à la même taille
+sur le bouton natif de Navigation Menu. Avatar conserve sa bordure et son
+ombre. Image, Fallback, le chargement, Heading, RevealAnimation, l’inversion
+du thème et la réduction des animations suivent le contrat public d’Avatar.
 
 AvatarMenu does not recreate or freeze RevealAnimation motion, lifecycle,
 clip-path endpoints, hidden resets, data attributes, or CSS variables. It
@@ -1602,10 +1693,9 @@ Dans les deux cas, Positioner privilégie la fin de ligne en vertical et le bas
 en horizontal, avec un alignement au début et sans espace entre les bordures.
 Base UI conserve la gestion des collisions.
 
-Popup consumes PopupSurface Root rather than recreating its chrome. The fixed md
-size gives the existing 0.1875rem foreground hard shadow. Trigger Avatar and
-Popup each own their independent default border and hard shadow. Viewport
-remains the sole Content clip.
+PopupSurface.Root fournit l’ombre correspondant à la taille du menu
+(`0.1875rem` en `md`). Le menu et les avatars conservent leurs bordures et
+ombres indépendantes. Seul Viewport délimite Content.
 
 For every non-null value change to a different non-null value, AvatarMenu uses
 the previous and next Triggers' rendered physical positions on the orientation
@@ -1629,18 +1719,26 @@ retains those defaults, an object configures the nested Stripes through its
 supported public props, and false removes the nested element without changing
 the outer Group or its children. Stripes preserves its normal override
 precedence from inherited variables through object variables to matching named
-props. The leading GroupLabel explicitly names the current Avatar and composes
-the presentation-agnostic PopupSurface GroupLabel. AvatarMenu supplies Heading
-md, centered zero-block-padding layout, ps-8, pe-2.5, and the 34px border-aware
-minimum. GroupLabel adds no focus, activation, closing, or Navigation Menu
-state.
+props.
 
-Link consumes PopupSurface Item rather than recreating its Text, reveal, or Icon
-mechanics. It keeps md Text size, py-1.5, gap-2.5, Icon column spacing 8, and SVG
-spacing 3.5, while AvatarMenu owns the 34px minimum, ps-8, and pe-2.5 overrides.
-GroupLabel uses the same 34px minimum and inline padding with muted Heading md,
-centered block alignment, and no block padding. Autocomplete separately owns
-its Input-axis Item and GroupLabel geometry.
+GroupLabel nomme explicitement l’avatar et compose PopupSurface.GroupLabel.
+Il reste non interactif, sans focus, activation, fermeture ni état de navigation.
+Le Heading du nom et chaque PopupSurface.Item de Link reçoivent la taille du
+menu. PopupSurface.Item conserve la gestion de Text, de l’icône et de la
+révélation.
+
+Seule la taille du menu détermine la hauteur minimale et les retraits logiques
+communs à GroupLabel et Link. Le retrait de début aligne le nom et le texte
+des liens après la colonne d’icône. Les équivalences en pixels supposent
+une taille de police racine de 16 px.
+
+| Taille du menu | Hauteur minimale              | Retrait de début | Retrait de fin   |
+| -------------- | ----------------------------- | ---------------- | ---------------- |
+| `xs`           | `calc(1.75rem - 2px)` (26 px) | 1.5rem (24 px)   | 0.5rem (8 px)    |
+| `md`           | `calc(2.25rem - 2px)` (34 px) | 2rem (32 px)     | 0.625rem (10 px) |
+| `xl`           | `calc(3rem - 2px)` (46 px)    | 2.25rem (36 px)  | 0.75rem (12 px)  |
+
+Autocomplete conserve ses propres dimensions de ligne pour Item et GroupLabel.
 
 active Link controls shared reveal true. Inactive Link leaves reveal
 interaction-derived. closeOnClick true requests closure after ordinary
@@ -1773,13 +1871,12 @@ horizontally in RTL, opens vertically with the logical inline-end arrow, opens
 horizontally with ArrowDown, and retains native button activation without custom
 handlers
 
-### UC-004 - Compose one named Avatar Trigger button
+### UC-004 - Composer un seul bouton nommé par avatar
 
-Given Trigger receives a non-empty aria-label and Avatar Image or Fallback
-children
-When it renders
-Then one native Navigation Menu button composes Avatar.Root at md size without a
-nested button or duplicated Avatar semantic owner
+Given un Trigger avec un aria-label non vide et des enfants Image ou Fallback
+When le bouton apparaît
+Then un seul bouton natif de Navigation Menu compose Avatar.Root à la taille
+d’avatar de Root, par défaut `md`, sans bouton imbriqué ni doublon sémantique.
 
 ### UC-005 - Maintenir la révélation de l’avatar actif ou ouvert
 
@@ -1833,15 +1930,16 @@ closure, false preserves the open value, AvatarMenu never constructs routes,
 and PopupSurface owns the complete current RevealAnimation motion and inspection
 contract
 
-### UC-010 - Compose the AvatarMenu md Icon plus Text row
+### UC-010 - Présenter un lien avec icône et texte dans le menu par défaut
 
-Given AvatarMenu.Link renders
-When its visual surface is inspected
-Then PopupSurface supplies md Text, the start Icon column, RevealAnimation,
-duplication, consumer precedence, and decorative safety while AvatarMenu
-overrides the row to a 34px minimum with ps-8 and pe-2.5 and leaves
-Autocomplete geometry independent, without AvatarMenu defining RevealAnimation
-clip-path geometry or exposing a reveal override
+Given un menu de taille `md`
+When un lien apparaît
+Then PopupSurface.Item en `md` fournit Text en `sm`, la colonne d’icône au
+début, RevealAnimation, les copies décoratives et la priorité des styles du
+consommateur. AvatarMenu conserve les retraits `ps-8` et `pe-2.5` et une
+hauteur minimale de 34 px à la taille de police racine par défaut. Les
+dimensions d’Autocomplete restent indépendantes. AvatarMenu ne définit
+ni le clip-path de RevealAnimation ni de réglage de la révélation.
 
 ### UC-011 - Déplacer et redimensionner le menu entre deux avatars
 
@@ -1919,19 +2017,18 @@ Then consumer-owned conflicts win within documented boundaries, semantic and
 safety rules remain, and data-side, data-align, dimensions, and public CSS
 variables remain inspectable
 
-### UC-019 - Label one full-name link group
+### UC-019 - Nommer un groupe de liens par le nom complet
 
-Given Content renders one Group with one leading GroupLabel and following Links
-When the open Avatar's popup is inspected
-Then Group consumes PopupSurface layout and GroupLabel consumes its
-presentation-agnostic composition on their same final elements, Group is
-labeled by the explicit full-name children through its owned
-aria-labelledby relationship, the GroupLabel and Links render inside default
-Stripes, GroupLabel remains noninteractive and aligns its muted Heading md
-baseline with Avatar.Fallback through centered zero-block-padding geometry,
-GroupLabel and Link use ps-8, pe-2.5, and a 34px minimum, and the default Popup
-borders make one ordinary Link row total the md Avatar's 36px border-box height
-while Base UI Link focus, activation, and closing behavior remain unchanged
+Given Root sans `size` et Content avec un Group, un GroupLabel puis des liens
+When le menu s’ouvre
+Then Group et GroupLabel composent leurs homologues PopupSurface sur les mêmes
+éléments finaux. Le groupe tire son nom du nom complet via aria-labelledby.
+Stripes entoure par défaut le nom et les liens. GroupLabel reste non interactif.
+Son Heading `md` de ton `muted`, centré sans marge intérieure verticale,
+s’aligne sur la ligne de base des initiales. GroupLabel et Link gardent
+`ps-8`, `pe-2.5` et une hauteur minimale de 34 px à la taille de police racine
+par défaut. Avec les bordures, une ligne simple atteint les 36 px de l’avatar.
+Le focus, l’activation et la fermeture suivent le comportement de Base UI Link.
 
 ### UC-020 - Configure or remove Group Stripes
 
@@ -2001,3 +2098,33 @@ différente, puis revient au premier
 Then les avatars restent en place et la translation de Popup reste nulle.
 Positioner suit les avatars le long de la barre, Popup change de taille et
 Content conserve ses transitions de déplacement et d’opacité.
+
+### UC-027 - Choisir une taille commune
+
+Given une barre avec plusieurs avatars et `size` à `xs`, `md` ou `xl`
+When l’utilisateur ouvre le menu de chaque avatar
+Then tous les Avatar.Root, PopupSurface.Root, le Heading de GroupLabel et
+chaque PopupSurface.Item reçoivent la taille choisie. Popup et Link exposent
+cette valeur dans `data-size`. Le raccourci accepte uniquement ces trois
+tailles sans conversion.
+
+### UC-028 - Dissocier les avatars du menu
+
+Given une prop `size` avec des champs `avatar` et `popup` facultatifs
+When le consommateur choisit une des sept tailles d’Avatar et une des trois
+tailles de PopupSurface ou omet une taille
+Then les dimensions, les marges intérieures, les initiales et l’ombre de
+chaque avatar suivent uniquement `avatar`. Le menu, son ombre, le nom et les
+liens suivent uniquement `popup`. Avec `{ avatar: '2xl', popup: 'xs' }`,
+tous les avatars sont en `2xl` et le menu reste en `xs`. Un champ omis vaut
+`md`. Un objet vide et l’absence de `size` produisent le même rendu en `md`.
+
+### UC-029 - Aligner le nom et les liens selon la taille du menu
+
+Given une police racine de 16 px et les bordures par défaut
+When le menu s’ouvre en `xs`, `md` ou `xl`
+Then GroupLabel et Link suivent les hauteurs minimales de 26, 34 ou 46 px
+et les retraits de début et de fin de 24 et 8 px, 32 et 10 px ou 36 et 12 px
+respectivement. Le nom s’aligne sur le texte des liens. À tailles égales,
+une ligne simple avec les bordures atteint la hauteur de l’avatar. Changer
+uniquement la taille des avatars conserve les dimensions des lignes.

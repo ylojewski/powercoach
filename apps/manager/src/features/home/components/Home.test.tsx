@@ -414,6 +414,31 @@ describe('Home', () => {
       }
     })
 
+    it.each([390, 1200])(
+      'keeps xl avatars and md menus when navigating between athlete and coach at %ipx',
+      async (width) => {
+        const resize = observeTilesSize()
+        const { container, router } = await renderRoster()
+        await resize(container.querySelectorAll('[data-layout]').item(0), width)
+
+        await followLink(await openMenu(lea), 'notes')
+        expect(router.state.location.pathname).toBe(lea.prefix + '/notes')
+        expectActiveAvatar(lea)
+        await followLink(await openMenu(coach), 'home')
+        expect(router.state.location.pathname).toBe('/')
+        expectActiveAvatar()
+
+        const menus = vi.mocked(AvatarMenu.Root).mock.calls
+        expect(menus.length).toBeGreaterThan(0)
+        for (const [{ size = 'md', disableTranslation }] of menus) {
+          const sizes = typeof size === 'string' ? { avatar: size, popup: size } : size
+          expect(sizes.avatar).toBe('xl')
+          expect(sizes.popup ?? 'md').toBe('md')
+          expect(disableTranslation).toBe(true)
+        }
+      }
+    )
+
     it('opens and dismisses another menu without changing selection or history', async () => {
       const { router } = await renderRoster()
       const initial = router.state.location
